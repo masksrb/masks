@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.6.1](https://github.com/masksrb/masks/compare/client-v2.6.0...client-v2.6.1) (2026-11-29)
+
+
+### Fixes
+
+* every package runs on this month's dependencies, Ruby 4.0.10, Node 26.13.1, and biome 2.6 ([3fbbe01](https://github.com/masksrb/masks/commit/3fbbe01ae9ef6b31e2aa167bc7b8377ab06faa20))
+
 ## [2.6.0](https://github.com/masksrb/masks/compare/client-v2.5.1...client-v2.6.0) (2026-11-02)
 
 

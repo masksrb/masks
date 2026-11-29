@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/masksrb/masks/compare/go/v0.4.0...go/v0.5.0) (2026-11-29)
+
+
+### Features
+
+* **go:** masks/masktest exports the fake masks the SDK's tests run against ([a54c0ab](https://github.com/masksrb/masks/commit/a54c0ab5408ee31f6d2673d9c9de3bb48364dfeb))
+* masks-client and masks/web read MASKS_ISSUER, MASKS_RESOURCE, MASKS_SECRET, and MASKS_CLIENT_* the way @masks/server does ([e796880](https://github.com/masksrb/masks/commit/e796880361dd56cc68449702a7c4b8982d72b40d))
+
+
+### Fixes
+
+* every package runs on this month's dependencies, Ruby 4.0.10, Node 26.13.1, and biome 2.6 ([3fbbe01](https://github.com/masksrb/masks/commit/3fbbe01ae9ef6b31e2aa167bc7b8377ab06faa20))
+
 ## [0.4.0](https://github.com/masksrb/masks/compare/go/v0.3.2...go/v0.4.0) (2026-11-02)
 
 

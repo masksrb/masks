@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.16.0](https://github.com/masksrb/masks/compare/masks-server-v0.15.0...masks-server-v0.16.0) (2026-11-29)
+
+
+### Features
+
+* **engine:** masks:grants, the passkey authenticator seed, and root discovery for a path mount ship in the gem ([68d8617](https://github.com/masksrb/masks/commit/68d8617487da996e6f4eb03fe4b0e9e034591be9))
+* **engine:** the engine ships its recurring schedule, and the install generator writes it into a host's recurring.yml ([92e0542](https://github.com/masksrb/masks/commit/92e0542de5895e9edfc8df7393473b6000bd33bc))
+
+
+### Fixes
+
+* **engine:** root discovery is drawn before the host's own routes, so a catch-all cannot shadow it ([5f96385](https://github.com/masksrb/masks/commit/5f963855e530695dfff65b6327e65923c975743e))
+* **engine:** the install generator adds the LDAP plugin to puma.rb once, however often it runs ([bafa20e](https://github.com/masksrb/masks/commit/bafa20e577fa7238c4da1e8a218bb3775fbf2f2b))
+* **engine:** the recurring schedule is one line of YAML in the server and a block in a host's file, so prettier and Solid Queue both read it ([ddaa32b](https://github.com/masksrb/masks/commit/ddaa32bf66f62ebb894938d75281df8e8e7cb6af))
+
+
+### Refactoring
+
+* **engine:** Actor splits into concerns for passwords, second factors, suspension, notices, and claims ([93e40e9](https://github.com/masksrb/masks/commit/93e40e91f51e8fc2478d641307d8716d16087c9e))
+* **engine:** Tenancy holds the Postgres isolation, Client splits into concerns, and subsystems leave app/models ([00aebb8](https://github.com/masksrb/masks/commit/00aebb86cd7e9ba52d1db25391be489921e44858))
+* **engine:** the login state that adds a second factor is Protection, and only machines are enrolled ([72b09c2](https://github.com/masksrb/masks/commit/72b09c2cb9387b7bd85f173d6113811b2e9b372e))
+* **engine:** the manage query type groups its root fields by area ([fed7962](https://github.com/masksrb/masks/commit/fed7962a2802e8d9e43ae22dce38f6fbb3b4c281))
+
 ## [0.15.0](https://github.com/masksrb/masks/compare/masks-server-v0.14.1...masks-server-v0.15.0) (2026-11-02)
 
 

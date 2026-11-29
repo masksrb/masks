@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.5.0](https://github.com/masksrb/masks/compare/python-v0.4.0...python-v0.5.0) (2026-11-29)
+
+
+### Features
+
+* **client:** the gem ships Masks::Client::Fake, a fake masks for an app's tests, and the client suite runs against it ([5b487f6](https://github.com/masksrb/masks/commit/5b487f610bfb7477c261360f4ab2055a5d0103ae))
+* masks-client and masks/web read MASKS_ISSUER, MASKS_RESOURCE, MASKS_SECRET, and MASKS_CLIENT_* the way @masks/server does ([e796880](https://github.com/masksrb/masks/commit/e796880361dd56cc68449702a7c4b8982d72b40d))
+* **python:** masks.testing exports the fake masks the package's tests run against ([7942fbb](https://github.com/masksrb/masks/commit/7942fbb8598818284e6e890fabb6bf719bdc14da))
+
+
+### Fixes
+
+* every package runs on this month's dependencies, Ruby 4.0.10, Node 26.13.1, and biome 2.6 ([3fbbe01](https://github.com/masksrb/masks/commit/3fbbe01ae9ef6b31e2aa167bc7b8377ab06faa20))
+
 ## [0.4.0](https://github.com/masksrb/masks/compare/python-v0.3.3...python-v0.4.0) (2026-11-02)
 
 
