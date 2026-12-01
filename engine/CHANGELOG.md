@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.17.0](https://github.com/masksrb/masks/compare/masks-server-v0.16.0...masks-server-v0.17.0) (2026-12-01)
+
+
+### Features
+
+* **engine:** devices, sessions, and security emails name the place an IP address resolves to ([7028d24](https://github.com/masksrb/masks/commit/7028d2441a7ca86f2881be5717aae7e010c302b0))
+
+
+### Fixes
+
+* **engine:** /up names a failing check without naming tenants, and a picture over 25 million pixels is refused before it is decoded ([8e2977f](https://github.com/masksrb/masks/commit/8e2977feae32bffe0fc95886e7ea3c4cf8795cdb))
+* **engine:** a forward-auth sign-in is bound to the browser that started it, and forwarded headers are read only from a proxy the operator names ([cc51a76](https://github.com/masksrb/masks/commit/cc51a7681bfcd37127a5035af2c06789bb3d89d0))
+* **engine:** a resource has to be served by an app on this server, a refresh keeps its grant, and a token in the address is refused ([17af464](https://github.com/masksrb/masks/commit/17af46474326b011b056160c3526e3d65f1d8661))
+* **engine:** a support manager is not handed a link masks cannot mail, an organization's directory creates nobody without an address, and an export streams under a budget ([a405283](https://github.com/masksrb/masks/commit/a405283eddac4c9e42af989f39a473ae753729b1))
+* **engine:** a tenant claimed by its first visitor and never set up is dropped after a week ([c3282f2](https://github.com/masksrb/masks/commit/c3282f2dda5d615867b53a20fb7ce6c38bedbbeb))
+* **engine:** an IdP-initiated SAML sign-in carries RelayState only to the app, event streams are budgeted, mail connects to the address it vetted, and a pairwise sector comes only from an approved client ([289e3c8](https://github.com/masksrb/masks/commit/289e3c805ad479e25b529381b6a02b75e11714ea))
+* **engine:** root discovery honors a mount's host constraint, a trailing slash, and remembers the mounts ([90c0612](https://github.com/masksrb/masks/commit/90c0612a4cf00e4ddb47aa856ab71662d044e8ca))
+* **engine:** the sign-in budget follows the account named, a mailed link asks before it switches accounts, and a backup code is spent under a lock ([66f0970](https://github.com/masksrb/masks/commit/66f09705f7c1965f5141952e308b56f84d57a292))
+* **server:** the account page lays out as a rail and a body on wide screens ([fe704bf](https://github.com/masksrb/masks/commit/fe704bfb3a606f339c106adb4feb8cef575dd0ba))
+
 ## [0.16.0](https://github.com/masksrb/masks/compare/masks-server-v0.15.0...masks-server-v0.16.0) (2026-11-29)
 
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.17.0](https://github.com/masksrb/masks/compare/server-v0.16.0...server-v0.17.0) (2026-12-01)
+
+
+### Features
+
+* **engine:** devices, sessions, and security emails name the place an IP address resolves to ([7028d24](https://github.com/masksrb/masks/commit/7028d2441a7ca86f2881be5717aae7e010c302b0))
+
+
+### Fixes
+
+* **engine:** /up names a failing check without naming tenants, and a picture over 25 million pixels is refused before it is decoded ([8e2977f](https://github.com/masksrb/masks/commit/8e2977feae32bffe0fc95886e7ea3c4cf8795cdb))
+* **server:** the account page lays out as a rail and a body on wide screens ([fe704bf](https://github.com/masksrb/masks/commit/fe704bfb3a606f339c106adb4feb8cef575dd0ba))
+* **server:** the session cookie carries the Secure flag whenever the request is https ([d880d48](https://github.com/masksrb/masks/commit/d880d482dffdf8c8cb39eafad40a31fd383dd0d3))
+
 ## [0.16.0](https://github.com/masksrb/masks/compare/server-v0.15.0...server-v0.16.0) (2026-11-29)
 
 
