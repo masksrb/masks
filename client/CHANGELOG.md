@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/masksrb/masks/compare/gem/v0.14.0...gem/v0.14.1) (2026-12-06)
+
+
+### Fixes
+
+* **client:** keys are refetched at most once in thirty seconds, and the avatar proxy serves only images from the issuer ([cbfa63d](https://github.com/masksrb/masks/commit/cbfa63d32d255bb8631dc2049c5ab504bb40e4c4))
+
 ## [0.14.0](https://github.com/masksrb/masks/compare/gem/v0.13.0...gem/v0.14.0) (2026-11-29)
 
 
