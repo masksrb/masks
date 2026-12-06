@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.17.0](https://github.com/masksrb/masks/compare/server-v0.16.0...server-v0.17.0) (2026-12-06)
+
+
+### Features
+
+* **engine:** a tenant signs with RS256 or ES256, a client asks for either for its ID tokens, and each algorithm has keys of its own ([e2e7d90](https://github.com/masksrb/masks/commit/e2e7d90b18a234ed85d2fb50ade2f3dce20a73ef))
+* **engine:** devices, sessions, and security emails name the place an IP address resolves to ([7028d24](https://github.com/masksrb/masks/commit/7028d2441a7ca86f2881be5717aae7e010c302b0))
+* **engine:** every client sends a PKCE code challenge, and a manager or MASKS_PKCE_REQUIRED can ask it only of public clients ([e323f60](https://github.com/masksrb/masks/commit/e323f60635234d9be55d3bcb08096aefc6f016a3))
+* **engine:** reconnecting an app names what changes and asks before replacing it, and /authorize and /handshake have budgets ([6799f62](https://github.com/masksrb/masks/commit/6799f620e39c0211840eb7cd48c7fecce908afbf))
+* **engine:** sign-in and signup can ask for a captcha from Turnstile, hCaptcha, reCAPTCHA, Friendly Captcha, or MTCaptcha ([d0531b2](https://github.com/masksrb/masks/commit/d0531b2a5746549293b60da717725b9baa6a36a3))
+* **engine:** the sign-in and account pages sit on a field in the tenant's color ([ae00d2a](https://github.com/masksrb/masks/commit/ae00d2ab52ce035f2a37d1bdffd3842112f98998))
+* **server:** the cache and the job queue live in the primary database ([9cb8671](https://github.com/masksrb/masks/commit/9cb867115c5cd3810297f43fb05ac4528b7e3c0b))
+
+
+### Fixes
+
+* **engine:** /up names a failing check without naming tenants, and a picture over 25 million pixels is refused before it is decoded ([8e2977f](https://github.com/masksrb/masks/commit/8e2977feae32bffe0fc95886e7ea3c4cf8795cdb))
+* **engine:** a damaged location database costs the place and nothing else ([f781281](https://github.com/masksrb/masks/commit/f7812816a3743d4a2cf2adaf79025627389002a1))
+* **engine:** an accent color of any lightness reads on both light and dark pages ([8d49bcf](https://github.com/masksrb/masks/commit/8d49bcfaba4a11e652fce65172587041939fb9ca))
+* **engine:** every tile in the launcher is the same size, and the manage console is not one of them ([4c033cb](https://github.com/masksrb/masks/commit/4c033cb9fde3382a51954f27fa2c7f26424b5da0))
+* **server:** the account page lays out as a rail and a body on wide screens ([fe704bf](https://github.com/masksrb/masks/commit/fe704bfb3a606f339c106adb4feb8cef575dd0ba))
+* **server:** the session cookie carries the Secure flag whenever the request is https ([d880d48](https://github.com/masksrb/masks/commit/d880d482dffdf8c8cb39eafad40a31fd383dd0d3))
+* **server:** the session cookie is Secure on https and still set on plain http ([835d950](https://github.com/masksrb/masks/commit/835d950bf89ec906ecf9d8f309774a7325795724))
+* **server:** webauthn 3.5.2 closes GHSA-97v8-p42x-qfhv ([004bcc6](https://github.com/masksrb/masks/commit/004bcc69d01c386e6ce15cb07b70a3b7ec3d292f))
+
 ## [0.16.0](https://github.com/masksrb/masks/compare/server-v0.15.0...server-v0.16.0) (2026-11-29)
 
 
