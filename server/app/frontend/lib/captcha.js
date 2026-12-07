@@ -192,6 +192,39 @@ async function mtcaptcha(element, config, { onchange }) {
   };
 }
 
+async function prosopo(element, config, { language, onchange }) {
+  await load("https://js.prosopo.io/js/procaptcha.bundle.js", { module: true });
+
+  const api = await until(() => window.procaptcha?.render && window.procaptcha);
+  let current = null;
+  const set = (value) => {
+    current = value || null;
+    onchange(Boolean(current));
+  };
+
+  const id = await api.render(element, {
+    siteKey: config.siteKey,
+    language,
+    integration: "masks",
+    callback: set,
+    "expired-callback": () => set(null),
+    "error-callback": () => set(null),
+    "failed-callback": () => set(null),
+    "reset-callback": () => set(null),
+  });
+
+  return {
+    token: async () => current,
+    reset() {
+      api.reset(id);
+      set(null);
+    },
+    destroy() {
+      api.remove(id);
+    },
+  };
+}
+
 const SERVICES = {
   turnstile: widget({
     src: () =>
@@ -216,6 +249,7 @@ const SERVICES = {
   friendly_captcha: friendly,
   friendly_captcha_eu: friendly,
   mtcaptcha,
+  prosopo,
 };
 
 export function mount(element, config, options) {
