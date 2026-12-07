@@ -171,6 +171,13 @@ class SessionTest < ClientTest
     refute tokens.expired?
   end
 
+  def test_a_session_transfer_token_rides_on_the_authorization_request
+    url = session.start(session_transfer_token: "from-the-app")[:url]
+
+    assert_equal "from-the-app", URI.decode_www_form(URI.parse(url).query).to_h["session_transfer_token"]
+    assert_nil URI.decode_www_form(URI.parse(session.start[:url]).query).to_h["session_transfer_token"]
+  end
+
   def test_a_sign_in_older_than_the_max_age_asked_for_is_refused
     now = Time.now.to_i
 

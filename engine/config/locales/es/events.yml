@@ -6,6 +6,7 @@ es:
         ended: "Cerró sesión"
         revoked: "Sesión revocada"
         expired: "Sesión caducada"
+        transferred: "Inició sesión desde una app"
       notifications:
         changed: "Notificaciones cambiadas"
       logout:

@@ -37,7 +37,8 @@ module Masks
           scope: masks_config.scope_for(params[:privilege]),
           max_age: (params[:max_age].to_i if params[:max_age].to_i.positive?),
           organization: Masks::Client::Session.organization_key(params[:organization]) ||
-            masks_config.organization_for(request)
+            masks_config.organization_for(request),
+          session_transfer_token: params[:session_transfer_token].presence&.to_s
         )
 
         masks_requests.amend(

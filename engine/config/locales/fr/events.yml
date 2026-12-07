@@ -6,6 +6,7 @@ fr:
         ended: "Déconnexion"
         revoked: "Session révoquée"
         expired: "Session expirée"
+        transferred: "Connexion depuis une application"
       notifications:
         changed: "Notifications modifiées"
       logout:

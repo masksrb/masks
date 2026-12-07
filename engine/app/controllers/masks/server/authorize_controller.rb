@@ -53,6 +53,8 @@ module Masks
         pending = track_request!(authorization)
         return spent(pending) if pending.consumed?
 
+        transferred!
+
         login = advance(pending)
 
         return redirect_to(refuse_on_masks(pending, login.refusal)) if login.refused? && (!answerable?(pending) || askable?(pending, login))
@@ -123,6 +125,23 @@ module Masks
           raise unless denial.redirectable
 
           req.bad_request!(denial.error.to_sym, denial.description)
+        end
+
+        def transferred!
+          held = params[:session_transfer_token].presence
+          return if held.nil?
+
+          origin = SessionTransfer.claim(held)&.origin
+          return if origin.nil? || current_session || blocked_agent? || current_device&.blocked?
+
+          sign_in(origin.actor, amr: origin.amr, first_factor: origin.first_factored_by,
+                                authenticated_at: origin.authenticated_at)
+          current_session.update!(
+            expires_at: [ current_session.expires_at, origin.expires_at ].min,
+            idle_timeout: origin.idle_timeout,
+            bounded: origin.bounded,
+            second_factor_skipped: origin.second_factor_skipped
+          )
         end
 
         def complete(pending, attempt, login)

@@ -33,7 +33,7 @@ module Masks
       end
 
       def start(resource: nil, prompt: nil, scope: nil, state: SecureRandom.urlsafe_base64(24),
-                nonce: SecureRandom.urlsafe_base64(24), max_age: nil, organization: nil)
+                nonce: SecureRandom.urlsafe_base64(24), max_age: nil, organization: nil, session_transfer_token: nil)
         pkce = Pkce.generate
         scopes = Array(scope || self.scope)
         organization = Session.organization_key(organization)
@@ -55,6 +55,7 @@ module Masks
         pairs << [ "prompt", prompt ] if prompt
         pairs << [ "max_age", max_age.to_i ] if max_age
         pairs << [ "organization", organization ] if organization
+        pairs << [ "session_transfer_token", session_transfer_token ] if session_transfer_token
 
         {
           url: "#{issuer.endpoint('authorization_endpoint')}?#{URI.encode_www_form(pairs)}",

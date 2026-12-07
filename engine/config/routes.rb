@@ -110,6 +110,7 @@ Masks::Server::Engine.routes.draw do
 
   post "/token", to: "tokens#create"
   post "/revoke", to: "revocations#create"
+  post "/session_transfer", to: "session_transfers#create"
   post "/introspect", to: "introspections#create"
   match "/userinfo", to: "userinfo#show", via: %i[get post]
 

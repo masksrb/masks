@@ -147,6 +147,28 @@ import Testing
         #expect(try vault.read() == nil)
     }
 
+    @Test func aSessionIsTransferredWithTheRefreshToken() async throws {
+        let fake = Fake()
+        fake.on("POST", "/session_transfer") { _ in (200, ["session_transfer_token": "transfer-1", "expires_in": 60]) }
+        let session = Session(account: .example(), transport: fake, vault: MemoryVault())
+
+        #expect(try await session.transferSession() == "transfer-1")
+
+        let sent = Fake.form(fake.requests(to: "/session_transfer")[0])
+        #expect(sent["refresh_token"] == "refresh-1")
+        #expect(sent["client_id"] == "client-1")
+    }
+
+    @Test func aRefusedTransferKeepsTheSession() async throws {
+        let fake = Fake()
+        let vault = MemoryVault(Data("something".utf8))
+        fake.on("POST", "/session_transfer") { _ in (400, ["error": "invalid_request", "error_description": "the sign-in that refresh_token came from has ended"]) }
+        let session = Session(account: .example(), transport: fake, vault: vault)
+
+        await #expect(throws: MasksError.self) { try await session.transferSession() }
+        #expect(try vault.read() != nil)
+    }
+
     @Test func aSessionIsRestoredFromTheVault() async throws {
         let vault = MemoryVault()
         try Account.example().store(in: vault)

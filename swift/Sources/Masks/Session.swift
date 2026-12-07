@@ -53,6 +53,23 @@ public actor Session {
         return (data, response)
     }
 
+    public func transferSession() async throws -> String {
+        guard let refreshToken = account.tokens.refreshToken else { throw signedOut() }
+
+        let endpoint = account.issuer.sessionTransferEndpoint ?? account.issuer.issuer.appending(path: "session_transfer")
+        let request = URLRequest.form(endpoint, fields: [
+            ("refresh_token", refreshToken),
+            ("client_id", account.client.clientId),
+        ])
+
+        do {
+            let transfer: SessionTransfer = try await transport.json(request)
+            return transfer.sessionTransferToken
+        } catch MasksError.unexpectedStatus(_, let why) {
+            throw MasksError.tokenRefused(why)
+        }
+    }
+
     public func signOut() async {
         if let refreshToken = account.tokens.refreshToken, let revoke = account.issuer.revocationEndpoint {
             let request = URLRequest.form(revoke, fields: [
@@ -153,4 +170,8 @@ public actor Session {
 
         return try await task.value
     }
+}
+
+struct SessionTransfer: Decodable {
+    let sessionTransferToken: String
 }

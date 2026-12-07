@@ -166,6 +166,7 @@ module Masks
           "enrollment_endpoint" => "#{url}/enrollments",
           "masks_protocol_version" => Masks::PROTOCOL_VERSION,
           "revocation_endpoint" => "#{url}/revoke",
+          "session_transfer_endpoint" => "#{url}/session_transfer",
           "introspection_endpoint" => "#{url}/introspect",
           "end_session_endpoint" => "#{url}/logout",
           "frontchannel_logout_supported" => false,

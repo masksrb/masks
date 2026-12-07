@@ -6,6 +6,7 @@ en:
         ended: "Signed out"
         revoked: "Session revoked"
         expired: "Session timed out"
+        transferred: "Signed in from an app"
       notifications:
         changed: "Notifications changed"
       logout:

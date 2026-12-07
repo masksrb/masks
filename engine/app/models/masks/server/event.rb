@@ -12,6 +12,7 @@ module Masks
       SESSION_ENDED = "session.ended".freeze
       SESSION_REVOKED = "session.revoked".freeze
       SESSION_EXPIRED = "session.expired".freeze
+      SESSION_TRANSFERRED = "session.transferred".freeze
       LOGOUT_UNDELIVERED = "logout.undelivered".freeze
       LOGIN_REFUSED = "login.refused".freeze
       LIMIT_REACHED = "limit.reached".freeze

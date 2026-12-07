@@ -365,6 +365,20 @@ class SessionTest < EngineIntegrationTest
     assert_empty session_payload
   end
 
+  test "a session transfer token is passed on to masks once" do
+    connect!
+
+    get "/auth?session_transfer_token=from-the-app", headers: host
+
+    query = URI.decode_www_form(URI.parse(response.location).query).to_h
+    assert_equal "from-the-app", query["session_transfer_token"]
+
+    get "/auth", headers: host
+
+    query = URI.decode_www_form(URI.parse(response.location).query).to_h
+    assert_nil query["session_transfer_token"]
+  end
+
   test "a sign-in older than the max_age the app asked for is refused" do
     connect!
     issuer.auth_time = Time.now.to_i - 3600

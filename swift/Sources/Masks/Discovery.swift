@@ -6,6 +6,7 @@ public struct Issuer: Codable, Sendable, Equatable {
     public let tokenEndpoint: URL
     public let registrationEndpoint: URL?
     public let revocationEndpoint: URL?
+    public let sessionTransferEndpoint: URL?
     public let endSessionEndpoint: URL?
     public let userinfoEndpoint: URL?
     public let jwksUri: URL?
@@ -16,12 +17,14 @@ public struct Issuer: Codable, Sendable, Equatable {
     public init(issuer: URL, authorizationEndpoint: URL, tokenEndpoint: URL, registrationEndpoint: URL? = nil,
                 revocationEndpoint: URL? = nil, endSessionEndpoint: URL? = nil, userinfoEndpoint: URL? = nil,
                 jwksUri: URL? = nil, authorizationResponseIssParameterSupported: Bool? = nil,
-                codeChallengeMethodsSupported: [String]? = nil, scopesSupported: [String]? = nil) {
+                codeChallengeMethodsSupported: [String]? = nil, scopesSupported: [String]? = nil,
+                sessionTransferEndpoint: URL? = nil) {
         self.issuer = issuer
         self.authorizationEndpoint = authorizationEndpoint
         self.tokenEndpoint = tokenEndpoint
         self.registrationEndpoint = registrationEndpoint
         self.revocationEndpoint = revocationEndpoint
+        self.sessionTransferEndpoint = sessionTransferEndpoint
         self.endSessionEndpoint = endSessionEndpoint
         self.userinfoEndpoint = userinfoEndpoint
         self.jwksUri = jwksUri

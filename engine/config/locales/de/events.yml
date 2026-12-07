@@ -6,6 +6,7 @@ de:
         ended: "Abgemeldet"
         revoked: "Sitzung widerrufen"
         expired: "Sitzung abgelaufen"
+        transferred: "Aus einer App angemeldet"
       notifications:
         changed: "Benachrichtigungen geändert"
       logout:
