@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/masksrb/masks/compare/gem/v0.14.1...gem/v0.15.0) (2026-12-07)
+
+
+### Features
+
+* **engine:** a native app opens a web app signed in as the same person through a session transfer ([a84d47e](https://github.com/masksrb/masks/commit/a84d47ec03b9f577576f01a593dc37cec86e7e49))
+
 ## [0.14.1](https://github.com/masksrb/masks/compare/gem/v0.14.0...gem/v0.14.1) (2026-12-06)
 
 

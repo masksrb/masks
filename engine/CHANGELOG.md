@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.0](https://github.com/masksrb/masks/compare/masks-server-v0.17.1...masks-server-v0.18.0) (2026-12-07)
+
+
+### Features
+
+* **engine:** a native app opens a web app signed in as the same person through a session transfer ([a84d47e](https://github.com/masksrb/masks/commit/a84d47ec03b9f577576f01a593dc37cec86e7e49))
+
 ## [0.17.1](https://github.com/masksrb/masks/compare/masks-server-v0.17.0...masks-server-v0.17.1) (2026-12-07)
 
 

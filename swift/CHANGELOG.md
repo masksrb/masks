@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/masksrb/masks/compare/swift-v0.2.0...swift-v0.3.0) (2026-12-07)
+
+
+### Features
+
+* **engine:** a native app opens a web app signed in as the same person through a session transfer ([a84d47e](https://github.com/masksrb/masks/commit/a84d47ec03b9f577576f01a593dc37cec86e7e49))
+
 ## [0.2.0](https://github.com/masksrb/masks/compare/swift-v0.1.0...swift-v0.2.0) (2026-12-07)
 
 
