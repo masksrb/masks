@@ -11,7 +11,7 @@
   "dependencies": {
     "@github/webauthn-json": "^2.1.1",
     "@masks/client": "file:../web",
-    "svelte": "^5.59.2"
+    "svelte": "^5.60.1"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",

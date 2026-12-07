@@ -57,7 +57,7 @@
     "test": "node --import ./test/next-resolve.js --test test/*.test.js"
   },
   "dependencies": {
-    "jose": "6.2.18"
+    "jose": "6.2.19"
   },
   "peerDependencies": {
     "express": ">=4.18",
