@@ -100,8 +100,14 @@ module Masks
         end
 
         def verified(header, jwk)
+          key = JWT::JWK.new(jwk).verify_key
+
+          if key.is_a?(OpenSSL::PKey::RSA) && key.n.num_bits < ClientKeys::SHORTEST_RSA
+            raise Refused, "an RSA proof key must be at least #{ClientKeys::SHORTEST_RSA} bits"
+          end
+
           JWT.decode(
-            token, JWT::JWK.new(jwk).verify_key, true,
+            token, key, true,
             algorithms: [ header["alg"].to_s ],
             verify_expiration: false
           ).first

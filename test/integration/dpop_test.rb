@@ -244,6 +244,21 @@ module Masks
         assert_equal dpop_jkt, claims_in(held["access_token"]).dig("cnf", "jkt")
       end
 
+      test "a proof signed by a short RSA key is refused" do
+        short = OpenSSL::PKey::RSA.generate(1024)
+        encoded = ->(value) { Base64.urlsafe_encode64(JSON.generate(value), padding: false) }
+        signing = [
+          encoded.({ "alg" => "RS256", "typ" => Proof::TYPE, "jwk" => JWT::JWK.new(short).export }),
+          encoded.({ "jti" => SecureRandom.uuid, "htm" => "POST", "htu" => "#{@origin}/token", "iat" => Time.current.to_i })
+        ].join(".")
+        proof = "#{signing}.#{Base64.urlsafe_encode64(short.sign('SHA256', signing), padding: false)}"
+
+        answer = redeem(authorized_code(actor: @actor, registration: @registration), "HTTP_DPOP" => proof)
+
+        assert_equal "invalid_dpop_proof", answer["error"]
+        assert_match "at least 2048 bits", answer["error_description"]
+      end
+
       test "a refresh token issued to a bound grant is refused with no proof at all" do
         granted = bound_token
 
