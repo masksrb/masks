@@ -1,6 +1,7 @@
 import {
   decodeProtectedHeader,
   errors,
+  type JWK,
   type JWTPayload,
   jwtVerify,
   type ProtectedHeaderParameters,
@@ -10,6 +11,23 @@ import type { Issuer } from "./issuer.js";
 
 export const SIGNING_ALGORITHMS = ["RS256", "ES384", "ES256"];
 const LEEWAY = 30;
+
+const CURVES: Record<string, string> = { ES256: "P-256", ES384: "P-384" };
+
+export async function keyFitting(
+  issuer: Issuer,
+  header: ProtectedHeaderParameters,
+): Promise<JWK> {
+  const key = await issuer.key(header.kid);
+  const curve = CURVES[String(header.alg)];
+  const fits = curve
+    ? key.kty === "EC" && key.crv === curve
+    : header.alg === "RS256" && key.kty === "RSA";
+
+  if (!fits) throw InvalidToken.of("not_signed_by", issuer.url);
+
+  return key;
+}
 
 export interface Expected {
   audience: string | string[];
@@ -27,7 +45,7 @@ export async function verifyIssued(
   try {
     verified = await jwtVerify(
       token,
-      async (header) => issuer.key(header.kid),
+      async (header) => keyFitting(issuer, header),
       {
         algorithms: SIGNING_ALGORITHMS,
         issuer: issuer.url,

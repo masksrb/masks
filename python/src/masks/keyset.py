@@ -49,7 +49,7 @@ def unverified(error: jwt.PyJWTError, issuer: str = "its issuer") -> InvalidToke
         return InvalidToken.of("other_audience")
     if isinstance(error, jwt.MissingRequiredClaimError):
         return InvalidToken.of("missing_claims", error.claim)
-    if isinstance(error, jwt.InvalidSignatureError):
+    if isinstance(error, (jwt.InvalidSignatureError, jwt.PyJWKError, jwt.InvalidKeyError)):
         return InvalidToken.of("not_signed_by", issuer)
     if isinstance(error, jwt.DecodeError):
         return InvalidToken.of("not_a_jwt")

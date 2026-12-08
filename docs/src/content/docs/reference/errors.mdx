@@ -193,6 +193,7 @@ package and the Swift package check the ID token cases, since they verify nothin
 | ID token | an ID token signed with the issuer's EC key is accepted | accepted |
 | ID token | an ID token signed with the issuer's P-384 key is accepted | accepted |
 | ID token | an ID token signed with ES384 that hashes the access token with SHA-256 is refused | `id_token_other_access_token` |
+| ID token | an ID token whose algorithm does not fit the published key is refused | `not_signed_by` |
 | ID token | an ID token for several audiences that names this client as the authorized party is accepted | accepted |
 | ID token | an ID token without at_hash is accepted | accepted |
 | ID token | an ID token without auth_time is accepted when no max_age was asked for | accepted |

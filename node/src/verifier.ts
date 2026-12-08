@@ -9,7 +9,7 @@ import {
 import { DPOP, PROOF_TYPE, type ProofClaims, tokenHash } from "./dpop.js";
 import { Forbidden, failure, InvalidToken, Unavailable } from "./errors.js";
 import type { Issuer, Tenant } from "./issuer.js";
-import { issuedByNow, unverified } from "./jwt.js";
+import { issuedByNow, keyFitting, unverified } from "./jwt.js";
 import { MemoryReplayStore, type ReplayStore } from "./replay.js";
 import { untrailed } from "./slashes.js";
 
@@ -83,7 +83,7 @@ export class Verifier {
     try {
       ({ payload } = await jwtVerify(
         token,
-        async (header) => this.issuer.key(header.kid),
+        async (header) => keyFitting(this.issuer, header),
         {
           algorithms: TOKEN_ALGORITHMS,
           typ: ACCESS_TOKEN_TYPE,

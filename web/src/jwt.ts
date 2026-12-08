@@ -132,13 +132,18 @@ export async function verifyIdToken(
     }
   }
 
-  const key = await crypto.subtle.importKey(
-    "jwk",
-    { ...(await keyFor(String(header.kid ?? ""))), alg: String(header.alg) },
-    algorithm.importing,
-    false,
-    ["verify"],
-  );
+  const jwk = await keyFor(String(header.kid ?? ""));
+  const key = await crypto.subtle
+    .importKey(
+      "jwk",
+      { ...jwk, alg: String(header.alg) },
+      algorithm.importing,
+      false,
+      ["verify"],
+    )
+    .catch(() => {
+      throw InvalidToken.of("not_signed_by", issuer);
+    });
 
   const signed = await crypto.subtle.verify(
     algorithm.signing,
