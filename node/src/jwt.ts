@@ -1,6 +1,7 @@
 import {
   decodeProtectedHeader,
   errors,
+  importJWK,
   type JWK,
   type JWTPayload,
   jwtVerify,
@@ -9,7 +10,8 @@ import {
 import { InvalidToken, saying, Unavailable } from "./errors.js";
 import type { Issuer } from "./issuer.js";
 
-export const SIGNING_ALGORITHMS = ["RS256", "ES384", "ES256"];
+export const ML_DSA = "ML-DSA-65";
+export const SIGNING_ALGORITHMS = ["RS256", "ES384", "ES256", ML_DSA];
 const LEEWAY = 30;
 
 const CURVES: Record<string, string> = { ES256: "P-256", ES384: "P-384" };
@@ -17,8 +19,11 @@ const CURVES: Record<string, string> = { ES256: "P-256", ES384: "P-384" };
 export async function keyFitting(
   issuer: Issuer,
   header: ProtectedHeaderParameters,
-): Promise<JWK> {
+): Promise<JWK | CryptoKey | Uint8Array> {
   const key = await issuer.key(header.kid);
+
+  if (header.alg === ML_DSA) return postQuantum(issuer, key);
+
   const curve = CURVES[String(header.alg)];
   const fits = curve
     ? key.kty === "EC" && key.crv === curve
@@ -27,6 +32,31 @@ export async function keyFitting(
   if (!fits) throw InvalidToken.of("not_signed_by", issuer.url);
 
   return key;
+}
+
+async function postQuantum(
+  issuer: Issuer,
+  key: JWK,
+): Promise<CryptoKey | Uint8Array> {
+  if (key.kty !== "AKP" || key.alg !== ML_DSA) {
+    throw InvalidToken.of("not_signed_by", issuer.url);
+  }
+
+  try {
+    return await importJWK(
+      { kty: key.kty, alg: key.alg, pub: key.pub },
+      ML_DSA,
+    );
+  } catch (error) {
+    if (
+      error instanceof errors.JOSENotSupported ||
+      (error instanceof Error && error.name === "NotSupportedError")
+    ) {
+      throw InvalidToken.of("algorithm_unavailable", ML_DSA);
+    }
+
+    throw InvalidToken.of("not_signed_by", issuer.url);
+  }
 }
 
 export interface Expected {

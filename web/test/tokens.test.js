@@ -56,6 +56,17 @@ function encoded(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
 
+const POST_QUANTUM = await crypto.subtle
+  .generateKey({ name: "ML-DSA-65" }, false, ["sign", "verify"])
+  .then(
+    () => true,
+    () => false,
+  );
+
+function unavailable(held) {
+  return held.needs === "ML-DSA-65" && !POST_QUANTUM;
+}
+
 function signed(held) {
   if (held.raw !== undefined) return held.raw;
 
@@ -66,6 +77,8 @@ function signed(held) {
   const signing = `${encoded(header)}.${encoded(claims)}`;
 
   if (key === "none") return `${signing}.`;
+
+  if (unavailable(held)) return `${signing}.${encoded("unsigned")}`;
 
   if (key === "secret") {
     const mac = createHmac("sha256", contract.secret).update(signing).digest();
@@ -78,7 +91,7 @@ function signed(held) {
     format: "jwk",
   });
   const signature = signBytes(
-    header.alg === "ES384" ? "sha384" : "sha256",
+    { RS256: "sha256", ES256: "sha256", ES384: "sha384" }[header.alg] ?? null,
     Buffer.from(signing),
     header.alg.startsWith("ES")
       ? { key: privateKey, dsaEncoding: "ieee-p1363" }
@@ -113,15 +126,18 @@ test("every token in the contract ends as the contract says", async (t) => {
   for (const held of contract.cases.filter((held) => held.token === "id")) {
     await t.test(held.name, async () => {
       const token = signed(held);
+      const outcome = unavailable(held)
+        ? { failure: "algorithm_unavailable", values: [held.needs] }
+        : held.outcome;
 
-      if (held.outcome === "ok") {
+      if (outcome === "ok") {
         assert.equal((await verify(held, token)).sub, "person-1");
         return;
       }
 
       const { code, description } = failure(
-        held.outcome.failure,
-        ...placed(held.outcome.values ?? []),
+        outcome.failure,
+        ...placed(outcome.values ?? []),
       );
 
       await assert.rejects(verify(held, token), (error) => {

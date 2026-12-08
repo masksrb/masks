@@ -16,9 +16,11 @@ import jwt
 from .errors import InvalidToken, Refused
 from .flows import Flow, get, required
 from .keys import encode
+from .mldsa import ALGORITHM as ML_DSA
+from .mldsa import available, verification_key
 from .models import Issuer
 
-SIGNING_ALGORITHMS = ("RS256", "ES384", "ES256")
+SIGNING_ALGORITHMS = ("RS256", "ES384", "ES256", ML_DSA)
 KEYS_LIFETIME = 300
 KEYS_PATIENCE = 30
 LEEWAY = 30
@@ -82,8 +84,13 @@ def recent(signed_in_at: Any, max_age: int) -> bool:
     return isinstance(signed_in_at, (int, float)) and signed_in_at + max_age + LEEWAY >= time.time()
 
 
-def half_hash(value: str, algorithm: str) -> str:
-    digest = HASHES[algorithm](value.encode()).digest()
+def half_hash(value: str, algorithm: str) -> str | None:
+    hashing = HASHES.get(algorithm)
+
+    if hashing is None:
+        return None
+
+    digest = hashing(value.encode()).digest()
 
     return encode(digest[: len(digest) // 2])
 
@@ -174,12 +181,14 @@ class KeySet:
         if not typed(header, accepted):
             raise wrong_type(header, accepted)
 
+        available(algorithm)
+
         jwk = yield from self.key(str(header.get("kid") or ""))
 
         try:
             claims = jwt.decode(
                 token,
-                jwt.PyJWK(jwk, algorithm=algorithm).key,
+                verification_key(jwk, str(algorithm)),
                 algorithms=[algorithm],
                 audience=audience,
                 issuer=self.issuer.url,
@@ -192,5 +201,10 @@ class KeySet:
         return claims, str(algorithm)
 
 
-def same(held: object, expected: str) -> bool:
-    return isinstance(held, str) and bool(held) and hmac.compare_digest(held.encode(), expected.encode())
+def same(held: object, expected: str | None) -> bool:
+    return (
+        isinstance(held, str)
+        and bool(held)
+        and expected is not None
+        and hmac.compare_digest(held.encode(), expected.encode())
+    )

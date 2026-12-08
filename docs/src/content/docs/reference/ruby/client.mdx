@@ -1299,6 +1299,49 @@ seconds to once a minute.
 #validate!()
 ```
 
+## Masks::Client::MlDsa
+
+| Constant | Value |
+| --- | --- |
+| `ALGORITHM` | `"ML-DSA-65".freeze` |
+| `SEEDED` | `[ "3034020100300b060960864801650304031204228020" ].pack("H*").freeze` |
+
+### ::available?
+
+```ruby
+::available?()
+```
+
+### ::new
+
+```ruby
+::new()
+```
+
+### ::private_key
+
+```ruby
+::private_key(seed)
+```
+
+### ::public_key
+
+```ruby
+::public_key(jwk)
+```
+
+### #sign
+
+```ruby
+#sign(data:, signing_key:)
+```
+
+### #verify
+
+```ruby
+#verify(data:, signature:, verification_key:)
+```
+
 ## Masks::Client::Nonces
 
 | Constant | Value |
@@ -2084,7 +2127,7 @@ Inherits `Masks::Client::Refused`.
 
 | Constant | Value |
 | --- | --- |
-| `ALGORITHMS` | `%w[RS256 ES384 ES256].freeze` |
+| `ALGORITHMS` | `%w[RS256 ES384 ES256 ML-DSA-65].freeze` |
 | `ACCESS_TOKEN` | `"at+jwt".freeze` |
 | `LOGOUT_TOKEN` | `"logout+jwt".freeze` |
 | `ID_TOKEN` | `[ "jwt", nil ].freeze` |

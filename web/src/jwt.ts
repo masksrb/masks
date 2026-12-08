@@ -7,9 +7,9 @@ const REQUIRED = ["iss", "sub", "aud", "exp", "iat"];
 const ALGORITHMS: Record<
   string,
   {
-    importing: RsaHashedImportParams | EcKeyImportParams;
+    importing: Algorithm | RsaHashedImportParams | EcKeyImportParams;
     signing: AlgorithmIdentifier | EcdsaParams;
-    hash: string;
+    hash?: string;
   }
 > = {
   RS256: {
@@ -26,6 +26,10 @@ const ALGORITHMS: Record<
     importing: { name: "ECDSA", namedCurve: "P-384" },
     signing: { name: "ECDSA", hash: "SHA-384" },
     hash: "SHA-384",
+  },
+  "ML-DSA-65": {
+    importing: { name: "ML-DSA-65" },
+    signing: { name: "ML-DSA-65" },
   },
 };
 
@@ -84,7 +88,9 @@ function audiences(value: unknown): string[] {
   return value === undefined || value === null ? [] : [String(value)];
 }
 
-async function halfHash(value: string, hash: string): Promise<string> {
+async function halfHash(value: string, hash?: string): Promise<string> {
+  if (!hash) return "";
+
   const digest = new Uint8Array(
     await crypto.subtle.digest(hash, new TextEncoder().encode(value)),
   );
@@ -141,7 +147,11 @@ export async function verifyIdToken(
       false,
       ["verify"],
     )
-    .catch(() => {
+    .catch((error: unknown) => {
+      if (error instanceof Error && error.name === "NotSupportedError") {
+        throw InvalidToken.of("algorithm_unavailable", String(header.alg));
+      }
+
       throw InvalidToken.of("not_signed_by", issuer);
     });
 

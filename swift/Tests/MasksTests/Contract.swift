@@ -26,6 +26,10 @@ enum Contract {
     static var jwks: [String: Any] { tokens["jwks"] as! [String: Any] }
     static var keys: [String: [String: String]] { tokens["keys"] as! [String: [String: String]] }
 
+    static func unavailable(_ held: [String: Any]) -> Bool {
+        held["needs"] as? String == IDToken.postQuantum && !JWK.postQuantumAvailable
+    }
+
     static var publishedKeys: [JWK] {
         let data = try! JSONSerialization.data(withJSONObject: jwks)
         return try! JSON.decoder.decode(JWKS.self, from: data).keys
@@ -58,6 +62,17 @@ enum Contract {
         let signing = "\(encoded(header)).\(encoded(claims))"
         let key = keys[name]!
         let bytes = { (field: String) in Data(base64url: key[field]!)! }
+
+        if key["kty"] == "AKP" {
+            #if compiler(>=6.2)
+            if #available(macOS 26, iOS 26, *) {
+                let privateKey = try! MLDSA65.PrivateKey(seedRepresentation: bytes("priv"), publicKey: nil)
+                return "\(signing).\(try! privateKey.signature(for: Data(signing.utf8)).base64url)"
+            }
+            #endif
+
+            return "\(signing).\(Data("unsigned".utf8).base64url)"
+        }
 
         if key["crv"] == "P-384" {
             let privateKey = try! P384.Signing.PrivateKey(rawRepresentation: bytes("d"))

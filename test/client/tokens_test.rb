@@ -19,10 +19,12 @@ class TokensTest < Minitest::Test
     CONTRACT["cases"].each do |held|
       token = signed(held)
 
-      if held["outcome"] == "ok"
+      outcome = unavailable?(held) ? { "failure" => "algorithm_unavailable", "values" => [ held["needs"] ] } : held["outcome"]
+
+      if outcome == "ok"
         verify(held, token)
       else
-        wanted = Masks::Client.failure(held["outcome"]["failure"], *placed(held["outcome"].fetch("values", [])))
+        wanted = Masks::Client.failure(outcome["failure"], *placed(outcome.fetch("values", [])))
         error = assert_raises(Masks::Client::InvalidToken, held["name"]) { verify(held, token) }
 
         assert_equal wanted, [ error.code, error.description ], held["name"]
@@ -31,6 +33,10 @@ class TokensTest < Minitest::Test
   end
 
   private
+
+    def unavailable?(held)
+      held["needs"] == Masks::Client::MlDsa::ALGORITHM && !Masks::Client::MlDsa.available?
+    end
 
     def names
       { "issuer" => @issuer.url, "client_id" => CONTRACT["client_id"], "resource" => CONTRACT["resource"] }
@@ -70,8 +76,13 @@ class TokensTest < Minitest::Test
       key = held.fetch("key", "signing")
 
       return "#{encoded(header)}.#{encoded(claims)}." if key == "none"
+      return "#{encoded(header)}.#{encoded(claims)}.#{encoded('unsigned')}" if unavailable?(held)
 
-      signer = key == "secret" ? CONTRACT["secret"] : JWT::JWK.import(CONTRACT["keys"][key]).signing_key
+      signer = case key
+      when "secret" then CONTRACT["secret"]
+      when "mldsa" then Masks::Client::MlDsa.private_key(Base64.urlsafe_decode64(CONTRACT["keys"][key]["priv"]))
+      else JWT::JWK.import(CONTRACT["keys"][key]).signing_key
+      end
 
       JWT.encode(claims, signer, header["alg"], header.except("alg"))
     end

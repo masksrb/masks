@@ -295,10 +295,22 @@ func (i *Issuer) refreshKeys(ctx context.Context) error {
 		return nil
 	}
 
+	var published struct {
+		Keys []json.RawMessage `json:"keys"`
+	}
+
+	if err := i.settings.send(ctx, http.MethodGet, i.Metadata.JWKSURI, "", nil, &published); err != nil {
+		return err
+	}
+
 	var fetched jose.JSONWebKeySet
 
-	if err := i.settings.send(ctx, http.MethodGet, i.Metadata.JWKSURI, "", nil, &fetched); err != nil {
-		return err
+	for _, raw := range published.Keys {
+		var key jose.JSONWebKey
+
+		if json.Unmarshal(raw, &key) == nil {
+			fetched.Keys = append(fetched.Keys, key)
+		}
 	}
 
 	ring.lock.Lock()

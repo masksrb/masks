@@ -5,6 +5,7 @@ enum Failures {
         "no_key": ("InvalidToken", "invalid_token", "{issuer} publishes no key {kid}"),
         "not_signed_by": ("InvalidToken", "invalid_token", "that token was not signed by {issuer}"),
         "not_an_algorithm": ("InvalidToken", "invalid_token", "{algorithm} is not an algorithm masks signs with"),
+        "algorithm_unavailable": ("InvalidToken", "invalid_token", "this platform cannot check a token signed with {algorithm}"),
         "wrong_type": ("InvalidToken", "invalid_token", "that token is typed {typ}, not {wanted}"),
         "expired": ("InvalidToken", "invalid_token", "that token has expired"),
         "not_valid_yet": ("InvalidToken", "invalid_token", "that token is not valid yet"),

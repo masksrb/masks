@@ -48,7 +48,7 @@ for it.
 - The callback's `iss` names the issuer. masks always sends it, so a callback without one is
   refused too.
 - The token endpoint answered with an ID token when the scopes hold `openid`.
-- The ID token is signed with RS256, ES384, or ES256 by a key the issuer publishes at its `jwks_uri`.
+- The ID token is signed with RS256, ES384, ES256, or ML-DSA-65 by a key the issuer publishes at its `jwks_uri`. ML-DSA-65 needs iOS 26 or macOS 26.
 - Its `iss` is the issuer, its `aud` holds the client ID, and an `azp` names this client.
 - Its `nonce` is the sign-in's nonce, and its `at_hash` matches the access token.
 - Its `exp`, `iat`, `nbf`, and `auth_time` are numbers when present.

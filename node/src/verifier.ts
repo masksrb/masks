@@ -9,7 +9,7 @@ import {
 import { DPOP, PROOF_TYPE, type ProofClaims, tokenHash } from "./dpop.js";
 import { Forbidden, failure, InvalidToken, Unavailable } from "./errors.js";
 import type { Issuer, Tenant } from "./issuer.js";
-import { issuedByNow, keyFitting, unverified } from "./jwt.js";
+import { issuedByNow, keyFitting, ML_DSA, unverified } from "./jwt.js";
 import { MemoryReplayStore, type ReplayStore } from "./replay.js";
 import { untrailed } from "./slashes.js";
 
@@ -17,7 +17,7 @@ const ACCESS_TOKEN_TYPE = "at+jwt";
 const PROOF_WINDOW = 60;
 const LEEWAY = 30;
 const REMEMBERED = PROOF_WINDOW + 2 * LEEWAY;
-const TOKEN_ALGORITHMS = ["RS256", "ES384", "ES256"];
+const TOKEN_ALGORITHMS = ["RS256", "ES384", "ES256", ML_DSA];
 const PROOF_ALGORITHMS = [
   "ES256",
   "ES384",

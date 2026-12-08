@@ -51,6 +51,7 @@ type tokenCase struct {
 	Raw       *string         `json:"raw"`
 	Expecting *tokenExpecting `json:"expecting"`
 	Outcome   json.RawMessage `json:"outcome"`
+	Needs     string          `json:"needs"`
 }
 
 type tokenOutcome struct {
@@ -155,6 +156,10 @@ func signedCase(t *testing.T, contract tokenContract, held tokenCase, names map[
 		return rawSegment(header) + "." + rawSegment(claims) + "."
 	}
 
+	if needsMissing(held) {
+		return rawSegment(header) + "." + rawSegment(claims) + "." + rawSegment("unsigned")
+	}
+
 	algorithm := jose.SignatureAlgorithm(header["alg"].(string))
 	options := &jose.SignerOptions{}
 	if typ, ok := header["typ"].(string); ok {
@@ -189,6 +194,10 @@ func signedCase(t *testing.T, contract tokenContract, held tokenCase, names map[
 	}
 
 	return token
+}
+
+func needsMissing(held tokenCase) bool {
+	return held.Needs == string(jose.MLDSA65) && !mlDsaAvailable
 }
 
 func contractIssuer(t *testing.T, contract tokenContract) *Issuer {
@@ -261,6 +270,10 @@ func TestEveryTokenInTheContractEndsAsTheContractSays(t *testing.T) {
 		t.Run(held.Name, func(t *testing.T) {
 			token := signedCase(t, contract, held, names)
 			err := verifyCase(contract, held, issuer, token)
+
+			if needsMissing(held) {
+				held.Outcome = json.RawMessage(`{"failure":"algorithm_unavailable","values":["` + held.Needs + `"]}`)
+			}
 
 			if string(held.Outcome) == `"ok"` {
 				if err != nil {

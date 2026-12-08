@@ -192,6 +192,10 @@ func (i *Issuer) verified(ctx context.Context, raw string, types []string, into 
 		return invalid("not_an_algorithm", peeked.Algorithm)
 	}
 
+	if jose.SignatureAlgorithm(peeked.Algorithm) == jose.MLDSA65 && !mlDsaAvailable {
+		return invalid("algorithm_unavailable", peeked.Algorithm)
+	}
+
 	parsed, err := jwt.ParseSigned(raw, tokenAlgorithms)
 	if err != nil {
 		return &InvalidToken{Code: "invalid_token", Description: Saying("not_a_jwt"), cause: err}
@@ -220,15 +224,18 @@ func (i *Issuer) verified(ctx context.Context, raw string, types []string, into 
 }
 
 func accessTokenHash(accessToken string, algorithm jose.SignatureAlgorithm) string {
-	if algorithm == jose.ES384 {
+	switch algorithm {
+	case jose.ES384:
 		sum := sha512.Sum384([]byte(accessToken))
+
+		return base64.RawURLEncoding.EncodeToString(sum[:len(sum)/2])
+	case jose.RS256, jose.ES256:
+		sum := sha256.Sum256([]byte(accessToken))
 
 		return base64.RawURLEncoding.EncodeToString(sum[:len(sum)/2])
 	}
 
-	sum := sha256.Sum256([]byte(accessToken))
-
-	return base64.RawURLEncoding.EncodeToString(sum[:len(sum)/2])
+	return ""
 }
 
 func signedWith(raw string) jose.SignatureAlgorithm {

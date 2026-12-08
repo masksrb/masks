@@ -12,7 +12,7 @@ module Masks
           raise InvalidToken.of("id_token_other_client") if claims.key?("azp") && claims["azp"] != client_id
           raise InvalidToken.of("id_token_other_sign_in") if nonce && !same?(claims["nonce"], nonce)
 
-          if access_token && claims.key?("at_hash") && !same?(claims["at_hash"], half_hash(access_token, Verifier.header(token)["alg"]))
+          if access_token && claims.key?("at_hash") && !hashes_to?(claims["at_hash"], access_token, Verifier.header(token)["alg"])
             raise InvalidToken.of("id_token_other_access_token")
           end
 
@@ -26,6 +26,10 @@ module Masks
         end
 
         private
+
+          def hashes_to?(held, access_token, algorithm)
+            HASHES.key?(algorithm) && same?(held, half_hash(access_token, algorithm))
+          end
 
           def same?(held, wanted)
             held.is_a?(String) && !held.empty? && OpenSSL.secure_compare(held, wanted.to_s)

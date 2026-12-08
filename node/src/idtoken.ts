@@ -142,12 +142,19 @@ function recent(authTime: unknown, maxAge: number): boolean {
   );
 }
 
+const HASHES: Record<string, string> = {
+  RS256: "SHA-256",
+  ES256: "SHA-256",
+  ES384: "SHA-384",
+};
+
 async function halfHash(value: string, algorithm?: string): Promise<string> {
+  const hash = HASHES[String(algorithm)];
+
+  if (!hash) return "";
+
   const digest = new Uint8Array(
-    await crypto.subtle.digest(
-      algorithm === "ES384" ? "SHA-384" : "SHA-256",
-      new TextEncoder().encode(value),
-    ),
+    await crypto.subtle.digest(hash, new TextEncoder().encode(value)),
   );
 
   return base64url(digest.subarray(0, digest.length / 2));

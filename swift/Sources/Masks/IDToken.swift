@@ -11,9 +11,10 @@ public struct JWK: Codable, Sendable, Equatable {
     public let crv: String?
     public let x: String?
     public let y: String?
+    public let pub: String?
 
     public init(kty: String, kid: String? = nil, alg: String? = nil, n: String? = nil, e: String? = nil,
-                crv: String? = nil, x: String? = nil, y: String? = nil) {
+                crv: String? = nil, x: String? = nil, y: String? = nil, pub: String? = nil) {
         self.kty = kty
         self.kid = kid
         self.alg = alg
@@ -22,6 +23,7 @@ public struct JWK: Codable, Sendable, Equatable {
         self.crv = crv
         self.x = x
         self.y = y
+        self.pub = pub
     }
 
     func verifies(_ signature: Data, of message: Data, algorithm: String) -> Bool {
@@ -51,9 +53,33 @@ public struct JWK: Codable, Sendable, Equatable {
             else { return false }
 
             return key.isValidSignature(signature, for: message)
+        case (IDToken.postQuantum, "AKP"):
+            guard alg == IDToken.postQuantum, let pub = pub.flatMap(Data.init(base64url:)) else { return false }
+
+            return Self.postQuantumVerifies(signature, of: message, publicKey: pub)
         default:
             return false
         }
+    }
+
+    static func postQuantumVerifies(_ signature: Data, of message: Data, publicKey: Data) -> Bool {
+        #if compiler(>=6.2)
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) {
+            guard let key = try? MLDSA65.PublicKey(rawRepresentation: publicKey) else { return false }
+
+            return key.isValidSignature(signature, for: message)
+        }
+        #endif
+
+        return false
+    }
+
+    static var postQuantumAvailable: Bool {
+        #if compiler(>=6.2)
+        if #available(macOS 26, iOS 26, tvOS 26, watchOS 26, visionOS 26, *) { return true }
+        #endif
+
+        return false
     }
 }
 
@@ -95,7 +121,8 @@ enum DER {
 public enum IDToken {
     public static let leeway: TimeInterval = 30
 
-    static let algorithms: Set<String> = ["RS256", "ES384", "ES256"]
+    static let postQuantum = "ML-DSA-65"
+    static let algorithms: Set<String> = ["RS256", "ES384", "ES256", postQuantum]
     static let required = ["iss", "sub", "aud", "exp", "iat"]
     static let times = ["exp", "iat", "nbf", "auth_time"]
 
@@ -130,6 +157,9 @@ public enum IDToken {
 
         let algorithm = (header["alg"] as? String) ?? String(describing: header["alg"] ?? "none")
         guard algorithms.contains(algorithm) else { throw MasksError.failure("not_an_algorithm", algorithm) }
+        guard algorithm != postQuantum || JWK.postQuantumAvailable else {
+            throw MasksError.failure("algorithm_unavailable", algorithm)
+        }
 
         if let typ = header["typ"], !(typ is NSNull) {
             let named = String(describing: typ)
@@ -198,12 +228,14 @@ public enum IDToken {
         return person
     }
 
-    static func halfHash(_ accessToken: String, algorithm: String) -> String {
+    static func halfHash(_ accessToken: String, algorithm: String) -> String? {
         let bytes = Data(accessToken.utf8)
 
-        if algorithm == "ES384" { return Data(SHA384.hash(data: bytes).prefix(24)).base64url }
-
-        return Data(SHA256.hash(data: bytes).prefix(16)).base64url
+        switch algorithm {
+        case "ES384": return Data(SHA384.hash(data: bytes).prefix(24)).base64url
+        case "RS256", "ES256": return Data(SHA256.hash(data: bytes).prefix(16)).base64url
+        default: return nil
+        }
     }
 
     static func object(_ part: String) -> [String: Any]? {

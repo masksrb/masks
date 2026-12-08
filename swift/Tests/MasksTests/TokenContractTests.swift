@@ -24,12 +24,16 @@ import Testing
             )
         }
 
-        if held["outcome"] as? String == "ok" {
+        let expected: Any = Contract.unavailable(held)
+            ? ["failure": "algorithm_unavailable", "values": [held["needs"]!]]
+            : held["outcome"]!
+
+        if expected as? String == "ok" {
             #expect(try await verifying().subject == "person-1")
             return
         }
 
-        let outcome = held["outcome"] as! [String: Any]
+        let outcome = expected as! [String: Any]
         let values = (Contract.placed(outcome["values"] ?? []) as! [Any]).map { String(describing: $0) }
         let wanted = Contract.failure(outcome["failure"] as! String, values)
 

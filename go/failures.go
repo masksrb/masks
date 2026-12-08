@@ -6,6 +6,7 @@ var failures = map[string][2]string{
 	"no_key":                      {"invalid_token", "%s publishes no key %s"},
 	"not_signed_by":               {"invalid_token", "that token was not signed by %s"},
 	"not_an_algorithm":            {"invalid_token", "%s is not an algorithm masks signs with"},
+	"algorithm_unavailable":       {"invalid_token", "this platform cannot check a token signed with %s"},
 	"wrong_type":                  {"invalid_token", "that token is typed %s, not %s"},
 	"expired":                     {"invalid_token", "that token has expired"},
 	"not_valid_yet":               {"invalid_token", "that token is not valid yet"},

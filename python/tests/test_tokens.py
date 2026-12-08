@@ -11,6 +11,7 @@ import jwt
 import pytest
 
 import masks
+from masks import mldsa
 
 CONTRACT = json.loads((Path(__file__).resolve().parents[2] / "test" / "contract" / "tokens.json").read_text())
 ISSUER = "https://masks.contract.test"
@@ -70,11 +71,24 @@ def signed(case: dict[str, Any]) -> str:
     if key == "none":
         return f"{encoded(header)}.{encoded(claims)}."
 
+    if unavailable(case):
+        return f"{encoded(header)}.{encoded(claims)}.{encoded('unsigned')}"
+
+    if key == "mldsa":
+        seed = mldsa.unpadded(CONTRACT["keys"][key]["priv"])
+        held = f"{encoded(header)}.{encoded(claims)}"
+
+        return f"{held}.{base64.urlsafe_b64encode(mldsa.private_key(seed).sign(held.encode())).decode().rstrip('=')}"
+
     signer = CONTRACT["secret"] if key == "secret" else jwt.PyJWK(CONTRACT["keys"][key]).key
     headers = {name: value for name, value in header.items() if name != "alg"}
     headers.setdefault("typ", None)
 
     return jwt.encode(claims, signer, algorithm=header["alg"], headers=headers)
+
+
+def unavailable(case: dict[str, Any]) -> bool:
+    return case.get("needs") == mldsa.ALGORITHM and not mldsa.AVAILABLE
 
 
 def handle(request: httpx.Request) -> httpx.Response:
@@ -117,12 +131,13 @@ def test_every_token_in_the_contract_ends_as_the_contract_says(
     case: dict[str, Any], issuer: masks.Issuer, http: httpx.Client
 ) -> None:
     token = signed(case)
+    outcome = {"failure": "algorithm_unavailable", "values": [case["needs"]]} if unavailable(case) else case["outcome"]
 
-    if case["outcome"] == "ok":
+    if outcome == "ok":
         verify(case, token, issuer, http)
         return
 
-    code, description = masks.failure(case["outcome"]["failure"], *placed(case["outcome"].get("values", [])))
+    code, description = masks.failure(outcome["failure"], *placed(outcome.get("values", [])))
 
     with pytest.raises(masks.InvalidToken) as raised:
         verify(case, token, issuer, http)

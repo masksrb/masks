@@ -19,6 +19,10 @@ FAILURES: dict[str, tuple[str, str]] = {
         "invalid_token",
         "{} is not an algorithm masks signs with",
     ),
+    "algorithm_unavailable": (
+        "invalid_token",
+        "this platform cannot check a token signed with {}",
+    ),
     "wrong_type": (
         "invalid_token",
         "that token is typed {}, not {}",

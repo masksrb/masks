@@ -18,11 +18,13 @@ from .flows import Flow, arun, default_async_http, default_http, run
 from .keys import PRIVATE_MEMBERS, thumbprint
 from .keyset import KeySet, unverified, unverified_header, wrong_type
 from .keyset import typed as accepts
+from .mldsa import ALGORITHM as ML_DSA
+from .mldsa import available, verification_key
 from .models import Issuer, Tenant
 from .replay import AsyncReplayStore, MemoryReplayStore, ReplayStore
 
 ACCESS_TOKEN_TYPE = "at+jwt"
-TOKEN_ALGORITHMS = ("RS256", "ES384", "ES256")
+TOKEN_ALGORITHMS = ("RS256", "ES384", "ES256", ML_DSA)
 PROOF_ALGORITHMS = ("ES256", "ES384", "ES512", "PS256", "PS384", "PS512", "RS256")
 PROOF_WINDOW = 60
 LEEWAY = 30
@@ -126,10 +128,12 @@ class _Verifying:
         if not typed(header, ACCESS_TOKEN_TYPE):
             raise wrong_type(header, (ACCESS_TOKEN_TYPE,))
 
+        available(algorithm)
+
         jwk = yield from self.keys.key(str(header.get("kid") or ""))
 
         try:
-            key = jwt.PyJWK(jwk, algorithm=algorithm).key
+            key = verification_key(jwk, str(algorithm))
             claims = jwt.decode(
                 token,
                 key,

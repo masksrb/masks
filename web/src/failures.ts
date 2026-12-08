@@ -7,6 +7,10 @@ export const FAILURES = {
     "invalid_token",
     "{algorithm} is not an algorithm masks signs with",
   ],
+  algorithm_unavailable: [
+    "invalid_token",
+    "this platform cannot check a token signed with {algorithm}",
+  ],
   wrong_type: ["invalid_token", "that token is typed {typ}, not {wanted}"],
   expired: ["invalid_token", "that token has expired"],
   not_valid_yet: ["invalid_token", "that token is not valid yet"],

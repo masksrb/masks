@@ -1,7 +1,7 @@
 module Masks
   module Client
     class Verifier
-      ALGORITHMS = %w[RS256 ES384 ES256].freeze
+      ALGORITHMS = %w[RS256 ES384 ES256 ML-DSA-65].freeze
       ACCESS_TOKEN = "at+jwt".freeze
       LOGOUT_TOKEN = "logout+jwt".freeze
       ID_TOKEN = [ "jwt", nil ].freeze
@@ -46,6 +46,7 @@ module Masks
         algorithm = header["alg"].to_s
 
         raise InvalidToken.of("not_an_algorithm", algorithm) unless @algorithms.include?(algorithm)
+        raise InvalidToken.of("algorithm_unavailable", algorithm) if algorithm == MlDsa::ALGORITHM && !MlDsa.available?
 
         typed!(header["typ"], Array(typ))
 
@@ -92,6 +93,12 @@ module Masks
           found = published(issuer.jwks, kid) || published(issuer.keys!, kid)
 
           raise InvalidToken.of("no_key", issuer.url, kid.to_s) if found.nil?
+
+          if found["kty"] == "AKP"
+            raise InvalidToken.of("not_signed_by", issuer.url) unless found["alg"] == MlDsa::ALGORITHM && MlDsa.available?
+
+            return MlDsa.public_key(found)
+          end
 
           JWT::JWK.import(found).verify_key
         end

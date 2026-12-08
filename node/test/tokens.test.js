@@ -60,6 +60,17 @@ function encoded(value) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
 
+const POST_QUANTUM = await crypto.subtle
+  .generateKey({ name: "ML-DSA-65" }, false, ["sign", "verify"])
+  .then(
+    () => true,
+    () => false,
+  );
+
+function unavailable(held) {
+  return held.needs === "ML-DSA-65" && !POST_QUANTUM;
+}
+
 async function signed(held, names) {
   if (held.raw !== undefined) return held.raw;
 
@@ -69,6 +80,10 @@ async function signed(held, names) {
   const key = held.key ?? "signing";
 
   if (key === "none") return `${encoded(header)}.${encoded(claims)}.`;
+
+  if (unavailable(held)) {
+    return `${encoded(header)}.${encoded(claims)}.${encoded("unsigned")}`;
+  }
 
   const signer =
     key === "secret"
@@ -126,15 +141,18 @@ test("every token in the contract ends as the contract says", async (t) => {
         resource: contract.resource,
       };
       const token = await signed(held, names);
+      const outcome = unavailable(held)
+        ? { failure: "algorithm_unavailable", values: [held.needs] }
+        : held.outcome;
 
-      if (held.outcome === "ok") {
+      if (outcome === "ok") {
         await verify(held, token);
         return;
       }
 
       const { code, description } = failure(
-        held.outcome.failure,
-        ...placed(held.outcome.values ?? [], names),
+        outcome.failure,
+        ...placed(outcome.values ?? [], names),
       );
 
       await assert.rejects(verify(held, token), (error) => {
