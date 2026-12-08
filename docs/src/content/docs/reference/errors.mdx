@@ -169,6 +169,7 @@ package and the Swift package check the ID token cases, since they verify nothin
 | --- | --- | --- |
 | Access token | a fresh access token is accepted | accepted |
 | Access token | an access token signed with the issuer's EC key is accepted | accepted |
+| Access token | an access token signed with the issuer's P-384 key is accepted | accepted |
 | Access token | an access token that expired 15 seconds ago is still within the leeway | accepted |
 | Access token | an access token valid in 15 seconds is within the leeway | accepted |
 | Access token | an access token naming this resource among several audiences is accepted | accepted |
@@ -190,6 +191,8 @@ package and the Swift package check the ID token cases, since they verify nothin
 | ID token | a fresh ID token is accepted | accepted |
 | ID token | an untyped ID token is accepted | accepted |
 | ID token | an ID token signed with the issuer's EC key is accepted | accepted |
+| ID token | an ID token signed with the issuer's P-384 key is accepted | accepted |
+| ID token | an ID token signed with ES384 that hashes the access token with SHA-256 is refused | `id_token_other_access_token` |
 | ID token | an ID token for several audiences that names this client as the authorized party is accepted | accepted |
 | ID token | an ID token without at_hash is accepted | accepted |
 | ID token | an ID token without auth_time is accepted when no max_age was asked for | accepted |
@@ -209,6 +212,7 @@ package and the Swift package check the ID token cases, since they verify nothin
 | ID token | an ID token from another issuer is refused | `other_issuer` |
 | ID token | an ID token signed by another key under the published kid is refused | `not_signed_by` |
 | Logout token | a fresh logout token is accepted | accepted |
+| Logout token | a logout token signed with the issuer's P-384 key is accepted | accepted |
 | Logout token | a logout token naming only a session is accepted | accepted |
 | Logout token | a logout token naming only a subject is accepted | accepted |
 | Logout token | a logout token naming nobody is refused | `logout_names_nobody` |
