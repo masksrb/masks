@@ -7,8 +7,10 @@ module Masks
       RSA = "RS256".freeze
       EC = "ES256".freeze
       EC384 = "ES384".freeze
+      POST_QUANTUM = MlDsa::ALGORITHM
       CURVES = { EC384 => [ "secp384r1", "P-384", 48 ], EC => [ "prime256v1", "P-256", 32 ] }.freeze
-      ALGORITHMS = [ RSA, EC384, EC ].freeze
+      TENANT_ALGORITHMS = [ RSA, EC384, EC ].freeze
+      ALGORITHMS = [ *TENANT_ALGORITHMS, POST_QUANTUM ].freeze
       DIGESTS = { RSA => OpenSSL::Digest::SHA256, EC384 => OpenSSL::Digest::SHA384, EC => OpenSSL::Digest::SHA256 }.freeze
       ALGORITHM = RSA
       OVERLAP = 24.hours
@@ -26,11 +28,15 @@ module Masks
         attr_writer :generator
 
         def generator
-          @generator ||= ->(algorithm) { curved(algorithm) || OpenSSL::PKey::RSA.generate(SIZE) }
+          @generator ||= ->(algorithm) { curved(algorithm) || post_quantum(algorithm) || OpenSSL::PKey::RSA.generate(SIZE) }
         end
 
         def curved(algorithm)
           OpenSSL::PKey::EC.generate(CURVES[algorithm].first) if CURVES.key?(algorithm)
+        end
+
+        def post_quantum(algorithm)
+          MlDsa.generate if algorithm == POST_QUANTUM
         end
 
         def generate!(tenant:, activate: true, algorithm: tenant.signing_algorithm)
@@ -43,7 +49,7 @@ module Masks
             tenant: tenant,
             kid: kid,
             algorithm: algorithm,
-            private_pem: pkey.to_pem,
+            private_pem: pkey.private_to_pem,
             public_jwk: jwk_for(pkey, kid, algorithm),
             activated_at: (Time.current if activate)
           ).tap(&:certificate)
@@ -60,7 +66,9 @@ module Masks
         def jwk_for(pkey, kid, algorithm = RSA)
           held = { "use" => "sig", "alg" => algorithm, "kid" => kid }
 
-          if CURVES.key?(algorithm)
+          if algorithm == POST_QUANTUM
+            held.merge(MlDsa.jwk(pkey))
+          elsif CURVES.key?(algorithm)
             _, curve, size = CURVES[algorithm]
             point = pkey.public_key.to_bn(:uncompressed).to_s(2)
 
@@ -134,7 +142,7 @@ module Masks
             certificate.public_key = OpenSSL::PKey.read(private_key.public_to_pem)
             certificate.not_before = (activated_at || created_at || Time.current) - 1.day
             certificate.not_after = certificate.not_before + 10.years
-            certificate.sign(private_key, OpenSSL::Digest.new("SHA256"))
+            certificate.sign(private_key, (OpenSSL::Digest.new("SHA256") unless algorithm == POST_QUANTUM))
           end
         end
     end

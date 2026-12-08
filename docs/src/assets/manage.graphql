@@ -1301,7 +1301,7 @@ type Mutation {
   rotateEventStreamSecret(key: ID!): RotateEventStreamSecretPayload
   rotateSigningKey(
     """
-    RS256, ES384, or ES256. The tenant's signing algorithm when left out.
+    RS256, ES384, ES256, or ML-DSA-65. The tenant's signing algorithm when left out.
     """
     algorithm: String
   ): RotateSigningKeyPayload
@@ -1338,7 +1338,7 @@ type Mutation {
   signOutDevice(id: ID!): SignOutDevicePayload
   stageSigningKey(
     """
-    RS256, ES384, or ES256. The tenant's signing algorithm when left out.
+    RS256, ES384, ES256, or ML-DSA-65. The tenant's signing algorithm when left out.
     """
     algorithm: String
   ): StageSigningKeyPayload
@@ -1417,7 +1417,8 @@ type Mutation {
     grantTypes: [String!]
 
     """
-    RS256, ES384, or ES256 for this client's ID and logout tokens. Null follows the tenant.
+    RS256, ES384, ES256, or ML-DSA-65 for this client's ID and logout tokens.
+    Null follows the tenant. An ML-DSA-65 token is about 3.7 KB longer than an RS256 one.
     """
     idTokenSignedResponseAlg: String
     jwks: JSON
@@ -2540,7 +2541,7 @@ type Tenant {
 
   """
   The algorithm new access, ID, and logout tokens are signed with: RS256, ES384,
-  or ES256. A client may ask for another one for its ID tokens.
+  or ES256. A client may ask for another one, ML-DSA-65 included, for its ID and logout tokens.
   """
   signingAlgorithm: String!
   signingKeys: [SigningKey!]!

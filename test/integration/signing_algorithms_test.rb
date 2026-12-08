@@ -50,7 +50,7 @@ module Masks
         assert_response :success
 
         get "/.well-known/openid-configuration"
-        assert_equal %w[RS256 ES384 ES256], JSON.parse(response.body)["id_token_signing_alg_values_supported"]
+        assert_equal %w[RS256 ES384 ES256 ML-DSA-65], JSON.parse(response.body)["id_token_signing_alg_values_supported"]
         assert_equal %w[ES256 RS256], published.map { |key| key["alg"] }.uniq.sort
       end
 
@@ -69,6 +69,34 @@ module Masks
         key = published.find { |held| held["kid"] == id_header["kid"] }
         assert_equal({ "kty" => "EC", "crv" => "P-384", "alg" => "ES384", "use" => "sig" }, key.slice("kty", "crv", "alg", "use"))
         JWT.decode(granted["id_token"], JWT::JWK.import(key).verify_key, true, algorithms: [ "ES384" ], verify_aud: false)
+      end
+
+      test "a client that asks for ML-DSA-65 gets ID and logout tokens signed with ML-DSA-65 and no access token hash" do
+        registration = register(id_token_signed_response_alg: "ML-DSA-65")
+        assert_equal "ML-DSA-65", registration["id_token_signed_response_alg"]
+
+        granted = access_token_for(actor: @actor, registration: registration)
+        id_header = header_of(granted["id_token"])
+
+        assert_equal "ML-DSA-65", id_header["alg"]
+        assert_equal "RS256", header_of(granted["access_token"])["alg"], "access tokens follow the tenant"
+        assert_nil claims_in(granted["id_token"])["at_hash"]
+
+        key = published.find { |held| held["kid"] == id_header["kid"] }
+        assert_equal({ "kty" => "AKP", "alg" => "ML-DSA-65", "use" => "sig" }, key.slice("kty", "alg", "use"))
+        assert_equal 1952, Base64.urlsafe_decode64(key["pub"]).bytesize
+
+        verified, = JWT.decode(granted["id_token"], MlDsa.public_key(key), true, algorithms: [ "ML-DSA-65" ], verify_aud: false)
+        assert_equal @actor.uuid, verified["sub"]
+
+        client = within { Client.find_by!(client_id: registration["client_id"]) }
+        logout = within { issuer_for(@tenant).logout_token(client: client, subject: @actor.uuid) }
+        assert_equal "ML-DSA-65", header_of(logout)["alg"]
+        assert_equal @actor.uuid, within { issuer_for(@tenant).verify(logout, typ: "logout+jwt", required: %w[sub]) }["sub"]
+      end
+
+      test "a tenant does not sign every token with ML-DSA-65" do
+        assert_raises(ActiveRecord::RecordInvalid) { within { @tenant.update!(signing_algorithm: "ML-DSA-65") } }
       end
 
       test "a new RSA signing key is 4096 bits" do

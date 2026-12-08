@@ -81,7 +81,7 @@ module Masks
               tenant.dynamic_registration = dynamic_registration
             end
 
-            tenant.signing_algorithm = algorithm!(signing_algorithm) unless signing_algorithm.nil?
+            tenant.signing_algorithm = algorithm!(signing_algorithm, Masks::Server::SigningKey::TENANT_ALGORITHMS) unless signing_algorithm.nil?
 
             unless pkce_required.nil?
               refuse!("MASKS_PKCE_REQUIRED pins whether every client sends a code challenge here") if tenant.pkce_pinned?

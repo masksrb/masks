@@ -11,6 +11,6 @@ module Masks
       end
     end
 
-    SigningKey.generator = ->(algorithm) { SigningKey.curved(algorithm) || TestSigningKeys.next_key }
+    SigningKey.generator = ->(algorithm) { SigningKey.curved(algorithm) || SigningKey.post_quantum(algorithm) || TestSigningKeys.next_key }
   end
 end

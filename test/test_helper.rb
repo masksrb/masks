@@ -247,11 +247,9 @@ module Masks
       end
 
       def claims_in(jwt, tenant = @tenant)
-        JWT.decode(
-          jwt, nil, true,
-          algorithms: SigningKey::ALGORITHMS,
-          jwks: issuer_for(tenant).jwks
-        ).first
+        issuer = issuer_for(tenant)
+
+        JWT.decode(jwt, nil, true, algorithms: SigningKey::ALGORITHMS) { |header| issuer.verification_key(header) }.first
       end
 
       def awaiting_consent?

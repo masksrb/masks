@@ -52,7 +52,7 @@ module Masks
       validates :accent_color, format: { with: ACCENT }, allow_nil: true
       validates :key_rotation_days, numericality: { only_integer: true, in: 7..365 }, allow_nil: true
       validates :dynamic_registration, inclusion: { in: REGISTRATIONS }, allow_nil: true
-      validates :signing_algorithm, inclusion: { in: SigningKey::ALGORITHMS }
+      validates :signing_algorithm, inclusion: { in: SigningKey::TENANT_ALGORITHMS }
       validates :captcha_service, inclusion: { in: ->(_) { Captcha.services.map(&:service) } }, allow_nil: true
       validates :suspend_after, :delete_after, numericality: { only_integer: true, in: IDLE_DAYS }, allow_nil: true
       validates :event_retention_days, numericality: { only_integer: true, in: RETENTION_DAYS }, allow_nil: true

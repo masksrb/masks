@@ -205,7 +205,25 @@ the public part checks them. A tenant signs with one of three algorithms:
 | `ES256` | ECDSA on the P-256 curve. Kept for apps that already use it.                      |
 
 A manager sets the tenant's algorithm with `signingAlgorithm` in the manage API's `updateTenant`.
-A client may ask for any of the three for its own ID tokens with `id_token_signed_response_alg`.
+A client may ask for any of the three for its own ID and logout tokens with
+`id_token_signed_response_alg`.
+
+A client may also ask for `ML-DSA-65`, a signature that a quantum computer cannot forge
+([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)). Its access tokens stay on the tenant's
+algorithm. An `ML-DSA-65` token is about 3.7 KB longer than an `RS256` one, and its ID tokens carry
+no `at_hash` or `c_hash`. The SDKs check it where the platform can:
+
+| SDK    | Checks `ML-DSA-65` on                   |
+| ------ | --------------------------------------- |
+| Ruby   | OpenSSL 3.5 and later                   |
+| Node   | Node 24.7 and later                     |
+| Python | `cryptography` 48 and later             |
+| Go     | Go 1.27 and later                       |
+| Swift  | iOS 26 and macOS 26 and later           |
+| Web    | Browsers that have ML-DSA in Web Crypto |
+
+Elsewhere the SDK refuses the token with `algorithm_unavailable`.
+
 Each algorithm has its own active key, and all of them are published together, so an app that
 verifies by `kid` and accepts every algorithm keeps working through a change. The masks SDKs
 accept `ES384` from the release that added it, so update an app's SDK before its tenant moves to

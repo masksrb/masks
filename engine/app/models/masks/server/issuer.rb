@@ -58,11 +58,10 @@ module Masks
         claims, header = JWT.decode(
           token.to_s, nil, true,
           algorithms: SigningKey::ALGORITHMS,
-          jwks: jwks,
           iss: url, verify_iss: true,
           verify_expiration: verify_expiration,
           required_claims: required
-        )
+        ) { |held| verification_key(held) }
 
         held = header["typ"].to_s.downcase.delete_prefix("application/")
 
@@ -75,8 +74,16 @@ module Masks
         @jwks ||= { "keys" => Tenancy.switch(tenant) { SigningKey.published.map(&:public_jwk) } }
       end
 
+      def verification_key(header)
+        jwk = jwks["keys"].find { |key| key["kid"] == header["kid"] && key["alg"] == header["alg"] }
+
+        raise JWT::DecodeError, "no published key fits that token" if jwk.nil?
+
+        jwk["kty"] == "AKP" ? MlDsa.public_key(jwk) : JWT::JWK.new(jwk).verify_key
+      end
+
       def half_hash(value, algorithm = SigningKey::RSA)
-        return nil if value.blank?
+        return nil if value.blank? || !SigningKey::DIGESTS.key?(algorithm)
 
         digest = SigningKey::DIGESTS.fetch(algorithm).digest(value.to_s)
 
