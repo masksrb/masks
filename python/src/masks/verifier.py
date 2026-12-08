@@ -22,7 +22,7 @@ from .models import Issuer, Tenant
 from .replay import AsyncReplayStore, MemoryReplayStore, ReplayStore
 
 ACCESS_TOKEN_TYPE = "at+jwt"
-TOKEN_ALGORITHMS = ("RS256", "ES256")
+TOKEN_ALGORITHMS = ("RS256", "ES384", "ES256")
 PROOF_ALGORITHMS = ("ES256", "ES384", "ES512", "PS256", "PS384", "PS512", "RS256")
 PROOF_WINDOW = 60
 LEEWAY = 30

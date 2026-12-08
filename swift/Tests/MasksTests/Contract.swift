@@ -59,6 +59,11 @@ enum Contract {
         let key = keys[name]!
         let bytes = { (field: String) in Data(base64url: key[field]!)! }
 
+        if key["crv"] == "P-384" {
+            let privateKey = try! P384.Signing.PrivateKey(rawRepresentation: bytes("d"))
+            return "\(signing).\(try! privateKey.signature(for: Data(signing.utf8)).rawRepresentation.base64url)"
+        }
+
         if key["kty"] == "EC" {
             let privateKey = try! P256.Signing.PrivateKey(rawRepresentation: bytes("d"))
             return "\(signing).\(try! privateKey.signature(for: Data(signing.utf8)).rawRepresentation.base64url)"

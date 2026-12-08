@@ -1,3 +1,4 @@
+import { decodeProtectedHeader } from "jose";
 import { InvalidToken } from "./errors.js";
 import type { Issuer, Tenant } from "./issuer.js";
 import { verifyIssued } from "./jwt.js";
@@ -78,7 +79,10 @@ export async function verifyIdToken(
   if (
     expecting.accessToken !== undefined &&
     typeof claims.at_hash === "string" &&
-    !constantEqual(claims.at_hash, await halfHash(expecting.accessToken))
+    !constantEqual(
+      claims.at_hash,
+      await halfHash(expecting.accessToken, decodeProtectedHeader(token).alg),
+    )
   ) {
     throw InvalidToken.of("id_token_other_access_token");
   }
@@ -138,9 +142,12 @@ function recent(authTime: unknown, maxAge: number): boolean {
   );
 }
 
-async function halfHash(value: string): Promise<string> {
+async function halfHash(value: string, algorithm?: string): Promise<string> {
   const digest = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+    await crypto.subtle.digest(
+      algorithm === "ES384" ? "SHA-384" : "SHA-256",
+      new TextEncoder().encode(value),
+    ),
   );
 
   return base64url(digest.subarray(0, digest.length / 2));

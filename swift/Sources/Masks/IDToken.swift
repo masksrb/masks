@@ -44,6 +44,13 @@ public struct JWK: Codable, Sendable, Equatable {
             else { return false }
 
             return key.isValidSignature(signature, for: message)
+        case ("ES384", "EC"):
+            guard crv == "P-384", let x = x.flatMap(Data.init(base64url:)), let y = y.flatMap(Data.init(base64url:)),
+                  let key = try? P384.Signing.PublicKey(x963Representation: Data([0x04]) + x + y),
+                  let signature = try? P384.Signing.ECDSASignature(rawRepresentation: signature)
+            else { return false }
+
+            return key.isValidSignature(signature, for: message)
         default:
             return false
         }
@@ -88,7 +95,7 @@ enum DER {
 public enum IDToken {
     public static let leeway: TimeInterval = 30
 
-    static let algorithms: Set<String> = ["RS256", "ES256"]
+    static let algorithms: Set<String> = ["RS256", "ES384", "ES256"]
     static let required = ["iss", "sub", "aud", "exp", "iat"]
     static let times = ["exp", "iat", "nbf", "auth_time"]
 
@@ -178,7 +185,7 @@ public enum IDToken {
         }
 
         if let accessToken = expecting.accessToken, let atHash = claims["at_hash"] as? String,
-           atHash != Data(SHA256.hash(data: Data(accessToken.utf8)).prefix(16)).base64url {
+           atHash != halfHash(accessToken, algorithm: algorithm) {
             throw MasksError.failure("id_token_other_access_token")
         }
 
@@ -189,6 +196,14 @@ public enum IDToken {
         guard let person = Person(claims: claims) else { throw MasksError.failure("missing_claims", "sub") }
 
         return person
+    }
+
+    static func halfHash(_ accessToken: String, algorithm: String) -> String {
+        let bytes = Data(accessToken.utf8)
+
+        if algorithm == "ES384" { return Data(SHA384.hash(data: bytes).prefix(24)).base64url }
+
+        return Data(SHA256.hash(data: bytes).prefix(16)).base64url
     }
 
     static func object(_ part: String) -> [String: Any]? {

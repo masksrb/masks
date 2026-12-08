@@ -1,7 +1,7 @@
 module Masks
   module Client
     class Verifier
-      ALGORITHMS = %w[RS256 ES256].freeze
+      ALGORITHMS = %w[RS256 ES384 ES256].freeze
       ACCESS_TOKEN = "at+jwt".freeze
       LOGOUT_TOKEN = "logout+jwt".freeze
       ID_TOKEN = [ "jwt", nil ].freeze

@@ -3,6 +3,7 @@ package masks
 import (
 	"context"
 	"crypto/sha256"
+	"crypto/sha512"
 	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
@@ -163,7 +164,7 @@ func (c *Client) VerifyIDToken(ctx context.Context, raw string, expected Expecta
 		return nil, invalid("id_token_other_client")
 	case expected.Nonce != "" && !sameString(held.Nonce, expected.Nonce):
 		return nil, invalid("id_token_other_sign_in")
-	case expected.AccessToken != "" && held.AccessTokenHash != "" && !sameString(held.AccessTokenHash, accessTokenHash(expected.AccessToken)):
+	case expected.AccessToken != "" && held.AccessTokenHash != "" && !sameString(held.AccessTokenHash, accessTokenHash(expected.AccessToken, signedWith(raw))):
 		return nil, invalid("id_token_other_access_token")
 	case expected.MaxAge > 0 && (held.AuthTime == 0 || time.Since(time.Unix(held.AuthTime, 0)) > expected.MaxAge+verifyLeeway):
 		return nil, invalid("too_old")
@@ -218,10 +219,25 @@ func (i *Issuer) verified(ctx context.Context, raw string, types []string, into 
 	return nil
 }
 
-func accessTokenHash(accessToken string) string {
+func accessTokenHash(accessToken string, algorithm jose.SignatureAlgorithm) string {
+	if algorithm == jose.ES384 {
+		sum := sha512.Sum384([]byte(accessToken))
+
+		return base64.RawURLEncoding.EncodeToString(sum[:len(sum)/2])
+	}
+
 	sum := sha256.Sum256([]byte(accessToken))
 
 	return base64.RawURLEncoding.EncodeToString(sum[:len(sum)/2])
+}
+
+func signedWith(raw string) jose.SignatureAlgorithm {
+	parsed, err := jwt.ParseSigned(raw, tokenAlgorithms)
+	if err != nil || len(parsed.Headers) != 1 {
+		return ""
+	}
+
+	return jose.SignatureAlgorithm(parsed.Headers[0].Algorithm)
 }
 
 func sameString(held, want string) bool {

@@ -2,6 +2,7 @@ module Masks
   module Client
     class IdToken
       REQUIRED = %w[iss sub aud exp iat].freeze
+      HASHES = { "RS256" => OpenSSL::Digest::SHA256, "ES256" => OpenSSL::Digest::SHA256, "ES384" => OpenSSL::Digest::SHA384 }.freeze
 
       class << self
         def verify(token, issuer:, client_id:, nonce: nil, access_token: nil, max_age: nil)
@@ -11,15 +12,15 @@ module Masks
           raise InvalidToken.of("id_token_other_client") if claims.key?("azp") && claims["azp"] != client_id
           raise InvalidToken.of("id_token_other_sign_in") if nonce && !same?(claims["nonce"], nonce)
 
-          if access_token && claims.key?("at_hash") && !same?(claims["at_hash"], half_hash(access_token))
+          if access_token && claims.key?("at_hash") && !same?(claims["at_hash"], half_hash(access_token, Verifier.header(token)["alg"]))
             raise InvalidToken.of("id_token_other_access_token")
           end
 
           Verifier.recent!(claims, max_age)
         end
 
-        def half_hash(value)
-          digest = Digest::SHA256.digest(value.to_s)
+        def half_hash(value, algorithm = "RS256")
+          digest = HASHES.fetch(algorithm).digest(value.to_s)
 
           Base64.urlsafe_encode64(digest[0, digest.bytesize / 2], padding: false)
         end

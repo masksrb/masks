@@ -9,15 +9,23 @@ const ALGORITHMS: Record<
   {
     importing: RsaHashedImportParams | EcKeyImportParams;
     signing: AlgorithmIdentifier | EcdsaParams;
+    hash: string;
   }
 > = {
   RS256: {
     importing: { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
     signing: { name: "RSASSA-PKCS1-v1_5" },
+    hash: "SHA-256",
   },
   ES256: {
     importing: { name: "ECDSA", namedCurve: "P-256" },
     signing: { name: "ECDSA", hash: "SHA-256" },
+    hash: "SHA-256",
+  },
+  ES384: {
+    importing: { name: "ECDSA", namedCurve: "P-384" },
+    signing: { name: "ECDSA", hash: "SHA-384" },
+    hash: "SHA-384",
   },
 };
 
@@ -76,9 +84,9 @@ function audiences(value: unknown): string[] {
   return value === undefined || value === null ? [] : [String(value)];
 }
 
-async function halfHash(value: string): Promise<string> {
+async function halfHash(value: string, hash: string): Promise<string> {
   const digest = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value)),
+    await crypto.subtle.digest(hash, new TextEncoder().encode(value)),
   );
 
   return base64url(digest.subarray(0, digest.length / 2));
@@ -189,7 +197,7 @@ export async function verifyIdToken(
   if (
     accessToken !== undefined &&
     typeof claims.at_hash === "string" &&
-    claims.at_hash !== (await halfHash(accessToken))
+    claims.at_hash !== (await halfHash(accessToken, algorithm.hash))
   ) {
     throw InvalidToken.of("id_token_other_access_token");
   }

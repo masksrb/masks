@@ -18,7 +18,7 @@ from .flows import Flow, get, required
 from .keys import encode
 from .models import Issuer
 
-SIGNING_ALGORITHMS = ("RS256", "ES256")
+SIGNING_ALGORITHMS = ("RS256", "ES384", "ES256")
 KEYS_LIFETIME = 300
 KEYS_PATIENCE = 30
 LEEWAY = 30
@@ -27,7 +27,7 @@ LONGEST_BACKOFF = 60.0
 
 SEGMENT = re.compile(r"[A-Za-z0-9_-]+")
 
-HASHES = {"RS256": hashlib.sha256, "ES256": hashlib.sha256}
+HASHES = {"RS256": hashlib.sha256, "ES256": hashlib.sha256, "ES384": hashlib.sha384}
 
 
 def typed(header: dict[str, Any], accepted: Sequence[str]) -> bool:

@@ -17,7 +17,7 @@ const ACCESS_TOKEN_TYPE = "at+jwt";
 const PROOF_WINDOW = 60;
 const LEEWAY = 30;
 const REMEMBERED = PROOF_WINDOW + 2 * LEEWAY;
-const TOKEN_ALGORITHMS = ["RS256", "ES256"];
+const TOKEN_ALGORITHMS = ["RS256", "ES384", "ES256"];
 const PROOF_ALGORITHMS = [
   "ES256",
   "ES384",

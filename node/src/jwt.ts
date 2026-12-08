@@ -8,7 +8,7 @@ import {
 import { InvalidToken, saying, Unavailable } from "./errors.js";
 import type { Issuer } from "./issuer.js";
 
-export const SIGNING_ALGORITHMS = ["RS256", "ES256"];
+export const SIGNING_ALGORITHMS = ["RS256", "ES384", "ES256"];
 const LEEWAY = 30;
 
 export interface Expected {

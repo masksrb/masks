@@ -25,7 +25,7 @@ const (
 )
 
 var (
-	tokenAlgorithms = []jose.SignatureAlgorithm{jose.RS256, jose.ES256}
+	tokenAlgorithms = []jose.SignatureAlgorithm{jose.RS256, jose.ES384, jose.ES256}
 	proofAlgorithms = []jose.SignatureAlgorithm{jose.ES256, jose.ES384, jose.ES512, jose.PS256, jose.PS384, jose.PS512, jose.RS256}
 	proofAlgs       = func() string {
 		named := make([]string, len(proofAlgorithms))

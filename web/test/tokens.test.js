@@ -78,9 +78,9 @@ function signed(held) {
     format: "jwk",
   });
   const signature = signBytes(
-    "sha256",
+    header.alg === "ES384" ? "sha384" : "sha256",
     Buffer.from(signing),
-    header.alg === "ES256"
+    header.alg.startsWith("ES")
       ? { key: privateKey, dsaEncoding: "ieee-p1363" }
       : privateKey,
   );
