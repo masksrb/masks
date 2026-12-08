@@ -5,7 +5,7 @@ module Masks
         class StageSigningKey < BaseMutation
           requires :security
 
-          argument :algorithm, String, required: false, description: "RS256 or ES256. The tenant's signing algorithm when left out."
+          argument :algorithm, String, required: false, description: "RS256, ES384, or ES256. The tenant's signing algorithm when left out."
 
           field :signing_key, Types::SigningKeyType, null: false
 

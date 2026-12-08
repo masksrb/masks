@@ -351,6 +351,9 @@ to every 30, 180, or 365 days, or to **By hand**. A tenant set up before masks-s
 With a schedule set, a key staged by hand is also activated a day after it is staged. The job
 records each step in the activity.
 
+New RSA keys are 4096 bits. While a tenant's active RSA key is shorter, the health panel shows a
+warning under **Signing keys**. The warning clears when the key rotates.
+
 ## Where a sign-in error goes
 
 A bad `/authorize` link ends with an error. Where masks sends that error depends on who registered

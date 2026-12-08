@@ -22,7 +22,7 @@ module Masks
           field :texts, Boolean, null: false
           field :sign_in_policy, SignInPolicyType
           field :dynamic_registration, String, null: false
-          field :signing_algorithm, String, null: false, description: "The algorithm new access, ID, and logout tokens are signed with, RS256 or ES256. A client may ask for the other for its ID tokens."
+          field :signing_algorithm, String, null: false, description: "The algorithm new access, ID, and logout tokens are signed with: RS256, ES384, or ES256. A client may ask for another one for its ID tokens."
           field :pkce_required, Boolean, null: false, description: "Whether every client has to send a PKCE code challenge, as OAuth 2.1 requires. Off asks it only of public clients."
           field :dynamic_client_scopes, [ String ]
           field :suspend_after, Integer

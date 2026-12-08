@@ -50,8 +50,35 @@ module Masks
         assert_response :success
 
         get "/.well-known/openid-configuration"
-        assert_equal %w[RS256 ES256], JSON.parse(response.body)["id_token_signing_alg_values_supported"]
+        assert_equal %w[RS256 ES384 ES256], JSON.parse(response.body)["id_token_signing_alg_values_supported"]
         assert_equal %w[ES256 RS256], published.map { |key| key["alg"] }.uniq.sort
+      end
+
+      test "a tenant signing with ES384 mints tokens with a P-384 key and hashes the access token with SHA-384" do
+        within { @tenant.update!(signing_algorithm: "ES384") }
+        registration = register
+
+        granted = access_token_for(actor: @actor, registration: registration)
+        id_header = header_of(granted["id_token"])
+        digest = OpenSSL::Digest::SHA384.digest(granted["access_token"])
+
+        assert_equal "ES384", header_of(granted["access_token"])["alg"]
+        assert_equal "ES384", id_header["alg"]
+        assert_equal Base64.urlsafe_encode64(digest[0, 24], padding: false), claims_in(granted["id_token"])["at_hash"]
+
+        key = published.find { |held| held["kid"] == id_header["kid"] }
+        assert_equal({ "kty" => "EC", "crv" => "P-384", "alg" => "ES384", "use" => "sig" }, key.slice("kty", "crv", "alg", "use"))
+        JWT.decode(granted["id_token"], JWT::JWK.import(key).verify_key, true, algorithms: [ "ES384" ], verify_aud: false)
+      end
+
+      test "a new RSA signing key is 4096 bits" do
+        assert_equal 4096, within { SigningKey.rotate!(tenant: @tenant, algorithm: SigningKey::RSA).private_key.n.num_bits }
+      end
+
+      test "a passkey may use P-384 or P-521, and P-256 still works for the authenticators that offer nothing else" do
+        offered = RelyingParty.for(@tenant, origin_for(@tenant)).registration_options(@actor).pub_key_cred_params.map { |held| held[:alg] }
+
+        assert_equal [ -35, -36, -7, -37, -257 ], offered
       end
 
       test "an algorithm masks does not sign with is refused at registration and in the tenant settings" do

@@ -292,6 +292,9 @@ module Masks
 
         return failing("keys", "missing") if active.nil?
 
+        rsa = SigningKey.active.signing(SigningKey::RSA).first
+        return warning("keys", "short", bits: rsa.bits) if rsa && rsa.bits < SigningKey::SIZE
+
         days = ((Time.current - active.activated_at) / 1.day).floor
         period = Current.tenant.key_rotation_days
 

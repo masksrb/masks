@@ -79,6 +79,7 @@ en:
           manual: "Keys rotate by hand, so nothing replaces the active key on its own. It is %{days} days old."
           fresh: "The active key is %{days} days old and rotates every %{period} days."
           stale: "The active key is %{days} days old, past its %{period} day rotation."
+          short: "The active RSA key is %{bits} bits. New RSA keys are 4096 bits, so rotate this one to replace it."
           advice: "Pick a rotation schedule on the Settings page, rotate the key there, or read the signing_keys job in the server log."
       release:
         available: "Version %{version} is available."

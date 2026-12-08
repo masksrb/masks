@@ -79,6 +79,7 @@ fr:
           manual: "Les clés tournent à la main, donc rien ne remplace la clé active de lui-même. Elle a %{days} jours."
           fresh: "La clé active a %{days} jours et tourne tous les %{period} jours."
           stale: "La clé active a %{days} jours, au-delà de sa rotation de %{period} jours."
+          short: "La clé RSA active fait %{bits} bits. Les nouvelles clés RSA font 4096 bits, alors faites-la tourner pour la remplacer."
           advice: "Choisissez un calendrier de rotation sur la page Paramètres, faites tourner la clé là, ou lisez la tâche signing_keys dans le journal du serveur."
       release:
         available: "La version %{version} est disponible."

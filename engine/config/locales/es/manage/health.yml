@@ -79,6 +79,7 @@ es:
           manual: "Las claves se rotan a mano, así que nada sustituye la clave activa por sí solo. Tiene %{days} días."
           fresh: "La clave activa tiene %{days} días y rota cada %{period} días."
           stale: "La clave activa tiene %{days} días, más que su rotación de %{period} días."
+          short: "La clave RSA activa tiene %{bits} bits. Las claves RSA nuevas tienen 4096 bits, así que rótala para sustituirla."
           advice: "Elige un calendario de rotación en la página Configuración, rota la clave allí, o lee la tarea signing_keys en el registro del servidor."
       release:
         available: "La versión %{version} está disponible."

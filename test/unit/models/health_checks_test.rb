@@ -275,6 +275,18 @@ module Masks
         assert_equal [ "failing", "missing" ], result(:keys).then { |r| [ r.status, r.summary ] }
       end
 
+      test "keys warns while the active RSA key is shorter than a new one" do
+        within { @tenant.signing_key.update!(private_pem: OpenSSL::PKey::RSA.generate(2048).to_pem) }
+        found = result(:keys)
+
+        assert_equal [ "warning", "short" ], [ found.status, found.summary ]
+        assert_equal 2048, found.details["bits"]
+
+        within { SigningKey.rotate!(tenant: @tenant, algorithm: SigningKey::RSA) }
+
+        assert_equal [ "ok", "fresh" ], result(:keys).then { |r| [ r.status, r.summary ] }
+      end
+
       test "proxy is quiet, or names the untrusted forwarder, the plain proxy, or the one private address" do
         Health.forget_proxy!
 

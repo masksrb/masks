@@ -24,7 +24,7 @@ module Masks
           argument :require_signed_request_object, Boolean, required: false
           argument :token_endpoint_auth_method, String, required: false
           argument :id_token_signed_response_alg, String, required: false,
-                                                    description: "RS256 or ES256 for this client's ID and logout tokens. Null follows the tenant."
+                                                    description: "RS256, ES384, or ES256 for this client's ID and logout tokens. Null follows the tenant."
           argument :saml_entity_id, String, required: false
           argument :saml_certificate, String, required: false
           argument :saml_name_id_format, String, required: false

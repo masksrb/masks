@@ -3,11 +3,13 @@ module Masks
     class SigningKey < ApplicationRecord
       include TenantScoped
 
-      SIZE = 2048
-      CURVE = "prime256v1".freeze
+      SIZE = 4096
       RSA = "RS256".freeze
       EC = "ES256".freeze
-      ALGORITHMS = [ RSA, EC ].freeze
+      EC384 = "ES384".freeze
+      CURVES = { EC384 => [ "secp384r1", "P-384", 48 ], EC => [ "prime256v1", "P-256", 32 ] }.freeze
+      ALGORITHMS = [ RSA, EC384, EC ].freeze
+      DIGESTS = { RSA => OpenSSL::Digest::SHA256, EC384 => OpenSSL::Digest::SHA384, EC => OpenSSL::Digest::SHA256 }.freeze
       ALGORITHM = RSA
       OVERLAP = 24.hours
 
@@ -24,7 +26,11 @@ module Masks
         attr_writer :generator
 
         def generator
-          @generator ||= ->(algorithm) { algorithm == EC ? OpenSSL::PKey::EC.generate(CURVE) : OpenSSL::PKey::RSA.generate(SIZE) }
+          @generator ||= ->(algorithm) { curved(algorithm) || OpenSSL::PKey::RSA.generate(SIZE) }
+        end
+
+        def curved(algorithm)
+          OpenSSL::PKey::EC.generate(CURVES[algorithm].first) if CURVES.key?(algorithm)
         end
 
         def generate!(tenant:, activate: true, algorithm: tenant.signing_algorithm)
@@ -54,14 +60,15 @@ module Masks
         def jwk_for(pkey, kid, algorithm = RSA)
           held = { "use" => "sig", "alg" => algorithm, "kid" => kid }
 
-          if algorithm == EC
+          if CURVES.key?(algorithm)
+            _, curve, size = CURVES[algorithm]
             point = pkey.public_key.to_bn(:uncompressed).to_s(2)
 
             held.merge(
               "kty" => "EC",
-              "crv" => "P-256",
-              "x" => Base64.urlsafe_encode64(point[1, 32], padding: false),
-              "y" => Base64.urlsafe_encode64(point[33, 32], padding: false)
+              "crv" => curve,
+              "x" => Base64.urlsafe_encode64(point[1, size], padding: false),
+              "y" => Base64.urlsafe_encode64(point[1 + size, size], padding: false)
             )
           else
             held.merge(
@@ -83,6 +90,10 @@ module Masks
         else
           self_signed.tap { |issued| update_column(:certificate_pem, issued.to_pem) }
         end
+      end
+
+      def bits
+        private_key.n.num_bits if algorithm == RSA
       end
 
       def sign(claims, typ: "JWT")

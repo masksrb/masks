@@ -1301,7 +1301,7 @@ type Mutation {
   rotateEventStreamSecret(key: ID!): RotateEventStreamSecretPayload
   rotateSigningKey(
     """
-    RS256 or ES256. The tenant's signing algorithm when left out.
+    RS256, ES384, or ES256. The tenant's signing algorithm when left out.
     """
     algorithm: String
   ): RotateSigningKeyPayload
@@ -1338,7 +1338,7 @@ type Mutation {
   signOutDevice(id: ID!): SignOutDevicePayload
   stageSigningKey(
     """
-    RS256 or ES256. The tenant's signing algorithm when left out.
+    RS256, ES384, or ES256. The tenant's signing algorithm when left out.
     """
     algorithm: String
   ): StageSigningKeyPayload
@@ -1417,7 +1417,7 @@ type Mutation {
     grantTypes: [String!]
 
     """
-    RS256 or ES256 for this client's ID and logout tokens. Null follows the tenant.
+    RS256, ES384, or ES256 for this client's ID and logout tokens. Null follows the tenant.
     """
     idTokenSignedResponseAlg: String
     jwks: JSON
@@ -1698,7 +1698,8 @@ type Mutation {
     signInPolicy: ID
 
     """
-    RS256 or ES256 for the tokens the tenant signs. SAML always signs with RSA.
+    RS256, ES384, or ES256 for the tokens the tenant signs. New RS256 keys are
+    4096-bit RSA, and ES384 keys use P-384. SAML always signs with RSA.
     """
     signingAlgorithm: String
     suspendAfter: Int
@@ -2538,8 +2539,8 @@ type Tenant {
   signInPolicy: SignInPolicy
 
   """
-  The algorithm new access, ID, and logout tokens are signed with, RS256 or
-  ES256. A client may ask for the other for its ID tokens.
+  The algorithm new access, ID, and logout tokens are signed with: RS256, ES384,
+  or ES256. A client may ask for another one for its ID tokens.
   """
   signingAlgorithm: String!
   signingKeys: [SigningKey!]!

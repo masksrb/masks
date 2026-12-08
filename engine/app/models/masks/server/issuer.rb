@@ -75,10 +75,10 @@ module Masks
         @jwks ||= { "keys" => Tenancy.switch(tenant) { SigningKey.published.map(&:public_jwk) } }
       end
 
-      def half_hash(value)
+      def half_hash(value, algorithm = SigningKey::RSA)
         return nil if value.blank?
 
-        digest = OpenSSL::Digest::SHA256.digest(value.to_s)
+        digest = SigningKey::DIGESTS.fetch(algorithm).digest(value.to_s)
 
         Base64.urlsafe_encode64(digest[0, digest.bytesize / 2], padding: false)
       end
@@ -109,8 +109,8 @@ module Masks
           "sid" => sid,
           Organization::CLAIM => organization&.claim_for(actor),
           Actor::GROUPS_CLAIM => groups,
-          "at_hash" => half_hash(access_token),
-          "c_hash" => half_hash(code),
+          "at_hash" => half_hash(access_token, client.id_token_algorithm),
+          "c_hash" => half_hash(code, client.id_token_algorithm),
           "tenant" => tenant.to_identity,
           Actor::AVATARS_CLAIM => Avatars.urls(actor, subject: subject, origin: url)
         }.compact, algorithm: client.id_token_algorithm)

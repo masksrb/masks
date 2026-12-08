@@ -79,6 +79,7 @@ de:
           manual: "Schlüssel werden von Hand rotiert, also ersetzt nichts den aktiven Schlüssel von selbst. Er ist %{days} Tage alt."
           fresh: "Der aktive Schlüssel ist %{days} Tage alt und rotiert alle %{period} Tage."
           stale: "Der aktive Schlüssel ist %{days} Tage alt, älter als seine Rotation von %{period} Tagen."
+          short: "Der aktive RSA-Schlüssel hat %{bits} Bit. Neue RSA-Schlüssel haben 4096 Bit, also rotieren Sie diesen, um ihn zu ersetzen."
           advice: "Wählen Sie auf der Seite Einstellungen einen Rotationsplan, rotieren Sie den Schlüssel dort, oder lesen Sie den Job signing_keys im Serverprotokoll."
       release:
         available: "Version %{version} ist verfügbar."

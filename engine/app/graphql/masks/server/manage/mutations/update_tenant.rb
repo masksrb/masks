@@ -8,7 +8,7 @@ module Masks
           argument :name, String, required: false
           argument :dynamic_client_scopes, [ String ], required: false
           argument :dynamic_registration, String, required: false
-          argument :signing_algorithm, String, required: false, description: "RS256 or ES256 for the tokens the tenant signs. SAML always signs with RSA."
+          argument :signing_algorithm, String, required: false, description: "RS256, ES384, or ES256 for the tokens the tenant signs. New RS256 keys are 4096-bit RSA, and ES384 keys use P-384. SAML always signs with RSA."
           argument :pkce_required, Boolean, required: false,
                                             description: "Whether every client has to send a PKCE code challenge. Off asks it only of public clients."
           argument :named_by, String, required: false

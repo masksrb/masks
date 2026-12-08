@@ -382,7 +382,7 @@ A first factor is how an actor first proves who they are.
 | Factor | |
 | --- | --- |
 | **Password** | Checked against the policy's minimum length and the common passwords. |
-| **Passkey** | WebAuthn. It also counts as a second factor when the authenticator verified the person. |
+| **Passkey** | WebAuthn. It also counts as a second factor when the authenticator verified the person. masks asks for a P-384 or P-521 key first, and takes a P-256 or RSA key from an authenticator that makes nothing else. |
 | **Provider** | An account at Google, Okta, a SAML provider, and others. See [single sign-on and SAML](/build/sso-saml/). |
 | **Emailed code** | A six-digit code sent to the account's email address, with no password. See [signing in with an emailed code](#signing-in-with-an-emailed-code). |
 

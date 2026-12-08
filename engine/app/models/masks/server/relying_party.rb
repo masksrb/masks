@@ -2,6 +2,7 @@ module Masks
   module Server
     class RelyingParty
       TIMEOUT = 120_000
+      ALGORITHMS = %w[ES384 ES512 ES256 PS256 RS256].freeze
 
       def self.for(tenant = Current.tenant, origin = Current.origin)
         new(tenant, origin)
@@ -22,7 +23,8 @@ module Masks
         @party ||= WebAuthn::RelyingParty.new(
           allowed_origins: [ URI.parse(origin).then { |uri| "#{uri.scheme}://#{uri.authority}" } ],
           name: tenant&.name.presence || id,
-          id: id
+          id: id,
+          algorithms: ALGORITHMS
         )
       end
 

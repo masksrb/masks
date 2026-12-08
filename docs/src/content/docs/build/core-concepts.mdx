@@ -196,11 +196,20 @@ After a release, the scopes under the name mean something else to the next app t
 ## Signing keys
 
 Every tenant has its own key pairs. A key pair has two parts. The private part signs tokens, and
-the public part checks them. A tenant signs with RSA (`RS256`) until a manager chooses ECDSA on
-P-256 (`ES256`) under **Settings**, and a client may ask for either for its own ID tokens with
-`id_token_signed_response_alg`. Each algorithm has its own active key, and all of them are
-published together, so an app that verifies by `kid` and accepts both algorithms keeps working
-through a change. SAML always signs with the RSA key.
+the public part checks them. A tenant signs with one of three algorithms:
+
+|         |                                                                                   |
+| ------- | --------------------------------------------------------------------------------- |
+| `RS256` | RSA. The default. New keys are 4096 bits. Keys made before masks-server 0.19 are 2048 bits until they rotate. |
+| `ES384` | ECDSA on the P-384 curve.                                                         |
+| `ES256` | ECDSA on the P-256 curve. Kept for apps that already use it.                      |
+
+A manager sets the tenant's algorithm with `signingAlgorithm` in the manage API's `updateTenant`.
+A client may ask for any of the three for its own ID tokens with `id_token_signed_response_alg`.
+Each algorithm has its own active key, and all of them are published together, so an app that
+verifies by `kid` and accepts every algorithm keeps working through a change. The masks SDKs
+accept `ES384` from the release that added it, so update an app's SDK before its tenant moves to
+`ES384`. SAML always signs with the RSA key.
 
 - masks encrypts the private key when it stores it.
 - The public key is published at the tenant's JWKS endpoint, `/.well-known/jwks.json`, where apps

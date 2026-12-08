@@ -133,7 +133,7 @@ module Masks
             def algorithm!(algorithm)
               return algorithm if Masks::Server::SigningKey::ALGORITHMS.include?(algorithm)
 
-              refuse!("a signing algorithm is #{Masks::Server::SigningKey::ALGORITHMS.join(' or ')}")
+              refuse!("a signing algorithm is #{Masks::Server::SigningKey::ALGORITHMS.to_sentence(two_words_connector: ' or ', last_word_connector: ', or ')}")
             end
 
             def signing_key!(kid)
