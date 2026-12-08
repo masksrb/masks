@@ -8,7 +8,7 @@ import {
   SignJWT,
 } from "jose";
 
-const ALGORITHM = "ES256";
+const CURVES: Record<string, string> = { "P-384": "ES384", "P-256": "ES256" };
 
 export interface PrivateJWK extends JWK {
   d: string;
@@ -16,13 +16,15 @@ export interface PrivateJWK extends JWK {
 
 export class Key {
   readonly thumbprint: string;
+  readonly algorithm: string;
   readonly publicJWK: JWK;
   readonly #private: CryptoKey;
   readonly #jwk: PrivateJWK;
 
   private constructor(privateKey: CryptoKey, jwk: PrivateJWK, kid: string) {
     this.#private = privateKey;
-    this.#jwk = { ...jwk, kid, alg: ALGORITHM, use: "sig" };
+    this.algorithm = CURVES[String(jwk.crv)] ?? "ES384";
+    this.#jwk = { ...jwk, kid, alg: this.algorithm, use: "sig" };
     this.thumbprint = kid;
     this.publicJWK = Object.freeze({
       kty: jwk.kty,
@@ -30,13 +32,13 @@ export class Key {
       x: jwk.x,
       y: jwk.y,
       kid,
-      alg: ALGORITHM,
+      alg: this.algorithm,
       use: "sig",
     });
   }
 
   static async generate(): Promise<Key> {
-    const { privateKey } = await generateKeyPair(ALGORITHM, {
+    const { privateKey } = await generateKeyPair("ES384", {
       extractable: true,
     });
 
@@ -48,15 +50,15 @@ export class Key {
 
     if (
       held.kty !== "EC" ||
-      held.crv !== "P-256" ||
+      !CURVES[String(held.crv)] ||
       typeof held.d !== "string"
     ) {
-      throw new Error("masks: a key is a private P-256 key");
+      throw new Error("masks: a key is a private P-384 or P-256 key");
     }
 
     const privateKey = (await importJWK(
       { kty: held.kty, crv: held.crv, x: held.x, y: held.y, d: held.d },
-      ALGORITHM,
+      CURVES[String(held.crv)],
     )) as CryptoKey;
     const kid = await calculateJwkThumbprint(
       { kty: held.kty, crv: held.crv, x: held.x, y: held.y },
@@ -81,7 +83,7 @@ export class Key {
   async sign(typ: string, claims: JWTPayload, embed: boolean): Promise<string> {
     const header = embed
       ? {
-          alg: ALGORITHM,
+          alg: this.algorithm,
           typ,
           jwk: {
             kty: this.publicJWK.kty,
@@ -90,7 +92,7 @@ export class Key {
             y: this.publicJWK.y,
           },
         }
-      : { alg: ALGORITHM, typ, kid: this.thumbprint };
+      : { alg: this.algorithm, typ, kid: this.thumbprint };
 
     return new SignJWT(claims).setProtectedHeader(header).sign(this.#private);
   }

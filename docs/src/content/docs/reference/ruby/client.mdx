@@ -948,11 +948,12 @@ Inherits `Masks::Client::Error`.
 | Constant | Value |
 | --- | --- |
 | `REQUIRED` | `%w[iss sub aud exp iat].freeze` |
+| `HASHES` | `{ "RS256" => OpenSSL::Digest::SHA256, "ES256" => OpenSSL::Digest::SHA256, "ES384" => OpenSSL::Digest::SHA384 }.freeze` |
 
 ### ::half_hash
 
 ```ruby
-::half_hash(value)
+::half_hash(value, algorithm = "RS256")
 ```
 
 ### ::verify
@@ -1142,12 +1143,13 @@ seconds to once a minute.
 
 | Constant | Value |
 | --- | --- |
-| `CURVE` | `"prime256v1".freeze` |
-| `ALGORITHM` | `"ES256".freeze` |
+| `CURVE` | `"secp384r1".freeze` |
+| `CURVES` | `{ "secp384r1" => "ES384", "prime256v1" => "ES256" }.freeze` |
 | `PUBLIC` | `%w[kty crv x y].freeze` |
 
 | Attribute | Access |
 | --- | --- |
+| `algorithm` | R |
 | `kid` | R |
 | `private_key` | R |
 | `thumbprint` | R |
@@ -2082,7 +2084,7 @@ Inherits `Masks::Client::Refused`.
 
 | Constant | Value |
 | --- | --- |
-| `ALGORITHMS` | `%w[RS256 ES256].freeze` |
+| `ALGORITHMS` | `%w[RS256 ES384 ES256].freeze` |
 | `ACCESS_TOKEN` | `"at+jwt".freeze` |
 | `LOGOUT_TOKEN` | `"logout+jwt".freeze` |
 | `ID_TOKEN` | `[ "jwt", nil ].freeze` |

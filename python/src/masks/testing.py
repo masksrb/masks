@@ -276,14 +276,14 @@ class Fake:
         header = jwt.get_unverified_header(assertion)
         keys = [key for key in client.jwks.get("keys", []) if key.get("kid") == header.get("kid")]
 
-        if header.get("alg") != "ES256" or len(keys) != 1:
+        if header.get("alg") not in ("ES384", "ES256") or len(keys) != 1:
             return False
 
         try:
             claims = jwt.decode(
                 assertion,
-                jwt.PyJWK(keys[0], algorithm="ES256").key,
-                algorithms=["ES256"],
+                jwt.PyJWK(keys[0], algorithm=header["alg"]).key,
+                algorithms=[header["alg"]],
                 audience=[ISSUER, f"{ISSUER}/token"],
                 leeway=0,
                 options={"require": ["iss", "sub", "aud", "exp", "jti"]},

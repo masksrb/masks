@@ -21,7 +21,7 @@ type Key struct {
 }
 
 func GenerateKey() (*Key, error) {
-	held, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	held, err := ecdsa.GenerateKey(elliptic.P384(), rand.Reader)
 	if err != nil {
 		return nil, err
 	}
@@ -37,15 +37,33 @@ func ParseKey(data []byte) (*Key, error) {
 	}
 
 	private, ok := held.Key.(*ecdsa.PrivateKey)
-	if !ok || private.Curve != elliptic.P256() {
-		return nil, errors.New("masks: a key is a private P-256 key")
+	if !ok {
+		return nil, errKeyCurve
 	}
 
 	return keyFor(private)
 }
 
+var errKeyCurve = errors.New("masks: a key is a private P-384 or P-256 key")
+
+func signingAlgorithm(private *ecdsa.PrivateKey) (jose.SignatureAlgorithm, error) {
+	switch private.Curve {
+	case elliptic.P384():
+		return jose.ES384, nil
+	case elliptic.P256():
+		return jose.ES256, nil
+	default:
+		return "", errKeyCurve
+	}
+}
+
 func keyFor(private *ecdsa.PrivateKey) (*Key, error) {
-	public := jose.JSONWebKey{Key: &private.PublicKey, Algorithm: string(jose.ES256), Use: "sig"}
+	algorithm, err := signingAlgorithm(private)
+	if err != nil {
+		return nil, err
+	}
+
+	public := jose.JSONWebKey{Key: &private.PublicKey, Algorithm: string(algorithm), Use: "sig"}
 
 	kid, err := thumbprint(public)
 	if err != nil {
@@ -53,7 +71,7 @@ func keyFor(private *ecdsa.PrivateKey) (*Key, error) {
 	}
 
 	public.KeyID = kid
-	signing := jose.SigningKey{Algorithm: jose.ES256, Key: private}
+	signing := jose.SigningKey{Algorithm: algorithm, Key: private}
 
 	prover, err := jose.NewSigner(signing, (&jose.SignerOptions{EmbedJWK: true}).WithType(proofType))
 	if err != nil {

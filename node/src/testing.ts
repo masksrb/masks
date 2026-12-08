@@ -584,10 +584,10 @@ export class Fake {
           );
           if (!jwk) throw new Error("unknown kid");
 
-          return importJWK(jwk, "ES256");
+          return importJWK(jwk, protectedHeader.alg);
         },
         {
-          algorithms: ["ES256"],
+          algorithms: ["ES384", "ES256"],
           audience: [this.url, `${this.url}/token`],
           clockTolerance: 0,
         },
@@ -621,7 +621,7 @@ export class Fake {
         EmbeddedJWK,
         {
           typ: "dpop+jwt",
-          algorithms: ["ES256"],
+          algorithms: ["ES384", "ES256"],
         },
       );
 

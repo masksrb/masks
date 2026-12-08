@@ -77,7 +77,7 @@ func (f *Fake) asserted(request *http.Request, id string, client *Client) bool {
 		return false
 	}
 
-	parsed, err := jwt.ParseSigned(request.PostForm.Get("client_assertion"), []jose.SignatureAlgorithm{jose.ES256})
+	parsed, err := jwt.ParseSigned(request.PostForm.Get("client_assertion"), []jose.SignatureAlgorithm{jose.ES384, jose.ES256})
 	if err != nil {
 		return false
 	}

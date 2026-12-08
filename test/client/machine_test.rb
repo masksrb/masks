@@ -26,7 +26,7 @@ class MachineTest < ClientTest
   def proved(request)
     proof = request[:headers]["dpop"]
     header = JWT.decode(proof, nil, false).last
-    claims = JWT.decode(proof, JWT::JWK.new(header["jwk"]).verify_key, true, algorithms: [ "ES256" ]).first
+    claims = JWT.decode(proof, JWT::JWK.new(header["jwk"]).verify_key, true, algorithms: [ "ES384" ]).first
 
     assert_equal "dpop+jwt", header["typ"]
     assert_equal dpop.thumbprint, Masks::Client::Proof.thumbprint(header["jwk"])
@@ -51,7 +51,7 @@ class MachineTest < ClientTest
     registered = issuer.last("/register")
     tokens = registration.session(private_key: key, dpop: dpop).client_credentials(scope: "xixo:agent")
     asked = issuer.last("/token")
-    assertion, header = JWT.decode(asked[:body]["client_assertion"], key.private_key, true, algorithms: [ "ES256" ])
+    assertion, header = JWT.decode(asked[:body]["client_assertion"], key.private_key, true, algorithms: [ "ES384" ])
 
     assert_equal "Bearer iat", registered[:headers]["authorization"]
     assert_equal key.jwks, registered[:body]["jwks"]
@@ -161,9 +161,9 @@ class MachineTest < ClientTest
     assert_equal 1, issuer.count("/token")
   end
 
-  def test_a_dpop_key_must_be_p256
+  def test_a_dpop_key_must_be_p384_or_p256
     assert_raises(ArgumentError) do
-      Masks::Client::Session.new(issuer: issuer.url, client_id: "m", dpop: OpenSSL::PKey::EC.generate("secp384r1"))
+      Masks::Client::Session.new(issuer: issuer.url, client_id: "m", dpop: OpenSSL::PKey::EC.generate("secp521r1"))
     end
   end
 

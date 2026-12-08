@@ -835,13 +835,13 @@ async function verified(jwt) {
   const key = await crypto.subtle.importKey(
     "jwk",
     header.jwk,
-    { name: "ECDSA", namedCurve: "P-256" },
+    { name: "ECDSA", namedCurve: header.jwk.crv },
     false,
     ["verify"],
   );
 
   return crypto.subtle.verify(
-    { name: "ECDSA", hash: "SHA-256" },
+    { name: "ECDSA", hash: header.alg === "ES384" ? "SHA-384" : "SHA-256" },
     key,
     Buffer.from(signature, "base64url"),
     new TextEncoder().encode(`${h}.${p}`),
@@ -900,7 +900,8 @@ test("with dpop on, every token request carries a proof made with one key", asyn
   for (const proof of proofs) {
     const { header, payload } = decoded(proof);
     assert.equal(header.typ, "dpop+jwt");
-    assert.equal(header.alg, "ES256");
+    assert.equal(header.alg, "ES384");
+    assert.equal(header.jwk.crv, "P-384");
     assert.equal(header.jwk.d, undefined);
     assert.equal(payload.htm, "POST");
     assert.equal(payload.htu, `${ISSUER}/token`);
@@ -1115,4 +1116,25 @@ test("the Vite plugin serves the document in dev and writes it into the build", 
     JSON.parse(emitted[0].source).client_id,
     "https://catalog.pages.dev/oauth/client.json",
   );
+});
+
+test("a P-256 proof key kept from an earlier release still signs with ES256", async () => {
+  const { dpopProof } = await import("../dist/dpop.js");
+  const pair = await crypto.subtle.generateKey(
+    { name: "ECDSA", namedCurve: "P-256" },
+    false,
+    ["sign", "verify"],
+  );
+  const exported = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  const proof = await dpopProof(
+    {
+      privateKey: pair.privateKey,
+      jwk: { kty: "EC", crv: "P-256", x: exported.x, y: exported.y },
+    },
+    "POST",
+    `${ISSUER}/token`,
+  );
+
+  assert.equal(decoded(proof).header.alg, "ES256");
+  assert.ok(await verified(proof));
 });

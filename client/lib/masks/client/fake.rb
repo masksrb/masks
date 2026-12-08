@@ -383,7 +383,7 @@ module Masks
           return false unless form["client_assertion_type"] == Session::ASSERTION_TYPE
 
           claims, = JWT.decode(form["client_assertion"].to_s, nil, true,
-                               algorithms: [ "ES256" ], jwks: client.jwks, aud: [ url, "#{url}/token" ], verify_aud: true,
+                               algorithms: %w[ES384 ES256], jwks: client.jwks, aud: [ url, "#{url}/token" ], verify_aud: true,
                                iss: id, verify_iss: true, sub: id, verify_sub: true)
 
           return false if claims["jti"].to_s.empty? || @assertions[claims["jti"]]

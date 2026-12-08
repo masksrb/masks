@@ -7,7 +7,7 @@ export interface DpopKey {
 
 export async function createDpopKey(): Promise<DpopKey> {
   const pair = await crypto.subtle.generateKey(
-    { name: "ECDSA", namedCurve: "P-256" },
+    { name: "ECDSA", namedCurve: "P-384" },
     false,
     ["sign", "verify"],
   );
@@ -29,7 +29,12 @@ export async function dpopProof(
   accessToken?: string,
 ): Promise<string> {
   const target = new URL(url);
-  const header = { typ: "dpop+jwt", alg: "ES256", jwk: key.jwk };
+  const older = key.jwk.crv === "P-256";
+  const header = {
+    typ: "dpop+jwt",
+    alg: older ? "ES256" : "ES384",
+    jwk: key.jwk,
+  };
   const payload: Record<string, unknown> = {
     jti: random(32),
     htm: method.toUpperCase(),
@@ -48,7 +53,7 @@ export async function dpopProof(
 
   const signing = `${text(header)}.${text(payload)}`;
   const signature = await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" },
+    { name: "ECDSA", hash: older ? "SHA-256" : "SHA-384" },
     key.privateKey,
     new TextEncoder().encode(signing),
   );

@@ -11,7 +11,15 @@ class KeyTest < ClientTest
     assert_equal %w[alg crv kid kty use x y], published.keys.sort
     assert_equal key.thumbprint, published["kid"]
     assert_equal Masks::Client::Proof.thumbprint(published), key.thumbprint
-    assert_equal [ "EC", "P-256", "ES256", "sig" ], published.values_at("kty", "crv", "alg", "use")
+    assert_equal [ "EC", "P-384", "ES384", "sig" ], published.values_at("kty", "crv", "alg", "use")
+  end
+
+  def test_a_p256_key_made_before_p384_still_loads_and_signs_with_es256
+    older = Masks::Client::Key.new(OpenSSL::PKey::EC.generate("prime256v1"))
+    claims, header = JWT.decode(older.sign({ "sub" => "m" }), older.private_key, true, algorithms: [ "ES256" ])
+
+    assert_equal [ "m", "ES256" ], [ claims["sub"], header["alg"] ]
+    assert_equal [ "P-256", "ES256" ], Masks::Client::Key.parse(older.to_json).public_jwk.values_at("crv", "alg")
   end
 
   def test_a_key_comes_back_from_its_jwk_and_its_pem
@@ -23,7 +31,7 @@ class KeyTest < ClientTest
 
   def test_a_public_key_or_another_curve_or_rsa_is_refused
     assert_raises(ArgumentError) { Masks::Client::Key.parse(JSON.generate(key.public_jwk)) }
-    assert_raises(ArgumentError) { Masks::Client::Key.new(OpenSSL::PKey::EC.generate("secp384r1")) }
+    assert_raises(ArgumentError) { Masks::Client::Key.new(OpenSSL::PKey::EC.generate("secp521r1")) }
     assert_raises(ArgumentError) { Masks::Client::Key.new(OpenSSL::PKey::RSA.generate(2048)) }
     assert_raises(ArgumentError) { Masks::Client::Key.parse("not a key") }
   end
@@ -44,7 +52,7 @@ class KeyTest < ClientTest
 
   def test_a_proof_names_the_method_and_url_without_query_or_fragment_and_carries_only_the_public_key
     proof = key.proof("post", "https://auth.test/token?x=1#y", nonce: "n-1")
-    claims, header = JWT.decode(proof, key.private_key, true, algorithms: [ "ES256" ])
+    claims, header = JWT.decode(proof, key.private_key, true, algorithms: [ "ES384" ])
 
     assert_equal "dpop+jwt", header["typ"]
     assert_equal %w[crv kty x y], header["jwk"].keys.sort

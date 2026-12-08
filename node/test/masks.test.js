@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { generateKeyPairSync } from "node:crypto";
 import { after, test } from "node:test";
 import { timing } from "../dist/client.js";
 import {
@@ -58,6 +59,25 @@ async function signedClient(held) {
     issuer,
   };
 }
+
+test("a new key is P-384, and a P-256 key made before still signs with ES256", async () => {
+  const key = await Key.generate();
+  assert.deepEqual([key.publicJWK.crv, key.publicJWK.alg], ["P-384", "ES384"]);
+
+  const { privateKey } = await generateKeyPairSync("ec", {
+    namedCurve: "P-256",
+  });
+  const older = await Key.import(privateKey.export({ format: "jwk" }));
+  assert.deepEqual(
+    [older.publicJWK.crv, older.publicJWK.alg],
+    ["P-256", "ES256"],
+  );
+
+  await assert.rejects(
+    Key.import({ ...key.toJSON(), crv: "P-521" }),
+    /P-384 or P-256/,
+  );
+});
 
 test("discovery refuses a document naming another issuer", async () => {
   const server = await listen((_, response) =>
