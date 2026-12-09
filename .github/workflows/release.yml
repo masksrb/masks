@@ -93,6 +93,8 @@ jobs:
         run: bundle exec rake test
 
       - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          owner: "185702"
 
       - name: Build
         working-directory: client
