@@ -63,8 +63,8 @@ jobs:
           }
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          relock release-please--branches--main masks client/lib/masks/version.rb Gemfile.lock
-          relock release-please--branches--main masks-server engine/version.txt server/Gemfile.lock
+          relock release-please--branches--main masks-client client/lib/masks/version.rb Gemfile.lock
+          relock release-please--branches--main masks engine/version.txt server/Gemfile.lock
 
   gem:
     needs: release-please
@@ -96,11 +96,11 @@ jobs:
 
       - name: Build
         working-directory: client
-        run: gem build masks.gemspec
+        run: gem build masks-client.gemspec
 
       - name: Push
         working-directory: client
-        run: gem push masks-*.gem
+        run: gem push masks-client-*.gem
 
   server-gem:
     needs: release-please
@@ -146,20 +146,20 @@ jobs:
 
       - name: Build
         working-directory: engine
-        run: gem build masks-server.gemspec
+        run: gem build masks.gemspec
 
       - name: The gem holds the manifest its pages are rendered from
         working-directory: engine
         run: |
-          tar -xOf masks-server-*.gem data.tar.gz | tar -tz | grep -qx "public/masks-assets/.vite/manifest.json" ||
+          tar -xOf masks-[0-9]*.gem data.tar.gz | tar -tz | grep -qx "public/masks-assets/.vite/manifest.json" ||
             {
-              echo "::error::masks-server would ship without public/masks-assets/.vite/manifest.json, and every page it renders would fail."
+              echo "::error::masks would ship without public/masks-assets/.vite/manifest.json, and every page it renders would fail."
               exit 1
             }
 
       - name: Push
         working-directory: engine
-        run: gem push masks-server-*.gem
+        run: gem push masks-[0-9]*.gem
 
   client:
     needs: release-please

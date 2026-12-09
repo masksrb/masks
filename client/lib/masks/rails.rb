@@ -18,7 +18,7 @@ module Masks
   # [ProtectedResource] the other direction — checking a bearer this app was
   #                    handed, for an API rather than a browser
   #
-  # This engine is the client. The provider is the masks-server gem, whether
+  # This engine is the client. The provider is the masks gem, whether
   # it runs elsewhere or is mounted on a subdomain of this app.
   module Rails
   end

@@ -1,7 +1,7 @@
 require_relative "test_helper"
 
 class LoadingTest < Minitest::Test
-  SCRIPT = 'require "masks"; ' \
+  SCRIPT = 'require "masks-client"; ' \
            "print [ defined?(Masks::Client::Session), defined?(Masks::Rails) ].inspect"
 
   def test_the_rails_half_stays_out_of_a_plain_ruby_process

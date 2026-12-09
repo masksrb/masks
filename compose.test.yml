@@ -38,7 +38,7 @@ services:
       [
         "sh",
         "-c",
-        "bundle install --quiet && bundle exec rake test && exec gem build masks.gemspec -o /tmp/masks.gem",
+        "bundle install --quiet && bundle exec rake test && exec gem build masks-client.gemspec -o /tmp/masks-client.gem",
       ]
     environment:
       BUNDLE_PATH: /bundle

@@ -122,7 +122,7 @@ module Masks
             say ""
             say "Controllers that need the signed-in account include Masks::Server::Host, which gives them"
             say "masks_actor and require_masks_actor!." unless subdomain?
-            say "On a subdomain, sign this app in with the masks gem's Masks::Rails, as any other client." if subdomain?
+            say "On a subdomain, sign this app in with the masks-client gem's Masks::Rails, as any other client." if subdomain?
             say ""
           end
 

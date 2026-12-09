@@ -24,7 +24,7 @@ module Masks
       end
 
       def fetch
-        headers = { "Accept" => "application/vnd.github+json", "User-Agent" => "masks-server/#{VERSION}" }
+        headers = { "Accept" => "application/vnd.github+json", "User-Agent" => "masks/#{VERSION}" }
         body = Outbound.get!(URI(URL), open: TIMEOUT, read: TIMEOUT, within: TIMEOUT, ceiling: CEILING, headers: headers).body
 
         JSON.parse(body).each do |release|

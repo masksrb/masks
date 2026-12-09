@@ -1,7 +1,7 @@
 require_relative "lib/masks/version"
 
 Gem::Specification.new do |spec|
-  spec.name = "masks"
+  spec.name = "masks-client"
   spec.version = Masks::VERSION
   spec.authors = [ "the masks authors" ]
 
@@ -10,7 +10,7 @@ Gem::Specification.new do |spec|
                      "verification against a masks issuer, with Rack middleware " \
                      "for a resource server and a Rails engine that mounts the " \
                      "consumer half of the code flow. The auth server itself " \
-                     "is the masks-server gem."
+                     "is the masks gem."
   spec.license = "MIT"
   spec.homepage = "https://github.com/masksrb/masks"
   spec.metadata = {

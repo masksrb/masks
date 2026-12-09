@@ -7,9 +7,9 @@ A Rails app can use masks in one of three modes.
 
 | Mode                                   | Gemfile              | What your app does                                               |
 | -------------------------------------- | -------------------- | ---------------------------------------------------------------- |
-| [Client](#client-mode)                 | `gem "masks"`        | Signs people in against a masks server that runs somewhere else. |
-| [Server](/reference/ruby/server-mode/) | `gem "masks-server"` | Is a masks server, and nothing else.                             |
-| [Engine](/reference/ruby/engine-mode/) | `gem "masks-server"` | Mounts masks inside itself. Signs its own people in through it.  |
+| [Client](#client-mode)                 | `gem "masks-client"` | Signs people in against a masks server that runs somewhere else. |
+| [Server](/reference/ruby/server-mode/) | `gem "masks"`        | Is a masks server, and nothing else.                             |
+| [Engine](/reference/ruby/engine-mode/) | `gem "masks"`        | Mounts masks inside itself. Signs its own people in through it.  |
 
 Server mode and Engine mode use the same Rails engine, `Masks::Server::Engine`, and the same
 install generator. They mount it in different ways:
@@ -23,7 +23,7 @@ install generator. They mount it in different ways:
 In Client mode, your app signs people in against a masks issuer. The issuer is the masks server,
 and the tenant on it, that signs people in and gives out tokens.
 
-`Masks::Rails` is a Rails engine inside the `masks` gem. It adds the sign-in flow to your app, and
+`Masks::Rails` is a Rails engine inside the `masks-client` gem. It adds the sign-in flow to your app, and
 you configure it in an initializer.
 
 A scope is a named permission that a token holds. A claim is one piece of information inside a
@@ -32,7 +32,7 @@ token, such as the person's email address.
 1. Add the gem to your Gemfile:
 
    ```ruby
-   gem "masks"
+   gem "masks-client"
    ```
 
 2. Run the install generator:

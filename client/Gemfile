@@ -1,6 +1,6 @@
 source "https://rubygems.org"
 
-gemspec name: "masks"
+gemspec name: "masks-client"
 
 gem "railties", "~> 8.1"
 gem "actionpack", "~> 8.1"

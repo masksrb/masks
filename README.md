@@ -35,7 +35,7 @@ docker run --name masks -p 3000:3000 -v masks:/rails/storage ghcr.io/masksrb/mas
 Open `http://localhost:3000` and enter the setup token from the output.
 
 - [Host it yourself](https://masks.pages.dev/guides/self-hosting/) behind HTTPS, with its own Postgres or yours.
-- [Mount it inside a Rails app](https://masks.pages.dev/reference/ruby/engine-mode/) with the `masks-server` gem.
+- [Mount it inside a Rails app](https://masks.pages.dev/reference/ruby/engine-mode/) with the `masks` gem.
 - [Build your own masks server](https://masks.pages.dev/reference/ruby/server-mode/) as a Rails app, the way the image is built.
 - [Put it in front of an app](https://masks.pages.dev/guides/forward-auth/) that has no sign-in, with Caddy, Traefik, or nginx.
 - [Work on masks](https://masks.pages.dev/quickstart/#try-it-locally) from this repository.
@@ -44,7 +44,7 @@ Open `http://localhost:3000` and enter the setup token from the output.
 
 | Language   | Package                                       | Reference                                                                |
 | ---------- | --------------------------------------------- | ------------------------------------------------------------------------ |
-| Ruby       | [`masks`](client/), [`masks-server`](engine/) | [Rails apps](https://masks.pages.dev/reference/ruby/)                    |
+| Ruby       | [`masks`](engine/), [`masks-client`](client/) | [Rails apps](https://masks.pages.dev/reference/ruby/)                    |
 | JavaScript | [`@masks/server`](node/)                      | [Next.js, Express, Hono](https://masks.pages.dev/reference/javascript/)  |
 | Browser    | [`@masks/client`](web/)                       | [Single-page apps](https://masks.pages.dev/reference/javascript/client/) |
 | Python     | [`masks-client`](python/)                     | [FastAPI, Django, Flask](https://masks.pages.dev/reference/python/)      |

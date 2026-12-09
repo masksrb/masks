@@ -13,7 +13,7 @@ The gem has two parts:
 ## Install
 
 ```ruby
-gem "masks"
+gem "masks-client"
 ```
 
 The gem needs Ruby 3.2 or later.

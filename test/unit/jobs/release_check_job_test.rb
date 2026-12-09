@@ -66,7 +66,7 @@ module Masks
         checking { ReleaseCheckJob.perform_now }
 
         assert_requested(:get, Release::URL) do |request|
-          request.headers["User-Agent"] == "masks-server/#{VERSION}" && request.body.blank? &&
+          request.headers["User-Agent"] == "masks/#{VERSION}" && request.body.blank? &&
             request.headers.keys.none? { |name| name.casecmp?("Authorization") || name.casecmp?("Cookie") }
         end
       end

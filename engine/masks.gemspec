@@ -1,7 +1,7 @@
 require_relative "lib/masks/server/version"
 
 Gem::Specification.new do |spec|
-  spec.name = "masks-server"
+  spec.name = "masks"
   spec.version = Masks::Server::VERSION
   spec.authors = [ "the masks authors" ]
 

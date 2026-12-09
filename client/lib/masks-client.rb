@@ -9,7 +9,7 @@
 #
 #   issuer = Masks::Client.issuer("https://auth.example")
 #
-# The provider itself is not in here. It is the masks-server gem, which runs
+# The provider itself is not in here. It is the masks gem, which runs
 # as an app of its own or mounted inside another Rails app.
 module Masks
 end

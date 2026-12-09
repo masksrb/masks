@@ -15,7 +15,7 @@ class RDoc::Generator::Mdx
     "Masks::Client" => {
       file: "client.mdx",
       title: "Masks::Client",
-      description: "The protocol half of the masks gem: discovery, PKCE, exchange, verification."
+      description: "The protocol half of the masks-client gem: discovery, PKCE, exchange, verification."
     },
     "Masks::Rails" => {
       file: "rails.mdx",
