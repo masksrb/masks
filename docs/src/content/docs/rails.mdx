@@ -1,0 +1,233 @@
+---
+title: masks for Rails
+description: Mount a sign-in server inside your Rails app, or sign your app in against one you already run.
+template: splash
+prev: false
+next: false
+hero:
+  title: Modern auth for Rails.
+  tagline: masks is a sign-in server written in Rails. Mount it inside your app, and your people sign in with passkeys, a password, or their Google or Microsoft account. Your controllers read who signed in, with no OAuth round trip.
+  image:
+    file: ../../assets/masks.svg
+    alt: The masks rose window
+  actions:
+    - text: Mount masks in your app
+      link: "#mount-masks-in-your-app"
+      icon: right-arrow
+    - text: Connect to a masks server
+      link: "#sign-in-against-a-masks-server"
+      variant: minimal
+---
+
+<div class="home lander">
+  <section class="libs not-content" aria-label="The gems">
+    <p>Two gems</p>
+    <ul>
+      <li><a href="https://rubygems.org/gems/masks">masks</a></li>
+      <li><a href="https://rubygems.org/gems/masks-client">masks-client</a></li>
+      <li><a href="https://github.com/masksrb/masks">Source</a></li>
+      <li><a href="/reference/ruby/engine-mode/">Engine mode</a></li>
+      <li><a href="/reference/ruby/">Rails apps</a></li>
+      <li><a href="/api/ruby/" target="_blank">Ruby API docs</a></li>
+    </ul>
+  </section>
+
+  <section class="walk" aria-labelledby="mount-masks-in-your-app">
+    <h2 id="mount-masks-in-your-app">Mount masks in your app</h2>
+    <div class="walk-grid">
+      <div class="walk-step">
+        <p><strong>Add the gem.</strong> <code>masks</code> is the Rails engine behind the container image. It needs Ruby 3.4, Rails 8.1, and Postgres.</p>
+
+```ruby
+gem "masks"
+```
+
+      </div>
+      <div class="walk-step">
+        <p><strong>Run the generator.</strong> It mounts masks at <code>/auth</code>, adds its recurring jobs to <code>config/recurring.yml</code>, and tells you what is left. Add a <code>masks</code> database to <code>database.yml</code>.</p>
+
+```sh frame="none"
+bin/rails generate masks:server:install --at /auth
+```
+
+      </div>
+      <div class="walk-step">
+        <p><strong>Prepare and set up.</strong> <code>masks:tenants</code> creates your app's tenant and prints its setup token. Open <code>/auth/login</code>, enter the token, and make the first account.</p>
+
+```sh frame="none"
+bin/rails db:prepare
+bin/rails masks:tenants
+```
+
+      </div>
+      <div class="walk-step">
+        <p><strong>Read who signed in.</strong> <code>require_masks_actor!</code> sends a signed-out visitor to the sign-in page and back again. <code>masks_actor</code> is a view helper too.</p>
+
+```ruby
+class DashboardController < ApplicationController
+  include Masks::Server::Host
+
+  before_action :require_masks_actor!
+
+  def show
+    @name = masks_actor.display_name
+  end
+end
+```
+
+      </div>
+    </div>
+    <p class="after">That is the whole sign-in. masks shares your app's origin, so there is no redirect to another site and no token to exchange. To serve masks on a subdomain instead, run the generator with <code>--host auth.example.com</code> and sign your app in with <a href="#sign-in-against-a-masks-server">the client gem</a>. <a href="/reference/ruby/engine-mode/">Engine mode</a> covers the database, the public address, and jobs.</p>
+  </section>
+
+  <section class="features" aria-labelledby="what-your-people-get">
+    <h2 id="what-your-people-get">A whole sign-in server, inside your app</h2>
+    <div class="features-grid">
+      <a class="feat" href="/use/signing-in/">
+        <strong>Passkeys, passwords, and second factors</strong>
+        <span>People sign in with a passkey, a password, or a code sent by email. Authenticator apps, backup codes, text messages, and trusted devices cover the second step.</span>
+      </a>
+      <a class="feat" href="/build/sso-saml/">
+        <strong>Sign in with Google or Microsoft</strong>
+        <span>Or with any OpenID Connect or SAML provider. Accounts made there sign in here, and masks keeps their details in step.</span>
+      </a>
+      <a class="feat" href="/use/invite-people/">
+        <strong>Invitations and approval</strong>
+        <span>Invite people, or approve the ones who sign up. Groups and roles decide who may use what.</span>
+      </a>
+      <a class="feat" href="/build/organizations/">
+        <strong>Organizations</strong>
+        <span>Customers inside one app, each with its own members, roles, and sign-in rules.</span>
+      </a>
+      <a class="feat" href="/build/enterprise/">
+        <strong>Directories and legacy apps</strong>
+        <span>A company directory adds and removes accounts over SCIM. The generator adds the Puma plugin that serves LDAP.</span>
+      </a>
+      <a class="feat" href="/build/manage/">
+        <strong>A manage panel at <code>/auth/manage</code></strong>
+        <span>Accounts, apps, sign-in policies, themes, and every event, with a GraphQL API behind it.</span>
+      </a>
+      <a class="feat" href="/use/connect-an-app/">
+        <strong>Signs in everything else you run</strong>
+        <span>The masks in your app is a certified OpenID Connect provider. Grafana, Nextcloud, Home Assistant, and any app that speaks OpenID Connect or SAML can sign in through it.</span>
+      </a>
+      <a class="feat" href="/reference/ruby/engine-mode/#what-stays-apart">
+        <strong>Kept apart from your app</strong>
+        <span>Its own database, its own <code>_masks_session</code> cookie, and its own secrets and signing keys. Signing in to masks never resets your app's session.</span>
+      </a>
+      <a class="feat" href="/reference/ruby/engine-mode/#jobs">
+        <strong>Rails all the way down</strong>
+        <span>Solid Queue runs its jobs from one line in <code>recurring.yml</code>. State lives in <code>Rails.cache</code>, and row-level security in Postgres keeps tenants apart.</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="walk" aria-labelledby="sign-in-against-a-masks-server">
+    <h2 id="sign-in-against-a-masks-server">Sign in against a masks server</h2>
+    <p class="lead">Already running masks, in a container or on a subdomain? The <code>masks-client</code> gem signs your app in against it. It needs Ruby 3.2 or later, and depends on <code>jwt</code> and nothing else.</p>
+    <div class="walk-grid">
+      <div class="walk-step">
+        <p><strong>Add the gem.</strong> <code>Masks::Rails</code> is a Rails engine inside it. It loads only when Rails does.</p>
+
+```ruby
+gem "masks-client"
+```
+
+      </div>
+      <div class="walk-step">
+        <p><strong>Run the generator.</strong> It mounts the engine at <code>/auth</code> and writes <code>config/initializers/masks.rb</code>. Set <code>MASKS_ISSUER</code> to the masks tenant you sign in against.</p>
+
+```sh frame="none"
+bin/rails generate masks:install --resource https://app.example.com
+```
+
+      </div>
+      <div class="walk-step">
+        <p><strong>Guard a controller.</strong> <code>masked!</code> sends a signed-out visitor to masks and brings them back to the page they were on.</p>
+
+```ruby
+class ApplicationController < ActionController::Base
+  include Masks::Rails::Authentication
+
+  masked!
+end
+```
+
+      </div>
+      <div class="walk-step">
+        <p><strong>Use the person.</strong> <code>masked</code> is a view helper too. It holds who signed in, their picture, and every claim in the token.</p>
+
+```erb
+<%= image_tag masked.picture, alt: "" %>
+<%= masked.name %>
+<%= button_to "Sign out", "/auth/logout", method: :delete %>
+```
+
+      </div>
+    </div>
+    <p class="after">Start the app and open <code>/auth/handshake</code>. The handshake sends you to masks to approve the app, then redeems a one-time token server to server, so the client secret never passes through the browser. <a href="/reference/ruby/#client-mode">Rails apps</a> walks through each step.</p>
+  </section>
+
+  <section class="features" aria-labelledby="built-for-rails">
+    <h2 id="built-for-rails">Built for the way Rails apps are built</h2>
+    <div class="features-grid">
+      <a class="feat" href="/reference/ruby/#privileges">
+        <strong>Privileges on a controller</strong>
+        <span><code>masked! :admin, only: %i[update destroy]</code> asks masks once for the scopes an action needs, and refuses with 403 when the person does not hold them.</span>
+      </a>
+      <a class="feat" href="/reference/ruby/#organizations">
+        <strong>Organizations</strong>
+        <span><code>masked.organization</code> and <code>masked.role?("owner")</code> tell you which customer a person signed in to and what they may do there. A privilege can require a role.</span>
+      </a>
+      <a class="feat" href="/reference/ruby/#accepting-tokens">
+        <strong>An API in the same app</strong>
+        <span>Include <code>Masks::Rails::ProtectedResource</code> and the same <code>masked!</code> checks a bearer token, DPoP-bound ones included. One controller can take both a session and a token.</span>
+      </a>
+      <a class="feat" href="/reference/ruby/#signing-in">
+        <strong>Cookies done right</strong>
+        <span>Encrypted with a key from <code>secret_key_base</code>, <code>HttpOnly</code>, <code>SameSite=Lax</code>, and <code>__Host-</code> over https. <code>reset_session</code> signs the person out of the app too.</span>
+      </a>
+      <a class="feat" href="/reference/ruby/#running-several-processes">
+        <strong>Puma with many workers</strong>
+        <span>Refreshes go through <code>Rails.cache</code>, so requests that arrive together refresh once. Solid Cache, Redis, and Memcached all work.</span>
+      </a>
+      <a class="feat" href="/reference/ruby/#back-channel-logout">
+        <strong>Sign out everywhere</strong>
+        <span>When masks ends a session, it tells your app over a back channel, and the sign-out reaches every process. <code>DELETE /auth/logout</code> can end the masks session as well.</span>
+      </a>
+      <a class="feat" href="/reference/ruby/#the-handshake">
+        <strong>One app, many tenants</strong>
+        <span>Every setting takes a callable with the request. Keep one row of credentials per tenant, and name the organization from the subdomain.</span>
+      </a>
+      <a class="feat" href="/reference/ruby/client/">
+        <strong>Plain Ruby too</strong>
+        <span><code>Masks::Client</code> does the code flow, client credentials, the device flow, token exchange, introspection, and DPoP without Rails. Sinatra, Hanami, a job, or a script.</span>
+      </a>
+      <a class="feat" href="/build/connecting-via-sdk/#what-each-sdk-covers">
+        <strong>Proven in CI</strong>
+        <span>Every check mark in the parity grid links to the test behind it, and each CI run drives the gem against a real masks: handshake, sign-in, refresh, step-up, and back-channel logout.</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="doors not-content" aria-label="Reference">
+    <div class="door">
+      <h2><a href="/reference/ruby/engine-mode/">Engine mode</a></h2>
+      <p>The database, roles, jobs, cache, the public address, a subdomain, and what stays apart from your app.</p>
+      <ul>
+        <li><a href="/reference/ruby/engine-mode/#a-database-of-its-own">A database of its own</a></li>
+        <li><a href="/reference/ruby/engine-mode/#signing-your-own-people-in">Signing your own people in</a></li>
+        <li><a href="/build/manage/">Manage</a></li>
+      </ul>
+    </div>
+    <div class="door">
+      <h2><a href="/reference/ruby/">Client mode</a></h2>
+      <p>Each step of the sign-in with every setting named, and the generated reference for both gems.</p>
+      <ul>
+        <li><a href="/reference/ruby/">Rails apps</a></li>
+        <li><a href="/reference/ruby/rails/">Masks::Rails</a></li>
+        <li><a href="/api/ruby/" target="_blank">Ruby API docs</a></li>
+      </ul>
+    </div>
+  </section>
+</div>
