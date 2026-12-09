@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.19.0](https://github.com/masksrb/masks/compare/server-v0.18.0...server-v0.19.0) (2026-12-09)
+
+
+### Features
+
+* the masks gem is the server and masks-client is the client ([24243ee](https://github.com/masksrb/masks/commit/24243ee6b42d5f772dc6c601b19a4a643955ab75))
+
+
+### Fixes
+
+* **server:** websocket-driver 0.9.2 closes two memory exhaustion advisories ([555ed38](https://github.com/masksrb/masks/commit/555ed38b910b608267298c1ecae34984f174aef8))
+
 ## [0.18.0](https://github.com/masksrb/masks/compare/server-v0.17.1...server-v0.18.0) (2026-12-07)
 
 

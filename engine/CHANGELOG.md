@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.19.0](https://github.com/masksrb/masks/compare/masks-server-v0.18.0...masks-server-v0.19.0) (2026-12-09)
+
+
+### Features
+
+* **engine:** a client may ask for ID and logout tokens signed with ML-DSA-65 ([c46ebaa](https://github.com/masksrb/masks/commit/c46ebaa783478299ba4b77af98d49b14165a4ad0)), closes [#271](https://github.com/masksrb/masks/issues/271)
+* **engine:** new RSA signing keys are 4096 bits, and a tenant or client may sign with ES384 on P-384 ([f36ff14](https://github.com/masksrb/masks/commit/f36ff14da164f6fa99df6100298115657c16b1d1))
+* the masks gem is the server and masks-client is the client ([24243ee](https://github.com/masksrb/masks/commit/24243ee6b42d5f772dc6c601b19a4a643955ab75))
+
+
+### Fixes
+
+* **engine:** a DPoP proof signed by an RSA key shorter than 2048 bits is refused ([433946a](https://github.com/masksrb/masks/commit/433946a2ecf9e10af9239272844719a817018c84))
+
 ## [0.18.0](https://github.com/masksrb/masks/compare/masks-server-v0.17.1...masks-server-v0.18.0) (2026-12-07)
 
 

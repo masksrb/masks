@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/masksrb/masks/compare/swift-v0.3.0...swift-v0.4.0) (2026-12-09)
+
+
+### Features
+
+* every SDK accepts tokens signed with ES384 on P-384 ([b0c2235](https://github.com/masksrb/masks/commit/b0c22353c3b878600ae4c9bd85d47e56ee6ed3a8))
+* every SDK checks ID, access, and logout tokens signed with ML-DSA-65 where the platform can ([1d8f8de](https://github.com/masksrb/masks/commit/1d8f8de974e5cb33f20de0726af2d5f0eda5ccc0)), closes [#271](https://github.com/masksrb/masks/issues/271)
+
 ## [0.3.0](https://github.com/masksrb/masks/compare/swift-v0.2.0...swift-v0.3.0) (2026-12-07)
 
 
