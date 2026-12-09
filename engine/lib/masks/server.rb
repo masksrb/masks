@@ -77,11 +77,15 @@ module Masks
         ActionDispatch::Request.new(env).cookie_jar
       end
 
-      def vite_ruby
-        @vite_ruby ||= ViteRuby.new(
+      def vite_options
+        {
           root: Engine.root, public_dir: "public", public_output_dir: "masks-assets",
           mode: "production", auto_build: false, skip_proxy: true
-        )
+        }
+      end
+
+      def vite_ruby
+        @vite_ruby ||= ViteRuby.new(**vite_options)
       end
 
       def key_provider

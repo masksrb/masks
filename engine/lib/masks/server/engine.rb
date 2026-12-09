@@ -5,6 +5,8 @@ module Masks
 
       config.before_configuration do |app|
         app.config.masks = Configuration.defaults
+
+        ViteRuby.reload_with(**Server.vite_options) unless app.root.join("config/vite.json").exist?
       end
 
       middleware.use BrowserAccess

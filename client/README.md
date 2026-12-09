@@ -23,7 +23,7 @@ The gem needs Ruby 3.2 or later.
 1. Run the install generator:
 
    ```sh
-   bin/rails generate masks:install --resource https://app.example.com
+   bin/rails generate masks:client:install --resource https://app.example.com
    ```
 
 2. Set `MASKS_ISSUER` to the masks server and tenant you sign in against.

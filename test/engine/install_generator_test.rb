@@ -1,11 +1,11 @@
 require_relative "test_helper"
 require "rails/generators"
 require "rails/generators/test_case"
-require "generators/masks/install/install_generator"
+require "generators/masks/client/install/install_generator"
 
 class InstallGeneratorTest < ::Rails::Generators::TestCase
-  tests Masks::Generators::InstallGenerator
-  destination File.join(Dir.tmpdir, "masks-install-#{SecureRandom.hex(4)}")
+  tests Masks::Client::Generators::InstallGenerator
+  destination File.join(Dir.tmpdir, "masks-client-install-#{SecureRandom.hex(4)}")
 
   setup do
     prepare_destination

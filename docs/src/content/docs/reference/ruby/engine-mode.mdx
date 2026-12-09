@@ -17,8 +17,8 @@ secrets, apart from the app around it.
 2. Run the install generator with one of these commands:
 
    ```sh
-   bin/rails generate masks:server:install --at /auth
-   bin/rails generate masks:server:install --host auth.example.com
+   bin/rails generate masks:install --at /auth
+   bin/rails generate masks:install --host auth.example.com
    ```
 
    - The first command mounts masks at `/auth` on your app's own domain.
@@ -34,18 +34,17 @@ secrets, apart from the app around it.
    end
    ```
 
-   `--database` and `--tenant` change the last two values. When the app has a `config/puma.rb`, the
-   generator adds `plugin :masks_ldap` to it, so Puma also serves [LDAP](/build/ldap/).
+   `--database` and `--tenant` change the last two values. The generator then adds the masks
+   database to `config/database.yml`, as described below, runs `bin/rails db:prepare`, and runs
+   `bin/rails masks:tenants`, which creates the tenant and prints its setup token. Pass
+   `--no-database-tasks` to stop after the files are written. When the app has a `config/puma.rb`,
+   the generator adds `plugin :masks_ldap` to it, so Puma also serves [LDAP](/build/ldap/).
 
-3. Add a database for masks, as described below.
-4. Set `config.masks.public_origin_template` to the issuer, such as `https://app.example.com/auth`
-   or `https://auth.example.com`. Without it, production keeps the first address the setup screen is
-   opened at.
-5. Run `bin/rails db:prepare`.
-6. Run `bin/rails masks:tenants`. It creates the tenant that `config.masks.tenant` names, and prints
-   its setup token.
-7. Open `/auth/login`, or `/login` on the subdomain, and set up the first account with the setup
+3. Open `/auth/login`, or `/login` on the subdomain, and set up the first account with the setup
    token.
+4. Before you deploy, set `config.masks.public_origin_template` to the issuer, such as
+   `https://app.example.com/auth` or `https://auth.example.com`. Without it, production keeps the
+   first address the setup screen is opened at.
 
 Mounted at a path, masks also answers discovery at the root, with the path after the document:
 
@@ -56,19 +55,27 @@ GET /.well-known/oauth-authorization-server/auth
 
 ## A database of its own
 
-masks keeps its tables in a database of its own. Add it to `config/database.yml` in each
-environment:
+masks keeps its tables in a database of its own. The generator adds it to `config/database.yml` in
+each environment, merged from that environment's primary database, so it connects the same way the
+app does. An environment that named one database gains a `primary` entry around it:
 
 ```yaml
-masks:
-  <<: *default
-  database: myapp_masks_<%= Rails.env %>
-  username: masks
-  migrations_paths: <%= Masks::Server::Engine.root.join("db/migrate") %>
-  schema_dump: false
+development:
+  primary: &primary_development
+    <<: *default
+    database: myapp_development
+  masks:
+    <<: *primary_development
+    database: myapp_development_masks
+    migrations_paths: <%= Masks::Server::Engine.root.join("db/migrate") %>
+    schema_dump: false
 ```
 
-Its role must hold neither `SUPERUSER` nor `BYPASSRLS`.
+The generator leaves a `database.yml` that already names `masks` alone, and stops with a message when
+the app uses SQLite. masks needs Postgres.
+
+The role must hold neither `SUPERUSER` nor `BYPASSRLS`. The generator checks the app's role before it
+prepares the database, and says so instead when the role holds either one.
 [Row-level security](/build/security/#tenant-isolation), which limits each query to one tenant's
 rows, keeps tenants apart, and those roles get around it. masks checks the role the first time it
 enters a tenant, and refuses to go on while the role holds either one. It also refuses a
@@ -122,6 +129,17 @@ end
 
 `require_masks_actor!` sends a signed-out visitor to masks' sign-in page, and back again after they
 sign in. masks follows a return path only if the path is on your own app.
+
+The engine's routes are under `masks_server`, so a layout links to signing in and out like this:
+
+```erb
+<% if masks_actor %>
+  <%= masks_actor.display_name %>
+  <%= button_to "Sign out", masks_server.logout_path %>
+<% else %>
+  <%= link_to "Sign in", masks_server.login_path(return_to: request.fullpath) %>
+<% end %>
+```
 
 On a subdomain, masks has its own origin, and its cookies stay there. Sign your app in with
 [Client mode](/reference/ruby/#client-mode), and set `MASKS_ISSUER` to that subdomain.

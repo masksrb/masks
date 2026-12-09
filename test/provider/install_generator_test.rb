@@ -1,10 +1,10 @@
 require_relative "test_helper"
 require "rails/generators/test_case"
-require "generators/masks/server/install/install_generator"
+require "generators/masks/install/install_generator"
 
 class InstallGeneratorTest < Rails::Generators::TestCase
-  tests Masks::Server::Generators::InstallGenerator
-  destination File.join(Dir.tmpdir, "masks-server-install")
+  tests Masks::Generators::InstallGenerator
+  destination File.join(Dir.tmpdir, "masks-install")
 
   setup do
     prepare_destination
@@ -97,6 +97,87 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     output = run_generator %w[--at /auth]
 
     assert_match "maintenance queue", output
+  end
+
+  SINGLE_DATABASE = <<~YAML
+    default: &default
+      adapter: postgresql
+      encoding: unicode
+      pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+
+    development:
+      <<: *default
+      database: shop_development
+      # The specified database role being used to connect to PostgreSQL.
+      #username: shop
+
+    test:
+      <<: *default
+      database: shop_test
+
+    production:
+      primary: &primary_production
+        <<: *default
+        database: shop_production
+        username: shop
+        password: <%= ENV["SHOP_DATABASE_PASSWORD"] %>
+      cache:
+        <<: *primary_production
+        database: shop_production_cache
+        migrations_paths: db/cache_migrate
+  YAML
+
+  test "a single-database database.yml gains a primary and a masks entry in each environment" do
+    File.write(File.join(destination_root, "config/database.yml"), SINGLE_DATABASE)
+
+    output = run_generator %w[--at /auth --no-database-tasks]
+
+    assert_match "gained a masks entry", output
+    assert_file "config/database.yml" do |yml|
+      assert_match(/^development:\n  primary: &primary_development\n    <<: \*default\n    database: shop_development\n/, yml)
+      assert_match(/^  masks:\n    <<: \*primary_development\n    database: \S+_development_masks\n    migrations_paths: <%= Masks::Server::Engine.root.join\("db\/migrate"\) %>\n    schema_dump: false\n/, yml)
+      assert_match(/^  masks:\n    <<: \*primary_test\n/, yml)
+      assert_equal 3, yml.scan(/^  masks:$/).size
+    end
+  end
+
+  test "an environment with named databases keeps its primary anchor and gains a masks entry after the rest" do
+    File.write(File.join(destination_root, "config/database.yml"), SINGLE_DATABASE)
+
+    run_generator %w[--at /auth --no-database-tasks]
+
+    assert_file "config/database.yml" do |yml|
+      assert_equal 1, yml.scan("primary: &primary_production").size
+      assert_match(/migrations_paths: db\/cache_migrate\n  masks:\n    <<: \*primary_production\n    database: \S+_production_masks\n/, yml)
+    end
+  end
+
+  test "a database.yml that already names masks is left alone" do
+    File.write(File.join(destination_root, "config/database.yml"), SINGLE_DATABASE)
+
+    run_generator %w[--at /auth --no-database-tasks]
+    written = File.read(File.join(destination_root, "config/database.yml"))
+    output = run_generator %w[--at /auth --no-database-tasks]
+
+    assert_match "already names a masks database", output
+    assert_equal written, File.read(File.join(destination_root, "config/database.yml"))
+  end
+
+  test "a SQLite app is told masks needs Postgres, and its database.yml is not touched" do
+    sqlite = "default: &default\n  adapter: sqlite3\n\ndevelopment:\n  <<: *default\n  database: storage/development.sqlite3\n"
+    File.write(File.join(destination_root, "config/database.yml"), sqlite)
+
+    output = run_generator %w[--at /auth]
+
+    assert_match "masks needs Postgres", output
+    assert_equal sqlite, File.read(File.join(destination_root, "config/database.yml"))
+  end
+
+  test "with no database.yml the generator says what to add" do
+    output = run_generator %w[--at /auth]
+
+    assert_match "Add a database of its own for masks to config/database.yml", output
+    assert_match "bin/rails db:prepare and bin/rails masks:tenants", output
   end
 
   test "puma serves LDAP after one run or two" do
