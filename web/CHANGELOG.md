@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.7.0](https://github.com/masksrb/masks/compare/client-v2.6.1...client-v2.7.0) (2026-12-09)
+
+
+### Features
+
+* every SDK accepts tokens signed with ES384 on P-384 ([b0c2235](https://github.com/masksrb/masks/commit/b0c22353c3b878600ae4c9bd85d47e56ee6ed3a8))
+* every SDK checks ID, access, and logout tokens signed with ML-DSA-65 where the platform can ([1d8f8de](https://github.com/masksrb/masks/commit/1d8f8de974e5cb33f20de0726af2d5f0eda5ccc0)), closes [#271](https://github.com/masksrb/masks/issues/271)
+* new SDK keys for client assertions and DPoP proofs are P-384 ([ee81d8f](https://github.com/masksrb/masks/commit/ee81d8f033487ea142e584e219088c7947ad59d8))
+
+
+### Fixes
+
+* a token whose algorithm does not fit the published key ends as not_signed_by in every SDK ([a937c91](https://github.com/masksrb/masks/commit/a937c919b2b490641e210a90bb171448500708ea))
+
 ## [2.6.1](https://github.com/masksrb/masks/compare/client-v2.6.0...client-v2.6.1) (2026-11-29)
 
 

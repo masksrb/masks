@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.16.0](https://github.com/masksrb/masks/compare/gem/v0.15.0...gem/v0.16.0) (2026-12-09)
+
+
+### Features
+
+* every SDK accepts tokens signed with ES384 on P-384 ([b0c2235](https://github.com/masksrb/masks/commit/b0c22353c3b878600ae4c9bd85d47e56ee6ed3a8))
+* every SDK checks ID, access, and logout tokens signed with ML-DSA-65 where the platform can ([1d8f8de](https://github.com/masksrb/masks/commit/1d8f8de974e5cb33f20de0726af2d5f0eda5ccc0)), closes [#271](https://github.com/masksrb/masks/issues/271)
+* new SDK keys for client assertions and DPoP proofs are P-384 ([ee81d8f](https://github.com/masksrb/masks/commit/ee81d8f033487ea142e584e219088c7947ad59d8))
+* the masks gem is the server and masks-client is the client ([24243ee](https://github.com/masksrb/masks/commit/24243ee6b42d5f772dc6c601b19a4a643955ab75))
+
 ## [0.15.0](https://github.com/masksrb/masks/compare/gem/v0.14.1...gem/v0.15.0) (2026-12-07)
 
 
