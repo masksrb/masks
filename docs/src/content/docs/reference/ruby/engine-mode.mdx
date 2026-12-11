@@ -133,10 +133,10 @@ class PostsController < ApplicationController
 end
 ```
 
-`mask` names the actions that need a signed-in person, or every action when it names none, and
+`mask` names the actions that need a signed-in actor, or every action when it names none, and
 `mask except: :index` names the ones that do not. It sends a signed-out visitor to masks' sign-in
 page, and back again after they sign in. masks follows a return path only if the path is on your
-own app. `masks_actor` is the person who signed in, in controllers and views.
+own app. `masks_actor` is the actor who signed in, in controllers and views.
 
 The engine's routes are under `masks_server`, so a layout links to signing in and out like this:
 
@@ -154,8 +154,8 @@ On a subdomain, masks has its own origin, and its cookies stay there. Sign your 
 
 ## Masking paths
 
-`mask` in `config/routes.rb` protects paths instead of actions. It covers a mounted engine, a
-static directory, or a whole area of the app in one line, and it runs before routing, so nothing
+`mask` in `config/routes.rb` protects paths. It covers a mounted engine, files under `public/`, or
+a whole area of the app in one line, and it runs ahead of the file server and the router, so nothing
 under the path is reached without passing it:
 
 ```ruby
@@ -171,17 +171,19 @@ end
 A path matches itself and everything under it, by whole segments, so `/admin` covers
 `/admin/users` and leaves `/administrators` alone. `*` stands for one segment.
 
-- `with: :session`, the default, wants a signed-in person. A page request goes to the sign-in page
+- `with: :session`, the default, wants a signed-in actor. A page request goes to the sign-in page
   and comes back. Any other request gets 401.
 - `with: :token` wants a live access token that the masks mounted here issued, in the
   `Authorization` header. `scope:` names the scopes it must carry. A request without one gets 401
-  with a `WWW-Authenticate` challenge, and a token without the scope gets 403.
+  with a `WWW-Authenticate` challenge, and a token without the scope gets 403. A token whose
+  audience names other resources and leaves this app out is refused too.
 
-Both leave who passed in the request environment. `request.env["masks.actor"]` is the person, and
+Both leave who passed in the request environment. `request.env["masks.actor"]` is the actor, and
 `request.env["masks.token"]` is the access token, when there is one. In a controller that includes
-`Masks::Controller`, `masks_actor` reads the same person without a second lookup.
+`Masks::Controller`, `masks_actor` reads the same actor without a second lookup.
 
-A mask over the path masks is mounted at is ignored, so the sign-in page stays reachable.
+A mask over the path masks is mounted at, or over its assets, is ignored, so the sign-in page stays
+reachable.
 
 ## Client mode against the masks you mount
 

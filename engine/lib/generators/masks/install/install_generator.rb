@@ -65,7 +65,8 @@ module Masks
 
         yml = DatabaseYml.new(held, entry: options[:database], prefix: app_prefix)
 
-        return @database = :present if yml.changed.empty?
+        return @database = :present if yml.changed.empty? && yml.present.any?
+        return @database = :unread if yml.changed.empty?
 
         create_file "config/database.yml", yml.to_s, force: true
         @database = :written
@@ -174,6 +175,7 @@ module Masks
             say "row-level security, so masks refuses every request that needs a tenant. Create a role without", :yellow
             say "either, give it the app's databases, and name it in config/database.yml.", :yellow
           else
+            say "config/database.yml has no environment the generator can read, so it left the file alone.", :yellow if @database == :unread
             say "Add a database of its own for masks to config/database.yml, in each environment:"
             say ""
             say "  #{options[:database]}:"

@@ -3,6 +3,7 @@ module Masks
     ACTOR = "masks.actor".freeze
     TOKEN = "masks.token".freeze
     WITH = %i[session token].freeze
+    ASSETS = %w[/masks-assets /masks-public].freeze
 
     Rule = Data.define(:patterns, :with, :scope) do
       def self.build(patterns, with:, scope:)
@@ -14,10 +15,12 @@ module Masks
       end
 
       def self.compile(pattern)
-        path = pattern.to_s.chomp("/")
+        path = pattern.to_s
         raise ArgumentError, "a mask path starts with /, not #{pattern.inspect}" unless path.start_with?("/")
 
-        segments = path.split("/", -1).drop(1).map { |segment| segment == "*" ? "[^/]+" : Regexp.escape(segment) }
+        return %r{\A/} if path.delete("/").empty?
+
+        segments = path.chomp("/").split("/", -1).drop(1).map { |segment| segment == "*" ? "[^/]+" : Regexp.escape(segment) }
 
         %r{\A/#{segments.join('/')}(?:/|\z)}
       end
@@ -55,22 +58,36 @@ module Masks
 
         return @app.call(env) if rule.nil?
 
-        admitted = rule.with == :token ? admit_token(request, rule) : admit_session(request)
+        refused = ::Rails.application.executor.wrap do
+          rule.with == :token ? admit_token(request, rule) : admit_session(request)
+        end
 
-        admitted || @app.call(env)
+        refused || @app.call(env)
       end
 
       private
 
         def routes
-          ::Rails.application.routes
+          ::Rails.application.routes.tap(&:routes)
         end
 
         def rule_for(request)
           path = request.path_info
-          return nil if request.path_parameters.empty? && Server::WellKnown.mount_paths(routes).any? { |mount| path.start_with?("#{mount}/") || path == mount }
+
+          return nil if ASSETS.any? { |prefix| under?(path, prefix) }
+          return nil if mounts_for(request).any? { |mount, _route| under?(path, mount) }
 
           routes.masks.find { |rule| rule.matches?(path) }
+        end
+
+        def under?(path, prefix)
+          path == prefix || path.start_with?("#{prefix}/")
+        end
+
+        def mounts_for(request)
+          request.env["masks.mounts"] ||= Server::WellKnown.remembered(routes).select do |_path, route|
+            route.app.respond_to?(:matches?) ? route.app.matches?(request) : true
+          end
         end
 
         def admit_session(request)
@@ -90,17 +107,20 @@ module Masks
         end
 
         def page_request?(request)
-          request.get? && !request.xhr? && request.formats.any? { |format| format.html? || format.to_s == "*/*" }
+          return false unless request.get? && !request.xhr?
+
+          accept = request.headers["Accept"].to_s
+          accept.blank? || accept.include?("text/html") || accept.include?("*/*")
         end
 
         def admit_token(request, rule)
           tenant = Server::Tenant.resolve(request.host)
           token = tenant && presented_token(request, tenant)
 
-          return refuse_token(request, tenant, "invalid_token") if token.nil?
+          return refuse_token(request, "invalid_token") if token.nil?
 
           Server::Tenancy.switch(tenant) do
-            return refuse_token(request, tenant, "insufficient_scope", status: 403) unless Server::Scopes.covers?(token.scopes, rule.scope)
+            return refuse_token(request, "insufficient_scope", status: 403) unless Server::Scopes.covers?(token.scopes, rule.scope)
 
             request.env[TOKEN] = token
             request.env[ACTOR] = token.actor
@@ -122,6 +142,7 @@ module Masks
 
             next nil if token.nil? || token.bound?
             next nil if token.actor&.suspended?
+            next nil unless for_this_app?(token, request)
 
             token
           end
@@ -129,30 +150,39 @@ module Masks
           nil
         end
 
-        def refuse_token(request, tenant, error, status: 401)
-          realm = issuer_origin(request) || request.base_url
+        def for_this_app?(token, request)
+          audience = Array(token.audience)
+          here = app_origin(request)
+
+          audience.empty? || audience.any? { |resource| under?(resource, here) }
+        end
+
+        def refuse_token(request, error, status: 401)
+          realm = issuer_origin(request) || app_origin(request)
           challenge = %(Bearer realm="#{realm}", error="#{error}")
 
           [ status, { "content-type" => "text/plain", "www-authenticate" => challenge }, [ error.tr("_", " ").capitalize + "." ] ]
         end
 
+        def app_origin(request)
+          "#{request.base_url}#{request.script_name}"
+        end
+
         def mount_for(request)
-          Server::WellKnown.mounts(routes).find do |_path, route|
-            route.app.respond_to?(:matches?) ? route.app.matches?(request) : true
-          end&.first
+          mounts_for(request).first&.first
         end
 
         def issuer_origin(request)
           mount = mount_for(request)
 
-          mount && "#{request.base_url}#{mount}"
+          mount && "#{app_origin(request)}#{mount}"
         end
 
         def login_url(request)
           mount = mount_for(request)
           return nil if mount.nil?
 
-          "#{request.base_url}#{mount}/login?#{Rack::Utils.build_query(return_to: request.fullpath)}"
+          "#{app_origin(request)}#{mount}/login?#{Rack::Utils.build_query(return_to: request.fullpath)}"
         end
     end
   end

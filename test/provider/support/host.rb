@@ -71,7 +71,7 @@ Rails.application.routes.draw do
     mount Masks::Server::Engine, at: "/sso", as: :masks_server_for_partner
   end
 
-  mask "/private", "/reports/*/edit"
+  mask "/private", "/reports/*/edit", "/masked"
   mask "/api", with: :token, scope: "read"
   mask "/auth"
 

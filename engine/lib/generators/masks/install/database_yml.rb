@@ -5,7 +5,7 @@ module Masks
       TOP = /\A(\w[\w-]*):(.*)\z/
       CHILD = /\A  (\S[^:\s]*):(.*)\z/
 
-      attr_reader :changed
+      attr_reader :changed, :present
 
       def self.sqlite?(text)
         text.match?(/adapter:\s*sqlite/) && !text.match?(/adapter:\s*postgres/)
@@ -16,6 +16,7 @@ module Masks
         @entry = entry
         @prefix = prefix
         @changed = []
+        @present = []
         add_everywhere
       end
 
@@ -46,7 +47,8 @@ module Masks
           body = @lines[(first + 1)..last]
           children = body.each_with_index.filter_map { |line, offset| [ line[CHILD, 1], line[CHILD, 2].to_s.strip, first + 1 + offset ] if line.match?(CHILD) }
 
-          return if children.empty? || children.any? { |key, _, _| key == @entry }
+          return if children.empty?
+          return @present << name if children.any? { |key, _, _| key == @entry }
 
           anchor = multi?(children) ? anchor_primary(children, name) : wrap_primary(name, first, last)
           last = environments.find { |other, _, _| other == name }[2]

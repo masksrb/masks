@@ -173,6 +173,18 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_equal sqlite, File.read(File.join(destination_root, "config/database.yml"))
   end
 
+  test "a database.yml the generator cannot read is left alone, and the generator says so" do
+    four_spaces = "default: &default\n    adapter: postgresql\n\ndevelopment:\n    <<: *default\n    database: shop_development\n"
+    File.write(File.join(destination_root, "config/database.yml"), four_spaces)
+
+    output = run_generator %w[--at /auth]
+
+    assert_match "no environment the generator can read", output
+    assert_match "Add a database of its own for masks to config/database.yml", output
+    assert_no_match "already names a masks database", output
+    assert_equal four_spaces, File.read(File.join(destination_root, "config/database.yml"))
+  end
+
   test "with no database.yml the generator says what to add" do
     output = run_generator %w[--at /auth]
 

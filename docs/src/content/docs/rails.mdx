@@ -50,7 +50,7 @@ bin/rails generate masks:install --at /auth
 
   <section class="step" aria-labelledby="protect-your-app">
     <h3 id="protect-your-app"><span>3</span>Protect your app</h3>
-    <p><code>mask</code> names the actions that need a signed-in person, or every action when it names none. A signed-out visitor goes to the sign-in page and comes back to where they were. <code>masks_actor</code> is the person who signed in, in controllers and views.</p>
+    <p><code>mask</code> names the actions that need a signed-in actor, or every action when it names none. A signed-out visitor goes to the sign-in page and comes back to where they were. <code>masks_actor</code> is the actor who signed in, in controllers and views.</p>
 
 ```ruby
 class ApplicationController < ActionController::Base

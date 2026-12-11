@@ -261,6 +261,48 @@ class EngineModeTest
     assert_match 'error="insufficient_scope"', response.headers["WWW-Authenticate"]
   end
 
+  test "a masked path covers files the host serves from public/" do
+    get "/masked/hello.txt"
+
+    assert_response :redirect
+    assert_equal "http://app.test/auth/login?return_to=%2Fmasked%2Fhello.txt", response.location
+
+    sign_in(create_actor)
+    get "/masked/hello.txt"
+
+    assert_response :success
+    assert_equal "kept behind the mask\n", response.body
+  end
+
+  test "a masked path under a relative URL root redirects within that root" do
+    get "/private", env: { "SCRIPT_NAME" => "/shop" }
+
+    assert_response :redirect
+    assert_equal "http://app.test/shop/auth/login?return_to=%2Fshop%2Fprivate", response.location
+  end
+
+  test "mask / covers every path" do
+    rule = Masks::Routes::Rule.build([ "/" ], with: :session, scope: nil)
+
+    assert rule.matches?("/")
+    assert rule.matches?("/anything/at/all")
+  end
+
+  test "a token minted for another resource is refused, and one for this app is not" do
+    actor = create_actor
+    elsewhere = mint(actor, scopes: "openid read", audience: [ "https://files.example.com" ])
+
+    get "/api/things", headers: { "Authorization" => "Bearer #{elsewhere.jwt}" }
+
+    assert_response :unauthorized
+
+    here = mint(actor, scopes: "openid read", audience: [ "https://files.example.com", "http://app.test" ])
+
+    get "/api/things", headers: { "Authorization" => "Bearer #{here.jwt}" }
+
+    assert_response :success
+  end
+
   test "a token signed for another issuer is refused" do
     token = mint(create_actor, scopes: "openid read", origin: "http://elsewhere.test/auth")
 
@@ -271,10 +313,10 @@ class EngineModeTest
 
   private
 
-    def mint(actor, scopes:, origin: "http://app.test/auth")
+    def mint(actor, scopes:, origin: "http://app.test/auth", audience: [])
       Masks::Server::Tenancy.switch(tenant) do
         issuer = Masks::Server::Issuer.new(tenant, origin)
-        Masks::Server::AccessToken.issue!(issuer: issuer, actor: actor, client: nil, scopes: scopes, audience: [])
+        Masks::Server::AccessToken.issue!(issuer: issuer, actor: actor, client: nil, scopes: scopes, audience: audience)
       end
     end
 end
