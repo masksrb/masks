@@ -120,7 +120,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
         <<: *default
         database: shop_production
         username: shop
-        password: <%= ENV["SHOP_DATABASE_PASSWORD"] %>
+        password: <%= Rails.application.credentials.dig(:database, :password) %>
       cache:
         <<: *primary_production
         database: shop_production_cache
