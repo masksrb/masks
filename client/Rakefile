@@ -17,6 +17,7 @@ namespace :reference do
     doc.rdoc_dir = SDOC_SITE
     doc.title = "Masks::Client"
     doc.rdoc_files.include(*SOURCES)
+    doc.rdoc_files.exclude("lib/generators/**/*")
     doc.main = "README.md"
     doc.generator = "sdoc"
     doc.template = "rails"
@@ -29,6 +30,7 @@ namespace :reference do
     doc.rdoc_dir = MDX_SCRATCH
     doc.title = "Masks::Client"
     doc.rdoc_files.include("lib/**/*.rb")
+    doc.rdoc_files.exclude("lib/generators/**/*")
     doc.generator = "mdx"
   end
 end
