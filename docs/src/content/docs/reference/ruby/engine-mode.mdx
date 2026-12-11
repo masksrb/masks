@@ -116,19 +116,27 @@ When masks is mounted at a path, it shares your app's origin. Your controllers r
 actor from masks' session, with no OAuth round trip:
 
 ```ruby
-class DashboardController < ApplicationController
-  include Masks::Server::Host
+class ApplicationController < ActionController::Base
+  include Masks::Controller
+end
 
-  before_action :require_masks_actor!
+class DashboardController < ApplicationController
+  mask
 
   def show
     @actor = masks_actor
   end
 end
+
+class PostsController < ApplicationController
+  mask :new, :create, :edit, :update, :destroy
+end
 ```
 
-`require_masks_actor!` sends a signed-out visitor to masks' sign-in page, and back again after they
-sign in. masks follows a return path only if the path is on your own app.
+`mask` names the actions that need a signed-in person, or every action when it names none, and
+`mask except: :index` names the ones that do not. It sends a signed-out visitor to masks' sign-in
+page, and back again after they sign in. masks follows a return path only if the path is on your
+own app. `masks_actor` is the person who signed in, in controllers and views.
 
 The engine's routes are under `masks_server`, so a layout links to signing in and out like this:
 

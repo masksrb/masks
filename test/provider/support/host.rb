@@ -32,9 +32,9 @@ end
 Host::Application.initialize!
 
 class DashboardController < ActionController::Base
-  include Masks::Server::Host
+  include Masks::Controller
 
-  before_action :require_masks_actor!, only: :show
+  mask :show
 
   def show
     session[:host_seen] = true
