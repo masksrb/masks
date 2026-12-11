@@ -185,6 +185,78 @@ Both leave who passed in the request environment. `request.env["masks.actor"]` i
 A mask over the path masks is mounted at, or over its assets, is ignored, so the sign-in page stays
 reachable.
 
+## An example
+
+A shop has a public catalog, an account page, an admin area, order exports under
+`public/downloads/`, and an API its mobile app calls with access tokens. `config/routes.rb` masks
+the areas, the files, and the API:
+
+```ruby
+Rails.application.routes.draw do
+  mount Masks::Server::Engine, at: "/auth"
+
+  mask "/account", "/admin", "/downloads"
+  mask "/api", with: :token, scope: "orders"
+
+  root "catalog#index"
+  resources :products, only: %i[index show] do
+    resources :reviews, only: %i[create destroy]
+  end
+  resource :account, only: %i[show update]
+
+  namespace :admin do
+    resources :products
+  end
+
+  namespace :api do
+    resources :orders, only: %i[index show]
+  end
+end
+```
+
+Reviews live under the public product pages, so the controller masks the two actions that write:
+
+```ruby
+class ApplicationController < ActionController::Base
+  include Masks::Controller
+end
+
+class ReviewsController < ApplicationController
+  mask :create, :destroy
+
+  def create
+    product = Product.find(params[:product_id])
+    product.reviews.create!(review_params.merge(author: masks_actor.nickname))
+    redirect_to product
+  end
+end
+
+class AccountController < ApplicationController
+  def show
+    @actor = masks_actor
+  end
+end
+
+module Api
+  class OrdersController < ApplicationController
+    def index
+      render json: Order.where(actor_id: masks_actor.id)
+    end
+  end
+end
+```
+
+A visitor browses the catalog and the product pages signed out. Posting a review, opening
+`/account`, or opening `/admin/products` sends them to `/auth/login`, and they come back to the
+same page after they sign in. A request for `/downloads/orders.csv` does the same, and the file is
+served only to a signed-in actor. The mobile app sends `Authorization: Bearer` with a token that
+carries the `orders` scope, and `Api::OrdersController` reads `masks_actor` from the token the
+middleware already checked.
+
+Mask paths in `config/routes.rb` for a whole area, for files, and for an API. Mask actions in a
+controller when the rest of it stays open. The two combine, and `masks_actor` reads the same actor
+either way.
+
 ## Client mode against the masks you mount
 
 An app can sign in through Client mode against the masks it mounts, so that it holds access tokens
