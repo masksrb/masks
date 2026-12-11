@@ -180,3 +180,101 @@ class EngineModeTest
     assert_equal "masks_host_test", ActiveRecord::Base.connection_db_config.database
   end
 end
+
+class EngineModeTest
+  test "a masked path sends a signed-out visitor to sign in and back" do
+    get "/private"
+
+    assert_response :redirect
+    assert_equal "http://app.test/auth/login?return_to=%2Fprivate", response.location
+
+    get "/private/deeper"
+
+    assert_response :redirect
+    assert_equal "http://app.test/auth/login?return_to=%2Fprivate%2Fdeeper", response.location
+  end
+
+  test "a masked path matches whole segments, and * stands for one of them" do
+    get "/privateer"
+
+    assert_response :success
+
+    get "/reports/7/edit"
+
+    assert_response :redirect
+    assert_equal "http://app.test/auth/login?return_to=%2Freports%2F7%2Fedit", response.location
+  end
+
+  test "a masked path lets a signed-in person through, and the controller sees them" do
+    actor = create_actor
+    sign_in(actor)
+
+    get "/private"
+
+    assert_response :success
+    assert_equal actor.nickname, response.body
+  end
+
+  test "a request that does not want a page gets 401 instead of a redirect" do
+    get "/private", headers: { "Accept" => "application/json" }
+
+    assert_response :unauthorized
+
+    post "/private"
+
+    assert_response :unauthorized
+  end
+
+  test "a mask over masks' own mount is ignored" do
+    get "/auth/login"
+
+    assert_response :success
+  end
+
+  test "a token-masked path wants a live access token from the masks mounted here" do
+    get "/api/things"
+
+    assert_response :unauthorized
+    assert_equal %(Bearer realm="http://app.test/auth", error="invalid_token"), response.headers["WWW-Authenticate"]
+
+    get "/api/things", headers: { "Authorization" => "Bearer not-a-token" }
+
+    assert_response :unauthorized
+  end
+
+  test "a token with the scope gets through, and the controller sees the actor and the token" do
+    actor = create_actor
+    token = mint(actor, scopes: "openid read")
+
+    get "/api/things", headers: { "Authorization" => "Bearer #{token.jwt}" }
+
+    assert_response :success
+    assert_equal({ "actor" => actor.nickname, "scopes" => "openid read" }, JSON.parse(response.body))
+  end
+
+  test "a token without the scope is refused with insufficient_scope" do
+    token = mint(create_actor, scopes: "openid")
+
+    get "/api/things", headers: { "Authorization" => "Bearer #{token.jwt}" }
+
+    assert_response :forbidden
+    assert_match 'error="insufficient_scope"', response.headers["WWW-Authenticate"]
+  end
+
+  test "a token signed for another issuer is refused" do
+    token = mint(create_actor, scopes: "openid read", origin: "http://elsewhere.test/auth")
+
+    get "/api/things", headers: { "Authorization" => "Bearer #{token.jwt}" }
+
+    assert_response :unauthorized
+  end
+
+  private
+
+    def mint(actor, scopes:, origin: "http://app.test/auth")
+      Masks::Server::Tenancy.switch(tenant) do
+        issuer = Masks::Server::Issuer.new(tenant, origin)
+        Masks::Server::AccessToken.issue!(issuer: issuer, actor: actor, client: nil, scopes: scopes, audience: [])
+      end
+    end
+end

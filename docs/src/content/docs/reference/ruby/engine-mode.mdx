@@ -152,6 +152,37 @@ The engine's routes are under `masks_server`, so a layout links to signing in an
 On a subdomain, masks has its own origin, and its cookies stay there. Sign your app in with
 [Client mode](/reference/ruby/#client-mode), and set `MASKS_ISSUER` to that subdomain.
 
+## Masking paths
+
+`mask` in `config/routes.rb` protects paths instead of actions. It covers a mounted engine, a
+static directory, or a whole area of the app in one line, and it runs before routing, so nothing
+under the path is reached without passing it:
+
+```ruby
+Rails.application.routes.draw do
+  mount Masks::Server::Engine, at: "/auth"
+
+  mask "/dashboard", "/admin"
+  mask "/reports/*/edit"
+  mask "/api", with: :token, scope: "read"
+end
+```
+
+A path matches itself and everything under it, by whole segments, so `/admin` covers
+`/admin/users` and leaves `/administrators` alone. `*` stands for one segment.
+
+- `with: :session`, the default, wants a signed-in person. A page request goes to the sign-in page
+  and comes back. Any other request gets 401.
+- `with: :token` wants a live access token that the masks mounted here issued, in the
+  `Authorization` header. `scope:` names the scopes it must carry. A request without one gets 401
+  with a `WWW-Authenticate` challenge, and a token without the scope gets 403.
+
+Both leave who passed in the request environment. `request.env["masks.actor"]` is the person, and
+`request.env["masks.token"]` is the access token, when there is one. In a controller that includes
+`Masks::Controller`, `masks_actor` reads the same person without a second lookup.
+
+A mask over the path masks is mounted at is ignored, so the sign-in page stays reachable.
+
 ## Client mode against the masks you mount
 
 An app can sign in through Client mode against the masks it mounts, so that it holds access tokens

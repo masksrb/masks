@@ -15,7 +15,7 @@ module Masks
     def masks_actor
       return @masks_actor if defined?(@masks_actor)
 
-      @masks_actor = Server.actor_for(request)
+      @masks_actor = request.env.fetch(Routes::ACTOR) { Server.actor_for(request) }
     end
 
     def require_masks_actor!

@@ -57,6 +57,15 @@ module Masks
         app.routes.prepend { Masks::Server::WellKnown.draw(self, app.routes) }
       end
 
+      initializer "masks_server.routes" do |app|
+        ActionDispatch::Routing::RouteSet.prepend(Routes::Set)
+        ActionDispatch::Routing::Mapper.include(Routes::Mapper)
+      end
+
+      initializer "masks_server.masked_paths", after: :load_config_initializers do |app|
+        app.middleware.use Routes::Middleware if app.config.masks.mode == :engine
+      end
+
       initializer "masks_server.migrations", after: :load_config_initializers do |app|
         next if app.config.masks.mode == :engine
         next if app.root.to_s == root.to_s

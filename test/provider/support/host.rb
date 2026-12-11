@@ -49,6 +49,10 @@ class DashboardController < ActionController::Base
   def read_note
     render plain: session[:host_note].to_s
   end
+
+  def api
+    render json: { actor: request.env["masks.actor"]&.nickname, scopes: request.env["masks.token"]&.scopes }
+  end
 end
 
 class HostJob < ActiveJob::Base
@@ -67,7 +71,16 @@ Rails.application.routes.draw do
     mount Masks::Server::Engine, at: "/sso", as: :masks_server_for_partner
   end
 
+  mask "/private", "/reports/*/edit"
+  mask "/api", with: :token, scope: "read"
+  mask "/auth"
+
   get "/dashboard", to: "dashboard#show"
+  get "/private", to: "dashboard#show"
+  get "/private/deeper", to: "dashboard#show"
+  get "/privateer", to: "dashboard#read_note"
+  get "/reports/:id/edit", to: "dashboard#show"
+  get "/api/things", to: "dashboard#api"
   post "/note", to: "dashboard#note"
   get "/note", to: "dashboard#read_note"
 
