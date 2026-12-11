@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.20.0](https://github.com/masksrb/masks/compare/masks-server-v0.19.0...masks-server-v0.20.0) (2026-12-11)
+
+
+### Features
+
+* **server:** bin/rails generate masks:install sets up the database and the tenant in one command ([ca5a84d](https://github.com/masksrb/masks/commit/ca5a84d8378de3246146d670eb5c85f22690e651))
+* **server:** controllers include Masks::Controller and name the actions they mask ([e0dcb65](https://github.com/masksrb/masks/commit/e0dcb65f80cf675b2e88fc3d87db8ab3979f57a7))
+* **server:** mask in routes.rb protects paths with a session or an access token ([daea8a8](https://github.com/masksrb/masks/commit/daea8a8b24cdc89601ffd598aae259f0c893f1b3))
+
+
+### Fixes
+
+* **server:** a masked path is judged on the path the router and the file server act on ([4baa703](https://github.com/masksrb/masks/commit/4baa703ac2c73032bf17e07abe1adc342cba85d1))
+* **server:** masked paths cover files under public/ and refuse tokens meant for another resource ([8878cb6](https://github.com/masksrb/masks/commit/8878cb692912fbb958b7cb080df1aa10a6dacef7))
+
 ## [0.19.0](https://github.com/masksrb/masks/compare/masks-server-v0.18.0...masks-server-v0.19.0) (2026-12-09)
 
 
