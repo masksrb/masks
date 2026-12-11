@@ -274,6 +274,21 @@ class EngineModeTest
     assert_equal "kept behind the mask\n", response.body
   end
 
+  test "a masked path is judged on the path the router and the file server act on" do
+    %w[//api/things /x/../api/things /auth/../api/things /masks-public/../api/things /api%2Fthings /./api/things].each do |path|
+      status, = Rails.application.call(Rack::MockRequest.env_for("http://app.test/api/things").merge("PATH_INFO" => path))
+
+      assert_equal 401, status, path
+    end
+
+    %w[//masked/hello.txt /x/../masked/hello.txt /auth/../masked/hello.txt /masks-public/../masked/hello.txt /masked%2Fhello.txt].each do |path|
+      status, headers, = Rails.application.call(Rack::MockRequest.env_for("http://app.test/masked/hello.txt").merge("PATH_INFO" => path))
+
+      assert_equal 302, status, path
+      assert_match %r{\Ahttp://app\.test/auth/login\?return_to=}, headers["location"], path
+    end
+  end
+
   test "a masked path under a relative URL root redirects within that root" do
     get "/private", env: { "SCRIPT_NAME" => "/shop" }
 

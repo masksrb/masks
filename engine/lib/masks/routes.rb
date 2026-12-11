@@ -72,12 +72,19 @@ module Masks
         end
 
         def rule_for(request)
-          path = request.path_info
+          path = canonical(request.path_info)
 
           return nil if ASSETS.any? { |prefix| under?(path, prefix) }
           return nil if mounts_for(request).any? { |mount, _route| under?(path, mount) }
 
           routes.masks.find { |rule| rule.matches?(path) }
+        end
+
+        def canonical(path_info)
+          path = Rack::Utils.unescape_path(path_info)
+          return path_info unless Rack::Utils.valid_path?(path)
+
+          Rack::Utils.clean_path_info(path)
         end
 
         def under?(path, prefix)
