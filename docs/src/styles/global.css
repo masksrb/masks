@@ -748,15 +748,29 @@ table code {
   vertical-align: 0.15em;
 }
 
-.lander .step > p {
+.lander .step > p,
+.lander .example > p {
   margin: 0;
   font-size: 1rem;
   line-height: 1.6;
   color: var(--sl-color-gray-2);
 }
 
-.lander .step .expressive-code {
+.lander .step .expressive-code,
+.lander .example .expressive-code {
   margin: 0.25rem 0 0;
+}
+
+.lander .example {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 2.5rem;
+  border-top: 1px solid var(--gray-200);
+}
+
+.lander .example h2 {
+  margin-bottom: 0.25rem;
 }
 
 .lander :not(pre) > code {

@@ -62,11 +62,63 @@ end
 
   </section>
 
+  <section class="example" aria-labelledby="example">
+    <h2 id="example">Example</h2>
+    <p>A shop has a public catalog, an account page, an admin area, order exports under <code>public/downloads/</code>, and an API its mobile app calls with access tokens. <code>mask</code> in <code>config/routes.rb</code> covers the areas, the files, and the API, and runs ahead of the file server and the router.</p>
+
+```ruby
+Rails.application.routes.draw do
+  mount Masks::Server::Engine, at: "/auth"
+
+  mask "/account", "/admin", "/downloads"
+  mask "/api", with: :token, scope: "orders"
+
+  root "catalog#index"
+  resources :products, only: %i[index show] do
+    resources :reviews, only: %i[create destroy]
+  end
+  resource :account, only: %i[show update]
+
+  namespace :admin do
+    resources :products
+  end
+
+  namespace :api do
+    resources :orders, only: %i[index show]
+  end
+end
+```
+
+    <p>Reviews live under the public product pages, so the controller masks the two actions that write. <code>masks_actor</code> reads the actor either way, from the session or from the token the middleware checked.</p>
+
+```ruby
+class ReviewsController < ApplicationController
+  mask :create, :destroy
+
+  def create
+    product = Product.find(params[:product_id])
+    product.reviews.create!(review_params.merge(author: masks_actor.nickname))
+    redirect_to product
+  end
+end
+
+module Api
+  class OrdersController < ApplicationController
+    def index
+      render json: Order.where(actor_id: masks_actor.id)
+    end
+  end
+end
+```
+
+    <p>Signed out, a visitor browses the catalog. Posting a review or opening <code>/account</code>, <code>/admin/products</code>, or <code>/downloads/orders.csv</code> goes to <code>/auth/login</code> and comes back. The mobile app sends <code>Authorization: Bearer</code> with a token that carries the <code>orders</code> scope.</p>
+  </section>
+
   <section class="further not-content" aria-labelledby="going-further">
     <h2 id="going-further">Going further</h2>
     <ul>
       <li><a href="/build/manage/#clients">Manage clients</a><span>Register the apps, SPAs, and mobile apps that sign in through your masks, and set who may sign in to each, at <code>/auth/manage</code>.</span></li>
-      <li><a href="/reference/ruby/engine-mode/#masking-paths">Mask paths in routes.rb</a><span>One line covers a mounted engine or a whole area, and <code>with: :token</code> guards an API with masks access tokens. <a href="/reference/ruby/engine-mode/#an-example">An example</a> shows both ways together.</span></li>
+      <li><a href="/reference/ruby/engine-mode/#masking-paths">Mask paths in routes.rb</a><span>One line covers a mounted engine or a whole area, and <code>with: :token</code> guards an API with masks access tokens.</span></li>
       <li><a href="/reference/ruby/engine-mode/#signing-your-own-people-in">Sign in and sign out</a><span>Link to the sign-in and sign-out pages with <code>masks_server.login_path</code> and <code>masks_server.logout_path</code>.</span></li>
       <li><a href="/reference/ruby/engine-mode/">Engine mode</a><span>The database, jobs, the public address, and serving masks on a subdomain.</span></li>
       <li><a href="/reference/ruby/#client-mode">Client and server modes</a><span>Sign your app in against a masks that runs elsewhere with the <code>masks-client</code> gem, or run a Rails app that is a masks server and nothing else.</span></li>
