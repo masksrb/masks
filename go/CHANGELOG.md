@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/masksrb/masks/compare/go/v0.6.0...go/v0.6.1) (2026-12-11)
+
+
+### Fixes
+
+* **go:** the Go SDK builds with go1.27.5 ([20e35a6](https://github.com/masksrb/masks/commit/20e35a60d850088f198e193b8400c460cd945126))
+
 ## [0.6.0](https://github.com/masksrb/masks/compare/go/v0.5.0...go/v0.6.0) (2026-12-09)
 
 

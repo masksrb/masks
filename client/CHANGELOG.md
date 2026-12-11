@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/masksrb/masks/compare/gem/v0.16.0...gem/v0.17.0) (2026-12-11)
+
+
+### Features
+
+* **server:** bin/rails generate masks:install sets up the database and the tenant in one command ([ca5a84d](https://github.com/masksrb/masks/commit/ca5a84d8378de3246146d670eb5c85f22690e651))
+
+
+### Documentation
+
+* the Ruby client reference leaves the install generator out ([4e03e50](https://github.com/masksrb/masks/commit/4e03e502235a82e05baed0a2f45360cda2e73e1a))
+
 ## [0.16.0](https://github.com/masksrb/masks/compare/gem/v0.15.0...gem/v0.16.0) (2026-12-09)
 
 
