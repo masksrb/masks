@@ -13,4 +13,4 @@ require (
 	golang.org/x/sys v0.50.0 // indirect
 )
 
-toolchain go1.27.4
+toolchain go1.27.5
