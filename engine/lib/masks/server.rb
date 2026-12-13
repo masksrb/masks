@@ -16,6 +16,10 @@ require "vite_rails"
 module Masks
   PROTOCOL_VERSION = 1
 
+  def self.seed(&block)
+    Server::Seeds.apply!(&block).each { |line| puts "masks: #{line}" }
+  end
+
   def self.to_bool(val, default: false)
     return default if val.nil?
 

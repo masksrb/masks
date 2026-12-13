@@ -88,6 +88,8 @@ module Masks
         engine? ? say_engine_database : say_server_database
         say_cache_store if engine?
 
+        say "Register the clients your app expects in db/seeds.rb with Masks.seed." if engine?
+        say "" if engine?
         say "config/recurring.yml schedules masks' maintenance jobs on the maintenance queue."
         say "Run a Solid Queue worker that serves it."
         say ""

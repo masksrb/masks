@@ -257,6 +257,47 @@ Mask paths in `config/routes.rb` for a whole area, for files, and for an API. Ma
 controller when the rest of it stays open. The two combine, and `masks_actor` reads the same actor
 either way.
 
+## Seeding clients
+
+`Masks.seed` in `db/seeds.rb` registers the clients, groups, and settings your app expects, so
+`bin/rails db:seed` brings a fresh database to the same state. Running it again updates what it names
+and leaves everything else.
+
+```ruby
+Masks.seed do
+settings name: "Shop", accent_color: "#3355aa"
+
+group "staff", name: "Staff", members: ["ada"]
+
+client "shop-mobile", name: "Shop app",
+       redirect_uris: ["shop://callback"],
+       scopes: %w[openid profile email orders]
+
+client "grafana", preset: "grafana", url: "https://grafana.example.com",
+       client_secret_env: "GRAFANA_CLIENT_SECRET", allowed_groups: ["staff"]
+end
+```
+
+A client's key is its `client_id`. `client` takes the keys of an app in a
+[declared file](/build/self-hosting/#declaring-apps-in-a-file): `preset`, `url`, `slug`, `name`,
+`client_id`, `client_secret_env`, `redirect_uris`, `scopes`, `allowed_groups`, and the token
+lifetimes. Without `client_secret_env`, masks makes a secret the first time and prints it once. A
+seeded client is approved, and actors are not asked to consent to it.
+
+`settings` takes the tenant's `name`, `accent_color`, and link lifetimes. `group` takes a name and
+the nicknames or emails of members who already have accounts. A key masks does not read stops the
+seed with an error that names it.
+
+When the server serves more than one tenant, wrap each tenant's entries in a `tenant` block:
+
+```ruby
+Masks.seed do
+tenant "shop" do
+  client "shop-mobile", redirect_uris: ["shop://callback"]
+end
+end
+```
+
 ## Client mode against the masks you mount
 
 An app can sign in through Client mode against the masks it mounts, so that it holds access tokens
