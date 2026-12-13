@@ -62,6 +62,55 @@ module Masks
         assert_not within { Client.exists?(client_id: "wiki") }
       end
 
+      test "a manager is invited with the manage scope, and the link is printed once" do
+        said = seed { manager "grace@example.com" }
+
+        grace = within { Actor.locate("grace@example.com") }
+        assert_equal "grace", grace.nickname
+        assert grace.owns?
+        assert_not grace.activated?
+        assert_equal 1, said.size
+        assert_match %r{grace@example.com sets a password at /invite/\S+ within 1 week}, said.first
+
+        said = seed { manager "grace@example.com", nickname: "grace" }
+
+        assert_match "grace@example.com holds an invitation until", said.first
+        assert_equal 1, within { Invitation.where(actor_id: grace.id).count }
+      end
+
+      test "a manager who already has an account gains the manage scope and no link" do
+        within { @ada.update!(email: "ada@example.com") }
+
+        said = seed { manager "ada@example.com" }
+
+        assert_empty said
+        assert within { @ada.reload.owns? }
+        assert within { @ada.activated? }
+      end
+
+      test "a manager's nickname comes from the address unless the seed names one" do
+        seed do
+          manager "first.last+shop@example.com"
+          manager "ops@example.com", nickname: "operations"
+        end
+
+        within do
+          assert_equal "first.lastshop", Actor.locate("first.last+shop@example.com").nickname
+          assert_equal "operations", Actor.locate("ops@example.com").nickname
+        end
+      end
+
+      test "the declared tenant is created when it is missing, and seeded" do
+        subdomain = "fresh-#{SecureRandom.hex(4)}"
+
+        said = with_masks_config(tenant: subdomain) { Seeds.apply! { manager "grace@example.com" } }
+
+        fresh = Tenant.active.find_by!(subdomain: subdomain)
+        assert_match "#{subdomain}: grace@example.com sets a password", said.first
+        assert within(fresh) { Actor.locate("grace@example.com").owns? }
+        assert_not fresh.set_up?
+      end
+
       test "a setting masks does not read stops the seed" do
         error = assert_raises(Declared::Invalid) { seed { client "wiki", colour: "red" } }
 

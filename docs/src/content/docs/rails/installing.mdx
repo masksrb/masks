@@ -1,6 +1,6 @@
 ---
 title: Installing
-description: Add the masks gem to a Rails app, run the generator, and set up the first account.
+description: Add the masks gem to a Rails app, run the generator, and accept the first manager's invitation.
 ---
 
 masks is a Rails engine. Your app mounts it at a path or on a subdomain, and signs its own people
@@ -24,14 +24,15 @@ It needs Ruby 3.4, Rails 8.1, and Postgres.
 
    To serve masks at the root of a subdomain, pass `--host auth.example.com` in place of `--at`.
 
-3. Open `/auth/login`, or `/login` on the subdomain, and set up the first account with the setup
-   token the generator printed.
+3. Open the invitation link the generator printed and set your password. You are the tenant's
+   first manager.
 
 ## What the generator writes
 
 | File                                   |                                                                                                                      |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `config/initializers/masks.rb`  | The mode, the database entry, and the tenant, shown below.                                                           |
+| `db/seeds.rb`                          | A `Masks.seed` block that names the first manager. See [seeding](/rails/clients/#seeding-clients-and-managers).      |
 | `config/routes.rb`                     | `mount Masks::Server::Engine, at: "/auth"`, or the same inside a `constraints(host:)` block for a subdomain.         |
 | `config/database.yml`                  | A `masks` entry in each environment. See [a database of its own](/rails/database/#a-database-of-its-own).            |
 | `config/recurring.yml`                 | One line that schedules masks' maintenance jobs. See [jobs](/rails/database/#jobs).                                  |
@@ -44,8 +45,9 @@ Rails.application.configure do
 end
 ```
 
-The generator then runs `bin/rails db:prepare` and `bin/rails masks:tenants`, which creates the
-tenant and prints its setup token. Run them yourself after `--no-database-tasks`.
+The generator then runs `bin/rails db:prepare` and `bin/rails db:seed`. The seed creates the tenant,
+invites the first manager, and prints the invitation link once. Run them yourself after
+`--no-database-tasks`.
 
 | Option                | Default   |                                                                      |
 | --------------------- | --------- | -------------------------------------------------------------------- |
@@ -53,6 +55,7 @@ tenant and prints its setup token. Run them yourself after `--no-database-tasks`
 | `--host`              |           | A subdomain to serve masks on, in place of a path.                   |
 | `--database`          | `masks`   | The `database.yml` entry masks keeps its tables in.                  |
 | `--tenant`            | `app`     | The tenant your app's accounts belong to.                            |
+| `--manager`           |           | The first manager's email. Without it, git's `user.email`.           |
 | `--mode`              | `engine`  | `server` makes the app [a server and nothing else](/rails/server-mode/). |
 | `--no-database-tasks` |           | Stop after the files are written.                                    |
 | `--ldap`              |           | Add `plugin :masks_ldap` to `config/puma.rb`, so Puma also serves [LDAP](/build/ldap/). |

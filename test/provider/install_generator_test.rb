@@ -189,7 +189,34 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     output = run_generator %w[--at /auth]
 
     assert_match "Add a database of its own for masks to config/database.yml", output
-    assert_match "bin/rails db:prepare and bin/rails masks:tenants", output
+    assert_match "bin/rails db:prepare and bin/rails db:seed", output
+  end
+
+  test "db/seeds.rb names the first manager once, however often the generator runs" do
+    run_generator %w[--at /auth --manager ada@example.com --no-database-tasks]
+    run_generator %w[--at /auth --manager ada@example.com --no-database-tasks]
+
+    assert_file "db/seeds.rb" do |seeds|
+      assert_equal "Masks.seed do\n  manager \"ada@example.com\"\nend\n", seeds
+    end
+  end
+
+  test "an existing db/seeds.rb keeps what it had and gains the manager after it" do
+    FileUtils.mkdir_p(File.join(destination_root, "db"))
+    File.write(File.join(destination_root, "db/seeds.rb"), "Post.create!(title: \"Hello\")\n")
+
+    output = run_generator %w[--at /auth --manager ada@example.com --no-database-tasks]
+
+    assert_file "db/seeds.rb" do |seeds|
+      assert_equal "Post.create!(title: \"Hello\")\n\nMasks.seed do\n  manager \"ada@example.com\"\nend\n", seeds
+    end
+    assert_match 'seeds the first manager, "ada@example.com"', output
+  end
+
+  test "server mode seeds no manager, because the image prints a setup token" do
+    run_generator %w[--mode server]
+
+    assert_no_file "db/seeds.rb"
   end
 
   test "puma serves LDAP only when asked, after one run or two" do

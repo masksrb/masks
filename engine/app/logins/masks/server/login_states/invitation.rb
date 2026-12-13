@@ -58,9 +58,11 @@ module Masks
             refusal = Passwords.refusal(password, login.policy)
             return warn!(refusal, field: "password") if refusal
 
+            first = !tenant.set_up?
             actor = Masks::Server::Invitation.accept!(login.store[HELD], password)
             return warn!("invitation-expired") if actor.nil?
 
+            tenant.set_up! if first
             Event.record!(Event::INVITATION_ACCEPTED, actor: actor)
 
             login.store.delete(HELD)

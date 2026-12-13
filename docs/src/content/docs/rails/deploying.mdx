@@ -20,11 +20,12 @@ On a subdomain, it is the subdomain itself, such as `https://auth.example.com`.
 
 ## At boot
 
-- `bin/rails db:prepare` migrates masks' database with your app's.
-- `bin/rails masks:tenants` creates the tenant `config.masks.tenant` names if it is missing, prints
-  the setup token of a tenant that is not set up yet, and runs the tasks a release asks for, such
-  as re-encrypting after a key change. Run it on each deploy. When several replicas start together,
-  the first one does each task and the others skip it.
+- `bin/rails db:prepare` migrates masks' database with your app's, and seeds a new one from
+  `db/seeds.rb`, which creates the tenant and invites the first manager. The invitation link is in
+  the output of that first deploy.
+- `bin/rails masks:tenants` creates the tenant `config.masks.tenant` names if it is missing and runs
+  the tasks a release asks for, such as re-encrypting after a key change. Run it on each deploy.
+  When several replicas start together, the first one does each task and the others skip it.
 - A Solid Queue worker serves masks' [jobs](/rails/database/#jobs).
 - The [cache](/rails/database/#a-cache-every-process-shares) is one every process shares.
 

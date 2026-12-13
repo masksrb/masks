@@ -378,7 +378,7 @@ module Masks
       end
 
       def set_up?
-        Tenancy.switch(self) { Actor.exists? }
+        Tenancy.switch(self) { Actor.where.not(activated_at: nil).exists? }
       end
 
       def setup_token!
@@ -393,6 +393,8 @@ module Masks
       end
 
       def setup_announcement
+        invited = Tenancy.switch(self) { Actor.order(:created_at).pluck(:email, :nickname) }.map { |email, nickname| email || nickname }
+        return "#{subdomain} is set up once #{invited.to_sentence} accepts an invitation." if invited.any?
         return "#{subdomain} is not set up. Its setup token is the one MASKS_SETUP_TOKEN holds." if ::Rails.configuration.masks.setup_token.present?
 
         "#{subdomain} is not set up. Its setup token is #{setup_token!}"

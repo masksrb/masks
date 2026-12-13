@@ -2,6 +2,8 @@ module Masks
   module Server
     class Seeds
       def self.apply!(&block)
+        Tenant.declare! if Tenant.declared.any?
+
         Declared.new(declare(&block)).apply!
       end
 
@@ -24,6 +26,11 @@ module Masks
 
       def settings(**values)
         @document.merge!(stringify(values))
+      end
+
+      def manager(email, nickname: nil)
+        managers = @document["managers"] ||= {}
+        managers[email.to_s] = stringify({ nickname: nickname }.compact)
       end
 
       def group(key, name: nil, members: [])

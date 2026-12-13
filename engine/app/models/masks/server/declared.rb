@@ -4,7 +4,8 @@ module Masks
       class Invalid < StandardError; end
 
       TENANT_SETTINGS = (%w[name accent_color] + Tenant::LINK_LIFETIMES.keys.map(&:to_s)).freeze
-      TENANT_KEYS = (TENANT_SETTINGS + %w[groups apps]).freeze
+      TENANT_KEYS = (TENANT_SETTINGS + %w[managers groups apps]).freeze
+      MANAGER_KEYS = %w[nickname].freeze
       APP_KEYS = %w[preset url slug name client_id client_secret_env redirect_uris scopes allowed_groups
                     access_token_lifetime refresh_token_lifetime refresh_token_absolute_lifetime].freeze
 
@@ -40,7 +41,8 @@ module Masks
               [ Tenant.active.find_by(subdomain: subdomain) || raise(Invalid, "no tenant called #{subdomain}"), declared || {} ]
             end
           else
-            served = Tenant.active.to_a
+            pinned = ::Rails.configuration.masks.tenant
+            served = pinned ? Tenant.active.where(subdomain: pinned).to_a : Tenant.active.to_a
             raise Invalid, "name each tenant under tenants: when this server serves more than one" unless served.one?
 
             [ [ served.first, @document ] ]
@@ -53,8 +55,62 @@ module Masks
           settings = declared.slice(*TENANT_SETTINGS).compact
           apply_settings(tenant, settings) if settings.any?
 
+          invited = managers(declared["managers"]).filter_map { |email, manager| apply_manager(tenant, email, manager) }
           Array(declared["groups"]).each { |key, group| apply_group(key, group || {}) }
-          Array(declared["apps"]).filter_map { |key, app| apply_app(tenant, key, app || {}) }
+          registered = Array(declared["apps"]).filter_map { |key, app| apply_app(tenant, key, app || {}) }
+
+          invited + registered
+        end
+
+        def managers(declared)
+          case declared
+          when nil then {}
+          when Array then declared.to_h { |email| [ email.to_s, {} ] }
+          when Hash then declared.to_h { |email, manager| [ email.to_s, manager || {} ] }
+          else raise Invalid, "managers must be a list of emails, or a mapping from each email to its settings"
+          end
+        end
+
+        def apply_manager(tenant, email, declared)
+          known!(declared, MANAGER_KEYS, "manager #{email}")
+
+          actor = Actor.locate(email)
+
+          if actor.nil?
+            actor = Actor.invite!(email: email, nickname: declared["nickname"] || nickname_from(email),
+                                  scopes: Scopes::STANDARD + [ Scopes::MANAGE ])
+            Event.record!(Event::ACCOUNT_CREATED, actor: actor, by: nil, declared: true)
+          else
+            actor.grant!(Scopes::MANAGE)
+          end
+
+          return nil if actor.activated?
+
+          open = Invitation.where(actor_id: actor.id).live.order(:expires_at).last
+          return "#{tenant.subdomain}: #{actor.email} holds an invitation until #{open.expires_at.to_fs(:long)}." if open
+
+          invitation = Invitation.open!(actor: actor)
+          Event.record!(Event::INVITATION_SENT, actor: actor, by: nil, email: actor.email, declared: true)
+
+          "#{tenant.subdomain}: #{actor.email} sets a password at #{invitation_link(tenant, invitation)} within " \
+            "#{ActiveSupport::Duration.build(Invitation.lifetime(tenant)).inspect}. The link is not shown again."
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "manager #{email}: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def nickname_from(email)
+          local = email.to_s.split("@").first.to_s.downcase.gsub(/[^a-z0-9._-]/, "").sub(/\A[._-]+/, "")
+
+          local.presence || raise(Invalid, "manager #{email} needs a nickname, because none can be made from the address")
+        end
+
+        def invitation_link(tenant, invitation)
+          origin = tenant.public_origin
+          return invitation.url(origin) if origin.present?
+
+          mount = WellKnown.mount_paths(::Rails.application.routes).first.to_s
+
+          "#{mount}/#{Invitation.path}/#{invitation.secret}"
         end
 
         def apply_settings(tenant, settings)

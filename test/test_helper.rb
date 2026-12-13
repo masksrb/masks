@@ -27,6 +27,16 @@ module Masks
         Tenancy.switch(tenant, &block)
       end
 
+      def with_masks_config(**settings)
+        config = ::Rails.configuration.masks
+        was = settings.keys.index_with { |key| config[key] }
+
+        settings.each { |key, value| config[key] = value }
+        yield
+      ensure
+        was&.each { |key, value| config[key] = value }
+      end
+
       def with_mailer(from: "masks@example.com")
         held = ::Rails.configuration.masks.mail_from
         ::Rails.configuration.masks.mail_from = from
@@ -140,16 +150,6 @@ module Masks
         params = { approve: "yes", hid: hidden_value("hid", body), shown: hidden_value("shown", body) }
 
         travel(HandshakesController::WAIT + 1.second) { post "/handshake", params: params }
-      end
-
-      def with_masks_config(**settings)
-        config = ::Rails.configuration.masks
-        was = settings.keys.index_with { |key| config[key] }
-
-        settings.each { |key, value| config[key] = value }
-        yield
-      ensure
-        was&.each { |key, value| config[key] = value }
       end
 
       def set_up!(tenant: @tenant, **params)

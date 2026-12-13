@@ -40,7 +40,7 @@ gem "masks"
 
   <section class="step" aria-labelledby="run-the-generator">
     <h3 id="run-the-generator"><span>2</span>Run the generator</h3>
-    <p>It mounts masks at <code>/auth</code>, adds a <code>masks</code> database to <code>database.yml</code>, prepares it, and prints the setup token for <code>/auth/login</code>.</p>
+    <p>It mounts masks at <code>/auth</code>, adds a <code>masks</code> database to <code>database.yml</code>, prepares it, and seeds you as the first manager from <code>db/seeds.rb</code>.</p>
 
 ```sh frame="none"
 bin/rails generate masks:install --at /auth

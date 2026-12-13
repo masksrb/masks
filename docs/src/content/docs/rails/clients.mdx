@@ -14,14 +14,17 @@ that fills in its redirect address and scopes. [Manage clients](/build/manage/#c
 every setting, and [Connecting via SDK](/build/connecting-via-sdk/) shows how an app with one of
 the SDKs registers itself through the handshake.
 
-## Seeding clients
+## Seeding clients and managers
 
-`Masks.seed` in `db/seeds.rb` registers the clients, groups, and settings your app expects, so
-`bin/rails db:seed` brings a fresh database to the same state. Running it again updates what it
-names and leaves everything else.
+`Masks.seed` in `db/seeds.rb` creates the tenant, invites its managers, and registers the clients,
+groups, and settings your app expects, so `bin/rails db:seed` brings a fresh database to the same
+state. Running it again updates what it names and leaves everything else. The generator writes the
+block with the first manager.
 
 ```ruby
 Masks.seed do
+  manager "ada@example.com"
+
   settings name: "Shop", accent_color: "#3355aa"
 
   group "staff", name: "Staff", members: ["ada"]
@@ -40,6 +43,11 @@ A client's key is its `client_id`. `client` takes the keys of an app in a
 `client_id`, `client_secret_env`, `redirect_uris`, `scopes`, `allowed_groups`, and the token
 lifetimes. Without `client_secret_env`, masks makes a secret the first time and prints it once. A
 seeded client is approved, and actors are not asked to consent to it.
+
+`manager` takes an email and invites that person with the manage scope. The seed prints the
+invitation link once, and they set a password by opening it. Their nickname is the part of the
+address before the `@`, unless `nickname:` names another. A manager who already has an account
+gains the manage scope and no link.
 
 `settings` takes the tenant's `name`, `accent_color`, and link lifetimes. `group` takes a name and
 the nicknames or emails of members who already have accounts. A key masks does not read stops the

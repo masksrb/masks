@@ -6,7 +6,7 @@ module Masks
     class InstallGenerator < ::Rails::Generators::Base
       source_root File.expand_path("templates", __dir__)
 
-      desc "Mount masks in this app, give it a database, and create its tenant."
+      desc "Mount masks in this app, give it a database, and seed its tenant and first manager."
 
       class_option :mode, type: :string, default: "engine", enum: %w[engine server],
                    desc: "engine mounts masks inside this app; server makes this app masks and nothing else"
@@ -18,8 +18,10 @@ module Masks
                    desc: "The database.yml entry masks keeps its tables in, in engine mode"
       class_option :tenant, type: :string, default: "app",
                    desc: "The tenant this app's accounts belong to, in engine mode"
+      class_option :manager, type: :string, default: nil,
+                   desc: "The email of the first manager, seeded from db/seeds.rb; git's user.email when left out"
       class_option :database_tasks, type: :boolean, default: true,
-                   desc: "Prepare the masks database and create the tenant once the files are written"
+                   desc: "Prepare and seed the masks database once the files are written"
       class_option :ldap, type: :boolean, default: false,
                    desc: "Add plugin :masks_ldap to config/puma.rb, so Puma also serves LDAP"
 
@@ -76,12 +78,25 @@ module Masks
         @database = :written
       end
 
+      def seed_manager
+        return unless engine?
+
+        path = File.join(destination_root, "db/seeds.rb")
+        held = File.exist?(path) ? File.read(path) : ""
+
+        return if held.include?("Masks.seed")
+
+        block = "Masks.seed do\n  manager #{manager_literal}\nend\n"
+
+        held.empty? ? create_file("db/seeds.rb", block) : append_to_file("db/seeds.rb", "\n#{block}")
+      end
+
       def prepare_database
         return unless engine? && options[:database_tasks] && %i[written present].include?(@database) && !options[:pretend]
 
         return @database = :exposed if exposed_role?
 
-        @prepared = rails_command("db:prepare") && rails_command("masks:tenants")
+        @prepared = rails_command("db:prepare") && rails_command("db:seed")
       end
 
       def say_what_is_left
@@ -92,8 +107,11 @@ module Masks
         engine? ? say_engine_database : say_server_database
         say_cache_store if engine?
 
-        say "Register the clients your app expects in db/seeds.rb with Masks.seed." if engine?
-        say "" if engine?
+        if engine?
+          say "db/seeds.rb seeds the first manager, #{manager_literal}. Add the clients your app expects to the"
+          say "same Masks.seed block, and bin/rails db:seed brings any database to that state."
+          say ""
+        end
         say "config/recurring.yml schedules masks' maintenance jobs on the maintenance queue."
         say "Run a Solid Queue worker that serves it."
         say ""
@@ -103,10 +121,10 @@ module Masks
         say ""
 
         if @prepared
-          say "Open #{login_path} and set up the first account with the setup token printed above.", :green
+          say "Open the invitation link printed above to set the first manager's password.", :green
         else
-          say "Then run bin/rails db:prepare and bin/rails masks:tenants, and open #{login_path} to set up"
-          say "the first account with the setup token masks prints."
+          say "Then run bin/rails db:prepare and bin/rails db:seed, and open the invitation link the seed prints"
+          say "to set the first manager's password."
         end
 
         say ""
@@ -140,6 +158,20 @@ module Masks
 
         def login_path
           mount_path == "/" ? "/login" : "#{mount_path}/login"
+        end
+
+        def manager_literal
+          @manager_literal ||= begin
+            email = options[:manager].presence || git_email
+
+            email ? email.inspect : "ENV.fetch(\"MASKS_MANAGER\")"
+          end
+        end
+
+        def git_email
+          IO.popen(%w[git config user.email], err: File::NULL, &:read).to_s.strip.presence
+        rescue SystemCallError
+          nil
         end
 
         def origin_example

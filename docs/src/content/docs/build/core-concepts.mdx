@@ -61,6 +61,9 @@ masks: demo is not set up. Its setup token is 7Hq2…
   exists.
 - `MASKS_SETUP_TOKEN` replaces every generated token with one token. Outside development, it must be
   at least 24 characters long.
+- A tenant whose [declared file](/build/self-hosting/#declaring-apps-in-a-file) or Rails
+  [seed](/rails/clients/#seeding-clients-and-managers) names a manager has no screen to set up. The
+  manager opens the invitation link masks printed instead, and sets a password.
 
 The first visit to a tenant shows the **Set up** screen. Only someone who can read the logs can get
 past it. The screen asks for:

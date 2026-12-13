@@ -40,5 +40,5 @@ with `masks.actor` set, as above. The token check itself belongs to masks, and t
 fake issuer](/reference/ruby/client/#masksclientfake) covers an app that accepts tokens from another
 masks.
 
-The tenant exists in the test database once `bin/rails db:prepare` and `bin/rails masks:tenants`
-have run against it, as they do when the app's test setup runs them.
+The tenant exists in the test database once `bin/rails db:prepare` and `bin/rails db:seed`, or
+`bin/rails masks:tenants`, have run against it.
