@@ -80,58 +80,6 @@ end
     <p>Masks stack. With <code>mask "/api", with: :token</code> in routes, a controller in the <code>api</code> namespace that adds <code>mask</code> or a <code>before_action</code> of its own runs after the token check. The token is required, and so is whatever the controller adds.</p>
   </section>
 
-  <section class="example" aria-labelledby="example">
-    <h2 id="example">Example</h2>
-    <p>A shop has a public catalog, an account page, an admin area, order exports under <code>public/downloads/</code>, and an API its mobile app calls with access tokens. <code>mask</code> in <code>config/routes.rb</code> covers the areas, the files, and the API, and runs ahead of the file server and the router.</p>
-
-```ruby
-Rails.application.routes.draw do
-  mount Masks::Server::Engine, at: "/auth"
-
-  mask "/account", "/admin", "/downloads"
-  mask "/api", with: :token, scope: "orders"
-
-  root "catalog#index"
-  resources :products, only: %i[index show] do
-    resources :reviews, only: %i[create destroy]
-  end
-  resource :account, only: %i[show update]
-
-  namespace :admin do
-    resources :products
-  end
-
-  namespace :api do
-    resources :orders, only: %i[index show]
-  end
-end
-```
-
-    <p>Reviews live under the public product pages, so the controller masks the two actions that write. <code>masks_actor</code> reads the actor either way, from the session or from the token the middleware checked.</p>
-
-```ruby
-class ReviewsController < ApplicationController
-  mask :create, :destroy
-
-  def create
-    product = Product.find(params[:product_id])
-    product.reviews.create!(review_params.merge(author: masks_actor.nickname))
-    redirect_to product
-  end
-end
-
-module Api
-  class OrdersController < ApplicationController
-    def index
-      render json: Order.where(actor_id: masks_actor.id)
-    end
-  end
-end
-```
-
-    <p>Signed out, a visitor browses the catalog. Posting a review or opening <code>/account</code>, <code>/admin/products</code>, or <code>/downloads/orders.csv</code> goes to <code>/auth/login</code> and comes back. The mobile app sends <code>Authorization: Bearer</code> with a token that carries the <code>orders</code> scope.</p>
-  </section>
-
   <section class="further not-content" aria-labelledby="going-further">
     <h2 id="going-further">Going further</h2>
     <ul>
