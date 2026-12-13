@@ -37,6 +37,8 @@ export default defineConfig({
   image: { service: passthroughImageService() },
   redirects: {
     "/reference/explorer": "/reference/manage/#explorer",
+    "/reference/ruby/engine-mode": "/rails/installing/",
+    "/reference/ruby/server-mode": "/rails/server-mode/",
     "/quickstart": "/build/quickstart/",
     "/demo": "/build/demo/",
     "/guides/connecting-via-sdk": "/build/connecting-via-sdk/",
@@ -108,6 +110,21 @@ export default defineConfig({
           { label: "Demo", slug: "build/demo" },
         ],
       },
+{
+  label: "Rails",
+  items: [
+    { label: "Installing", slug: "rails/installing" },
+    { label: "Protecting controllers and routes", slug: "rails/protecting" },
+    { label: "The signed-in actor", slug: "rails/actors" },
+    { label: "Clients", slug: "rails/clients" },
+    { label: "APIs and tokens", slug: "rails/apis" },
+    { label: "Database, jobs, and cache", slug: "rails/database" },
+    { label: "Testing", slug: "rails/testing" },
+    { label: "Deploying", slug: "rails/deploying" },
+    { label: "Against another masks", slug: "rails/client-mode" },
+    { label: "A server and nothing else", slug: "rails/server-mode" },
+  ],
+},
       {
         label: "Deploy",
         items: [
@@ -162,8 +179,6 @@ export default defineConfig({
             collapsed: true,
             items: [
               { label: "Overview", slug: "reference/ruby" },
-              { label: "Server mode", slug: "reference/ruby/server-mode" },
-              { label: "Engine mode", slug: "reference/ruby/engine-mode" },
               { label: "Masks::Client", slug: "reference/ruby/client" },
               { label: "Masks::Rails", slug: "reference/ruby/rails" },
               {

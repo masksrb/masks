@@ -1,0 +1,44 @@
+---
+title: Testing
+description: Sign an actor in from a test by placing it in the request environment.
+---
+
+A mask reads the actor from the request environment first, under `masks.actor`, and falls back to
+masks' session cookie. So a test signs an actor in by passing one with the request:
+
+```ruby
+class DashboardTest < ActionDispatch::IntegrationTest
+  setup do
+    tenant = Masks::Server::Tenant.find_by!(subdomain: Rails.configuration.masks.tenant)
+    @ada = Masks::Server::Tenancy.switch(tenant) do
+      Masks::Server::Actor.create!(nickname: "ada", password: "a long enough password")
+    end
+  end
+
+  test "a signed-in actor sees the dashboard" do
+    get dashboard_path, env: { "masks.actor" => @ada }
+
+    assert_response :success
+  end
+
+  test "a visitor is sent to sign in" do
+    get dashboard_path
+
+    assert_redirected_to masks_server.login_path(return_to: dashboard_path)
+  end
+end
+```
+
+This works for `mask` in a controller and for `mask` in routes alike, since both read the same key.
+In a controller test, set `@request.env["masks.actor"]` before the request.
+
+Every query on masks' tables runs inside `Masks::Server::Tenancy.switch`, because row-level security
+limits each query to one tenant's rows. Outside the switch, a query returns no rows.
+
+An API under `with: :token` wants a real token. The test of an API action is a test of the action
+with `masks.actor` set, as above. The token check itself belongs to masks, and the [Ruby SDK's
+fake issuer](/reference/ruby/client/#masksclientfake) covers an app that accepts tokens from another
+masks.
+
+The tenant exists in the test database once `bin/rails db:prepare` and `bin/rails masks:tenants`
+have run against it, as they do when the app's test setup runs them.

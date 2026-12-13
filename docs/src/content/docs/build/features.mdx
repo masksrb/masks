@@ -525,7 +525,7 @@ GET https://acme.auth.example.com/logout
 
 Each server SDK protects the app's own sign-out too. It refuses a sign-out from another site with
 `403`. A `GET` from a browser that sends no `Sec-Fetch-Site` header, such as Safari before 16.4, gets
-a page with a **Sign out** button that posts the sign-out. See signing out for [Rails](/reference/ruby/#signing-out),
+a page with a **Sign out** button that posts the sign-out. See signing out for [Rails](/rails/client-mode/#signing-out),
 [JavaScript](/reference/javascript/#signing-out), [Python](/reference/python/#signing-out), and
 [Go](/reference/go/#signing-out).
 

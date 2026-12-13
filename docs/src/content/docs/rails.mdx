@@ -21,7 +21,7 @@ hero:
       </div>
   actions:
     - text: Read the docs
-      link: /reference/ruby/
+      link: /rails/installing/
       icon: right-arrow
 ---
 
@@ -84,11 +84,15 @@ end
     <h2 id="going-further">Going further</h2>
     <ul>
       <li><a href="/build/manage/#clients">Manage clients</a><span>Register the apps, SPAs, and mobile apps that sign in through your masks, and set who may sign in to each, at <code>/auth/manage</code>.</span></li>
-      <li><a href="/reference/ruby/engine-mode/#masking-paths">Mask paths in routes.rb</a><span>One line covers a mounted engine or a whole area, and <code>with: :token</code> guards an API with masks access tokens.</span></li>
-      <li><a href="/reference/ruby/engine-mode/#signing-your-own-people-in">Sign in and sign out</a><span>Link to the sign-in and sign-out pages with <code>masks_server.login_path</code> and <code>masks_server.logout_path</code>.</span></li>
-      <li><a href="/reference/ruby/engine-mode/#seeding-clients">Seed clients</a><span><code>Masks.seed</code> in <code>db/seeds.rb</code> registers the clients your app expects, and <code>bin/rails db:seed</code> brings a fresh database back to them.</span></li>
-      <li><a href="/reference/ruby/engine-mode/">Engine mode</a><span>The database, jobs, the public address, and serving masks on a subdomain.</span></li>
-      <li><a href="/reference/ruby/#client-mode">Client and server modes</a><span>Sign your app in against a masks that runs elsewhere with the <code>masks-client</code> gem, or run a Rails app that is a masks server and nothing else.</span></li>
+      <li><a href="/rails/protecting/">Protecting controllers and routes</a><span>What <code>mask</code> covers in a controller and in <code>config/routes.rb</code>, and how masks stack.</span></li>
+      <li><a href="/rails/actors/">The signed-in actor</a><span>What <code>masks_actor</code> holds, and the sign-in, sign-out, and account pages under <code>masks_server</code>.</span></li>
+      <li><a href="/rails/clients/">Clients</a><span>Register the apps that sign in through your masks in <code>/auth/manage</code>, or from <code>db/seeds.rb</code> with <code>Masks.seed</code>.</span></li>
+      <li><a href="/rails/apis/">APIs and tokens</a><span>Guard an API with <code>with: :token</code>, and read the token that passed.</span></li>
+      <li><a href="/rails/database/">Database, jobs, and cache</a><span>What masks keeps apart from your app, and what it needs from each.</span></li>
+      <li><a href="/rails/testing/">Testing</a><span>Sign an actor in from a test by placing it in the request environment.</span></li>
+      <li><a href="/rails/deploying/">Deploying</a><span>The public address, the settings masks reads, and what runs at boot.</span></li>
+      <li><a href="/rails/client-mode/">Against another masks</a><span>Sign your app in against a masks that runs elsewhere with the <code>masks-client</code> gem.</span></li>
+      <li><a href="/rails/server-mode/">A server and nothing else</a><span>Run a Rails app that is a masks server and nothing else.</span></li>
       <li><a href="/build/connecting-via-sdk/">SPA and mobile SDKs</a><span>The browser, Swift, JavaScript, Python, and Go SDKs sign in against the masks in your app.</span></li>
       <li><a href="/use/signing-in/">Passkeys, Google, Microsoft, and organizations</a><span>What the people who sign in to your app get, and how you manage them.</span></li>
     </ul>

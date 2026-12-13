@@ -1,0 +1,70 @@
+---
+title: Installing
+description: Add the masks gem to a Rails app, run the generator, and set up the first account.
+---
+
+masks is a Rails engine. Your app mounts it at a path or on a subdomain, and signs its own people
+in through it. masks keeps its own database, session, and secrets, apart from the app around it.
+
+It needs Ruby 3.4, Rails 8.1, and Postgres.
+
+## Steps
+
+1. Add the gem to your Gemfile:
+
+   ```ruby
+   gem "masks"
+   ```
+
+2. Run the generator:
+
+   ```sh
+   bin/rails generate masks:install --at /auth
+   ```
+
+   To serve masks at the root of a subdomain, pass `--host auth.example.com` in place of `--at`.
+
+3. Open `/auth/login`, or `/login` on the subdomain, and set up the first account with the setup
+   token the generator printed.
+
+## What the generator writes
+
+| File                                   |                                                                                                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `config/initializers/masks_server.rb`  | The mode, the database entry, and the tenant, shown below.                                                           |
+| `config/routes.rb`                     | `mount Masks::Server::Engine, at: "/auth"`, or the same inside a `constraints(host:)` block for a subdomain.         |
+| `config/database.yml`                  | A `masks` entry in each environment. See [a database of its own](/rails/database/#a-database-of-its-own).            |
+| `config/recurring.yml`                 | One line that schedules masks' maintenance jobs. See [jobs](/rails/database/#jobs).                                  |
+| `config/puma.rb`                       | `plugin :masks_ldap`, so Puma also serves [LDAP](/build/ldap/). Only when the file exists.                            |
+
+```ruby
+Rails.application.configure do
+  config.masks.mode = :engine
+  config.masks.database = :masks
+  config.masks.tenant = "app"
+end
+```
+
+The generator then runs `bin/rails db:prepare` and `bin/rails masks:tenants`, which creates the
+tenant and prints its setup token. Run them yourself after `--no-database-tasks`.
+
+| Option                | Default   |                                                                      |
+| --------------------- | --------- | -------------------------------------------------------------------- |
+| `--at`                | `/auth`   | The path masks is mounted at.                                        |
+| `--host`              |           | A subdomain to serve masks on, in place of a path.                   |
+| `--database`          | `masks`   | The `database.yml` entry masks keeps its tables in.                  |
+| `--tenant`            | `app`     | The tenant your app's accounts belong to.                            |
+| `--mode`              | `engine`  | `server` makes the app [a server and nothing else](/rails/server-mode/). |
+| `--no-database-tasks` |           | Stop after the files are written.                                    |
+
+## Discovery
+
+Mounted at a path, masks answers discovery at the root as well, with the path after the document,
+so a client that is given `https://app.example.com/auth` as its issuer finds it:
+
+```
+GET /.well-known/openid-configuration/auth
+GET /.well-known/oauth-authorization-server/auth
+```
+
+Next, [protect your controllers and routes](/rails/protecting/).

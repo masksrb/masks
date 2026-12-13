@@ -1,0 +1,66 @@
+---
+title: Protecting controllers and routes
+description: "Use mask in controllers and routes to require a signed-in actor, and with: :token to require an access token."
+---
+
+Use `mask` in controllers and routes to require an actor.
+
+## In a controller
+
+```ruby
+class ApplicationController < ActionController::Base
+  include Masks::Controller
+end
+
+class DashboardController < ApplicationController
+  mask
+
+  def show
+    @orders = Order.where(actor_id: masks_actor.id)
+  end
+end
+
+class PostsController < ApplicationController
+  mask :new, :create, :edit, :update, :destroy
+end
+```
+
+`mask` names the actions that need a signed-in actor, or every action when it names none, and
+`mask except: :index` names the ones that do not. A signed-out visitor goes to the sign-in page and
+comes back to where they were. masks follows a return path only when it is on your own app.
+[`masks_actor`](/rails/actors/) is the actor who signed in.
+
+## In routes
+
+```ruby
+Rails.application.routes.draw do
+  mount Masks::Server::Engine, at: "/auth"
+
+  mask "/dashboard", "/admin"
+  mask "/reports/*/edit"
+  mask "/api", with: :token, scope: "orders"
+end
+```
+
+`mask` in `config/routes.rb` covers a path and everything under it. It runs ahead of the file
+server and the router, so it also covers a mounted engine and files under `public/`, and nothing
+under the path is reached without passing it.
+
+- A path matches itself and everything under it, by whole segments, so `/admin` covers
+  `/admin/users` and leaves `/administrators` alone. `*` stands for one segment.
+- `with: :session`, the default, wants a signed-in actor. A page request goes to the sign-in page
+  and comes back. Any other request gets 401.
+- `with: :token` wants a live access token in the `Authorization` header. `scope:` names the scopes
+  it must carry. See [APIs and tokens](/rails/apis/).
+- A mask over the path masks is mounted at, or over its assets, is ignored, so the sign-in page
+  stays reachable.
+
+## Masks stack
+
+A request passes every mask on its way in. With `mask "/api", with: :token` in routes, a controller
+in the `api` namespace that adds `mask` or a `before_action` of its own runs after the token check.
+The token is required, and so is whatever the controller adds.
+
+Both kinds of mask leave who passed in the request environment. `request.env["masks.actor"]` is the
+actor, and `request.env["masks.token"]` is the access token, when there is one. In a controller
+that includes `Masks::Controller`, `masks_actor` reads the same actor without a second lookup.

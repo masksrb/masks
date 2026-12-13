@@ -1,0 +1,63 @@
+---
+title: Clients
+description: Register the apps that sign in through your masks, in /manage or from db/seeds.rb.
+---
+
+A client is an app that signs in through your masks: a single-page app, a mobile app, a service
+that calls your API, or another product such as Grafana. Your own controllers need no client. They
+read the session masks set.
+
+## Registering a client in /manage
+
+Open `/auth/manage`, choose **Clients**, then **Add client**. A known product comes with a preset
+that fills in its redirect address and scopes. [Manage clients](/build/manage/#clients) covers
+every setting, and [Connecting via SDK](/build/connecting-via-sdk/) shows how an app with one of
+the SDKs registers itself through the handshake.
+
+## Seeding clients
+
+`Masks.seed` in `db/seeds.rb` registers the clients, groups, and settings your app expects, so
+`bin/rails db:seed` brings a fresh database to the same state. Running it again updates what it
+names and leaves everything else.
+
+```ruby
+Masks.seed do
+  settings name: "Shop", accent_color: "#3355aa"
+
+  group "staff", name: "Staff", members: ["ada"]
+
+  client "shop-mobile", name: "Shop app",
+         redirect_uris: ["shop://callback"],
+         scopes: %w[openid profile email orders]
+
+  client "grafana", preset: "grafana", url: "https://grafana.example.com",
+         client_secret_env: "GRAFANA_CLIENT_SECRET", allowed_groups: ["staff"]
+end
+```
+
+A client's key is its `client_id`. `client` takes the keys of an app in a
+[declared file](/build/self-hosting/#declaring-apps-in-a-file): `preset`, `url`, `slug`, `name`,
+`client_id`, `client_secret_env`, `redirect_uris`, `scopes`, `allowed_groups`, and the token
+lifetimes. Without `client_secret_env`, masks makes a secret the first time and prints it once. A
+seeded client is approved, and actors are not asked to consent to it.
+
+`settings` takes the tenant's `name`, `accent_color`, and link lifetimes. `group` takes a name and
+the nicknames or emails of members who already have accounts. A key masks does not read stops the
+seed with an error that names it.
+
+When the server serves more than one tenant, wrap each tenant's entries in a `tenant` block:
+
+```ruby
+Masks.seed do
+  tenant "shop" do
+    client "shop-mobile", redirect_uris: ["shop://callback"]
+  end
+end
+```
+
+## Who may sign in
+
+Each client's **Access** tab in `/manage` names the groups that may sign in to it, and
+`allowed_groups` does the same from a seed. A person outside those groups is refused at sign-in.
+Scopes work the other way around: masks puts a scope in a token only for a person who already
+holds it, and a manager grants scopes to people in `/manage`.
