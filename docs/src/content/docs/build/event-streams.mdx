@@ -56,7 +56,8 @@ Each event is a `POST` request with a JSON body.
 | `by`                       | The UUID of the account that did it, or null.                                 |
 | `client`                   | The `client_id` involved, or null.                                            |
 | `organization`             | The key of the organization the event belongs to, or null.                    |
-| `ip_address`, `user_agent` | Where it came from.                                                           |
+| `ip_address`               | The address it came from.                                                     |
+| `user_agent`               | The browser or client it came from.                                           |
 | `details`                  | Fields specific to the action.                                                |
 
 A test delivery holds `id` set to null, `tenant`, `action` set to `stream.tested`, and

@@ -108,12 +108,21 @@ The engine keeps the tokens and the person's claims in their own cookies:
 |                                                           |                                                                                                        |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `signed_in?`                                              | Whether there is a sign-in and its token has not expired.                                              |
-| `subject`, `name`, `nickname`, `email`, `email_verified?` | Who signed in.                                                                                         |
-| `picture`, `avatars`                                      | `picture` is the `picture` claim, then the photo, then the identicon. `avatars` holds each avatar URL. |
+| `subject`                                                 | The stable identifier of the person who signed in.                                                     |
+| `name`                                                    | Their full name, or `nil`.                                                                             |
+| `nickname`                                                | Their nickname.                                                                                        |
+| `email`                                                   | Their email address, or `nil`.                                                                         |
+| `email_verified?`                                         | Whether the address is confirmed.                                                                      |
+| `picture`                                                 | The `picture` claim: the photo, or the identicon.                                                      |
+| `avatars`                                                 | Each avatar URL by size.                                                                               |
 | `tenant`                                                  | The tenant's `uuid`, `subdomain`, and `name`.                                                          |
-| `organization`, `organizations`, `role?("owner")`         | See [organizations](#organizations).                                                                   |
-| `scopes`, `permits?("catalog:read")`                      | The scopes the token holds.                                                                            |
-| `privileges`, `privilege?(:admin)`                        | See [privileges](#privileges).                                                                         |
+| `organization`                                            | The [organization](#organizations) the sign-in is for, or `nil`.                                       |
+| `organizations`                                           | Every [organization](#organizations) the person belongs to.                                            |
+| `role?("owner")`                                          | Whether they hold that role in the [organization](#organizations).                                     |
+| `scopes`                                                  | The scopes the token holds.                                                                            |
+| `permits?("catalog:read")`                                | Whether the token holds one scope.                                                                     |
+| `privileges`                                              | The [privileges](#privileges) the sign-in carries.                                                     |
+| `privilege?(:admin)`                                      | Whether one [privilege](#privileges) is held.                                                          |
 | `access_token`                                            | The token to send to a resource server.                                                                |
 | `masked["groups"]`                                        | Any other claim.                                                                                       |
 | `to_h`                                                    | What `GET /auth/session` returns as JSON, for a single-page app.                                       |

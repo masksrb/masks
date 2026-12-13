@@ -27,14 +27,20 @@ end
 
 |                                  |                                                                              |
 | -------------------------------- | ---------------------------------------------------------------------------- |
-| `id`, `uuid`                     | The row, and the stable identifier that tokens carry as `sub`.              |
+| `id`                             | The row's id.                                                                |
+| `uuid`                           | The stable identifier that tokens carry as `sub`.                            |
 | `nickname`                       | The handle the person signs in with. Unique on the tenant.                   |
-| `name`, `display_name`           | The full name, and the name or nickname to show.                             |
-| `email`, `email_verified_at`     | The address, and when it was confirmed.                                      |
-| `scopes`, `holds?("orders")`     | The scopes a manager granted, and whether one of them is held.               |
-| `group_labels`, `groups`         | The groups the actor is in, by key and as records.                           |
+| `name`                           | The full name.                                                               |
+| `display_name`                   | The name, or the nickname when there is no name.                             |
+| `email`                          | The address.                                                                 |
+| `email_verified_at`              | When the address was confirmed, or `nil`.                                    |
+| `scopes`                         | The scopes a manager granted, as one string.                                 |
+| `holds?("orders")`               | Whether one scope is held.                                                   |
+| `group_labels`                   | The keys of the groups the actor is in.                                      |
+| `groups`                         | The same groups, as records.                                                 |
 | `organizations`                  | The [organizations](/build/organizations/) the actor has joined.             |
-| `avatar`, `picture_url`          | The uploaded photo, and the `picture` claim.                                 |
+| `avatar`                         | The uploaded photo.                                                          |
+| `picture_url`                    | The `picture` claim: the photo, or an identicon.                             |
 
 Keep your own tables keyed on `id` or `uuid`. A nickname or email can change.
 

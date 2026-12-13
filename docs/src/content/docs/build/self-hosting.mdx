@@ -556,21 +556,44 @@ apps:
 
 |                                                                                                                     |                                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`, `accent_color`                                                                                              | The tenant's name and color, as under **Branding** in `/manage`.                                                                                                  |
-| `pkce_required`, `browsers_only`, `blocked_agents`, `risky_networks`, `suspend_after`, `delete_after`, and the other [tenant settings](/reference/manage/#updatetenantpayload) | As the manage API's `updateTenant` takes them. A setting an environment variable pins is refused here. |
-| `logo`                                                                                                              | The path of an image file inside the container.                                                                                                                   |
-| `captcha`                                                                                                           | A [captcha service](/build/features/#captcha), its `site_key`, and `secret` or `secret_env`.                                                                      |
-| `providers`                                                                                                         | Ways to sign in through another service, by key, as the manage API's `createProvider` takes them. `client_secret_env` and `private_key_env` read variables.       |
-| `senders`                                                                                                           | Mail and text message services, by key: `service`, `name`, `config`, and `primary`. A `_env` key inside `config` reads a variable.                                |
-| `mail_templates`                                                                                                    | The `subject` and `message` of each of masks' emails, by kind.                                                                                                    |
-| `invitation_lifetime`, `organization_invitation_lifetime`, `password_reset_lifetime`, `email_verification_lifetime` | Seconds each [emailed link](/build/features/#link-lifetimes) stays valid, as under **Links** in `/manage`.                                                       |
-| An app's key                                                                                                        | Its `client_id`, unless `client_id` names another. The app's own settings never have to change.                                                                   |
-| `preset`, `url`, `slug`                                                                                             | A [known product](/build/features/#adding-a-known-app), as **Add client** registers it.                                                                          |
-| `redirect_uris`, `scopes`                                                                                           | An app no preset covers. With neither `scopes` nor a preset, the app gets `openid profile email`.                                                                 |
-| `name` under an app                                                                                                 | The app's name. Without it, masks uses the preset's name or the app's key.                                                                                        |
-| `client_secret_env`                                                                                                 | The variable that holds the app's secret. Without it, masks makes a secret the first time and prints it to the logs once.                                         |
-| `allowed_groups`, `access_token_lifetime`, `refresh_token_lifetime`, `refresh_token_absolute_lifetime`              | As on a client's **Access** and **General** tabs in `/manage`. Lifetimes are in seconds.                                                                          |
-| `sign_in_policy`, `token_endpoint_auth_method`, `required_scopes`, and the other client settings                    | Every field the manage API's `updateClient` takes. [Installing](/rails/installing/#clients-and-policies) lists them.                                               |
+| `name`                             | The tenant's name, as under **Branding** in `/manage`.                                                            |
+| `accent_color`                     | The tenant's color, as under **Branding**.                                                                        |
+| `logo`                             | The path of an image file inside the container.                                                                   |
+| `named_by`                         | What names an account: `nickname`, `email`, or `either`.                                                          |
+| `dynamic_registration`             | Whether apps may register themselves: `off`, `anything`, or `bounded`.                                            |
+| `dynamic_client_scopes`            | The scopes an app that registers itself may ask for.                                                              |
+| `signing_algorithm`                | The algorithm the tenant's tokens are signed with.                                                                |
+| `pkce_required`                    | Every client sends a code challenge.                                                                              |
+| `browsers_only`                    | Only browsers may sign in.                                                                                        |
+| `blocked_agents`                   | User agents refused at sign-in.                                                                                   |
+| `risky_networks`                   | Address ranges, in CIDR form, that add to a sign-in's risk score.                                                 |
+| `suspend_after`                    | Days idle before an account is suspended. 0 never suspends.                                                       |
+| `delete_after`                     | Days idle before an account is deleted. 0 never deletes.                                                          |
+| `event_retention_days`             | Days events are kept, 30 to 2555. 0 is the default of 180.                                                        |
+| `key_rotation_days`                | Days between signing key rotations, 7 to 365. 0 leaves rotation to a manager.                                     |
+| `ldap_enabled`                     | The tenant is served over [LDAP](/build/ldap/).                                                                   |
+| `ldap_password_only`               | A password alone binds to LDAP for accounts that would otherwise need a second factor.                            |
+| `invitation_lifetime`              | Seconds an [invitation link](/build/features/#link-lifetimes) stays valid.                                        |
+| `organization_invitation_lifetime` | Seconds an organization's invitation link stays valid.                                                            |
+| `password_reset_lifetime`          | Seconds a password reset link stays valid.                                                                        |
+| `email_verification_lifetime`      | Seconds an email verification link stays valid.                                                                   |
+| `captcha`                          | A [captcha service](/build/features/#captcha), its `site_key`, and `secret` or `secret_env`.                      |
+| `providers`                        | Ways to sign in through another service, by key, as the manage API's `createProvider` takes them. `client_secret_env` and `private_key_env` read variables. |
+| `senders`                          | Mail and text message services, by key: `service`, `name`, `config`, and `primary`. A `_env` key inside `config` reads a variable. |
+| `mail_templates`                   | The `subject` and `message` of each of masks' emails, by kind.                                                    |
+| An app's key                       | Its `client_id`, unless `client_id` names another. The app's own settings never have to change.                   |
+| `preset`                           | A [known product](/build/features/#adding-a-known-app), as **Add client** registers it.                           |
+| `url`                              | Where a preset's app lives. Its redirect URIs are built from it.                                                  |
+| `slug`                             | A preset's name in a path, when the app asks for one.                                                             |
+| `redirect_uris`                    | Where masks may send a person back, for an app no preset covers.                                                  |
+| `scopes`                           | The scopes the app may ask for. With neither `scopes` nor a preset, `openid profile email`.                       |
+| `name` under an app                | The app's name. Without it, masks uses the preset's name or the app's key.                                        |
+| `client_secret_env`                | The variable that holds the app's secret. Without it, masks makes a secret the first time and prints it to the logs once. |
+| `allowed_groups`                   | The groups whose people may sign in, as on a client's **Access** tab.                                             |
+| `sign_in_policy`                   | The key of a policy under `policies` the app's sign-ins follow.                                                   |
+| `access_token_lifetime`            | Seconds an access token lasts.                                                                                    |
+| `refresh_token_lifetime`           | Seconds a refresh token lasts unused.                                                                             |
+| `refresh_token_absolute_lifetime`  | Seconds from a sign-in until its refresh tokens stop.                                                             |
 | `policy`                                                                                                            | The tenant's sign-in policy, with the fields of the manage API's `updateSignInPolicy`, such as `signup: true`.                                                     |
 | `policies`                                                                                                          | Named sign-in policies, by key, with the same fields. An app's `sign_in_policy` names one, and that app asks for it in place of the tenant's.                     |
 | `actors`                                                                                                            | People by nickname, each with `email`, `scopes`, and the same credential keys as a manager.                                                                        |
@@ -578,6 +601,8 @@ apps:
 | `groups`                                                                                                            | Each group's name, and the nicknames or emails of its members. A member must already have an account.                                                             |
 | `limits`                                                                                                            | Each [rate limit](/reference/environment/#rate-limits) by name, and its count. Applies to the whole server, so it sits at the top of the file, beside `tenants:`. |
 
+- An app takes every other key the manage API's `updateClient` does, in snake case.
+  [Installing](/rails/installing/#clients-and-policies) lists each one.
 - An app in the file is approved, and actors are not asked to consent to it.
 - Applying the file adds and updates. It never removes an app, a group, or a member the file no
   longer names.

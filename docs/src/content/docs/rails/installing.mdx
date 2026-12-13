@@ -80,12 +80,15 @@ things from the environment. Everything else is off until a variable turns it on
 
 | Variable                                                      |                                                     |
 | ------------------------------------------------------------- | --------------------------------------------------- |
-| `MASKS_MAIL_FROM`, `MASKS_SMTP_ADDRESS`                       | Send invitations, codes, and resets by [email](/reference/environment/#mail). |
+| `MASKS_MAIL_FROM`                                             | The `From` address of invitations, codes, and resets. See [mail](/reference/environment/#mail). |
+| `MASKS_SMTP_ADDRESS`                                          | The SMTP server that sends them.                     |
 | `MASKS_NAMED_BY`                                              | Pin a sign-in rule for every tenant, with the other [sign-in policy](/reference/environment/#sign-in-policy) variables. |
 | `MASKS_ATTEMPT_LIMIT`                                         | Change a [rate limit](/reference/environment/#rate-limits). |
 | `MASKS_GEOIP_PATH`                                            | Name the city and country a sign-in came from.      |
 | `MASKS_OUTBOUND_ALLOWED`                                      | Let masks call apps on a private network.           |
-| `MASKS_LDAP_PORT`, `MASKS_LDAP_CERT`, `MASKS_LDAP_KEY`        | Serve [LDAP](/build/ldap/), after `--ldap`.         |
+| `MASKS_LDAP_PORT`                                             | The port [LDAP](/build/ldap/) is served on, after `--ldap`. |
+| `MASKS_LDAP_CERT`                                             | The certificate LDAP is served with.                |
+| `MASKS_LDAP_KEY`                                              | That certificate's private key.                     |
 | `MASKS_CONFIG`                                                | A [declared file](/build/self-hosting/#declaring-apps-in-a-file), applied by `bin/rails masks:tenants`. |
 | `MASKS_RECOVER`                                               | Get back into a [locked account](/build/self-hosting/#getting-back-into-a-locked-account). |
 | `MASKS_THEMES_PATH`                                           | Style the sign-in pages with [themes](/build/themes/). |
@@ -127,7 +130,7 @@ end
 
 | Entry           |                                                                                   |
 | --------------- | --------------------------------------------------------------------------------- |
-| `settings`      | The tenant's name, color, link lifetimes, and [security settings](/reference/manage/#updatetenantpayload), as `updateTenant` takes them. |
+| `settings`      | The tenant's name, color, link lifetimes, and security settings. [Self-hosting](/build/self-hosting/#declaring-apps-in-a-file) lists each one. |
 | `policy`        | The sign-in policy: signup, password minimum, factors, sessions, as `updateSignInPolicy` takes them. |
 | `captcha`       | A [captcha service](/build/features/#captcha), its `site_key`, and a `secret` or `secret_env`. `nil` removes it. |
 | `actor`         | A person by nickname, with `email`, `scopes`, and a first `password` or `otp_secret`. |

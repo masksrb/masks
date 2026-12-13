@@ -136,7 +136,9 @@ The `masks:` scopes are:
 | Scope                                                                | Lets a token                                                                    |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | `masks:manage`                                                       | Use `/manage` and the GraphQL API behind it.                                    |
-| `masks:manage:read`, `masks:manage:support`, `masks:manage:security` | Use the narrower [manage roles](/build/security/#manage-roles).                |
+| `masks:manage:read`                                                  | Read `/manage` and the API behind it, as the [read role](/build/security/#manage-roles). |
+| `masks:manage:support`                                               | Help people with their accounts, as the [support role](/build/security/#manage-roles). |
+| `masks:manage:security`                                              | Change sign-in rules and clients, as the [security role](/build/security/#manage-roles). |
 | `masks:handshake`                                                    | Connect an app to this tenant.                                                  |
 | `masks:scim`                                                         | [Provision people over SCIM](/build/sso-saml/#provisioning).                   |
 | `masks:signals`                                                      | [Receive shared signals](/build/shared-signals/).                              |

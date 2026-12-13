@@ -357,9 +357,14 @@ A client can also provision. The client must:
 | `id` | The actor's `uuid`. |
 | `userName` | The nickname, or the email address when it is an email address. |
 | `externalId` | Stored and filterable. It is unique in the tenant, or in the organization for a [directory for one organization](#a-directory-for-one-organization). |
-| `name`, `displayName` | The name claims. |
+| `name` | The `given_name` and `family_name` claims. |
+| `displayName` | The `name` claim. |
 | `emails` | The primary email address, treated as confirmed. |
-| `phoneNumbers`, `photos`, `profileUrl`, `locale`, `timezone` | The matching claims. |
+| `phoneNumbers` | The `phone_number` claim. |
+| `photos` | The `picture` claim. |
+| `profileUrl` | The `profile` claim. |
+| `locale` | The `locale` claim. |
+| `timezone` | The `zoneinfo` claim. |
 | `active` | Whether the actor is suspended. |
 | `password` | Set, if the directory sends one. |
 

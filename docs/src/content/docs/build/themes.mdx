@@ -97,7 +97,8 @@ that masks uses across the pages.
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
 | `--field`                      | The page behind the sheet. It follows `--signal` unless a theme sets it.                                         |
 | `--field-ink`                  | The tenant's name on the field.                                                                                  |
-| `--seal`, `--seal-ink`         | The tenant's mark on the field, and the initial on it.                                                           |
+| `--seal`                       | The tenant's mark on the field.                                                                                  |
+| `--seal-ink`                   | The initial on the mark.                                                                                         |
 | `--surface`                    | The sheet, and the fields on it.                                                                                 |
 | `--ground`                     | Panels and cards that sit on the sheet.                                                                          |
 | `--line`                       | Borders and dividers.                                                                                            |
@@ -105,16 +106,21 @@ that masks uses across the pages.
 | `--ink`                        | Body text.                                                                                                       |
 | `--ink-soft`                   | Secondary text, hints, and labels.                                                                               |
 | `--brass`                      | Section headings and status labels on the account page.                                                          |
-| `--focus`, `--ring`            | The border and the halo of a focused field. Both follow `--signal` unless a theme sets them.                     |
+| `--focus`                      | The border of a focused field. It follows `--signal` unless a theme sets it.                                     |
+| `--ring`                       | The halo of a focused field. It follows `--signal` unless a theme sets it.                                       |
 | `--signal`                     | The primary button, links, and selected controls.                                                                |
 | `--signal-ink`                 | Text on a solid `--signal` fill.                                                                                 |
-| `--bad`, `--bad-field`         | Error text and the background behind it.                                                                         |
-| `--warn`, `--warn-field`       | Warning text and the background behind it.                                                                       |
-| `--info`, `--info-field`       | Informational text and the background behind it.                                                                 |
+| `--bad`                        | Error text.                                                                                                      |
+| `--bad-field`                  | The background behind error text.                                                                                |
+| `--warn`                       | Warning text.                                                                                                    |
+| `--warn-field`                 | The background behind warning text.                                                                              |
+| `--info`                       | Informational text.                                                                                              |
+| `--info-field`                 | The background behind informational text.                                                                        |
 | `--glow`                       | The background of pills and plain notes.                                                                         |
 | `--pane`                       | The see-through fill of panels. Panels blur what is behind them.                                                 |
 | `--pane-rim`                   | The border of panels.                                                                                            |
-| `--pane-shine`, `--pane-sheen` | The highlight along a panel's top edge, and the gradient across its face.                                        |
+| `--pane-shine`                 | The highlight along a panel's top edge.                                                                          |
+| `--pane-sheen`                 | The gradient across a panel's face.                                                                              |
 | `--pane-shadow`                | The shadow under panels.                                                                                         |
 | `--bend`                       | The corner radius of panels and controls.                                                                        |
 

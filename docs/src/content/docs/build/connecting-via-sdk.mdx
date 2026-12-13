@@ -505,7 +505,8 @@ The SDK's own tests run against the same fake, so the fake keeps up with the SDK
 
 | SDK                                | Fake                                                                      |
 | ---------------------------------- | ------------------------------------------------------------------------- |
-| `Masks::Client` and `Masks::Rails` | `require "masks/client/fake"`, then `Masks::Client::Fake.start`           |
+| `Masks::Client`                    | `require "masks/client/fake"`, then `Masks::Client::Fake.start`           |
+| `Masks::Rails`                     | The same fake, through `Masks::Client`.                                   |
 | `@masks/server`                    | `import { Fake } from "@masks/server/testing"`, then `await Fake.start()` |
 | `masks-client`                     | `from masks.testing import Fake, FakeClient`, then `Fake()`               |
 | Go                                 | `import "github.com/masksrb/masks/go/masktest"`, then `masktest.New(t)`   |
