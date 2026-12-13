@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.21.0](https://github.com/masksrb/masks/compare/masks-server-v0.20.0...masks-server-v0.21.0) (2026-12-13)
+
+
+### Features
+
+* **engine:** a login_hint on the authorize request prefills the account name on the sign-in prompt ([db19fff](https://github.com/masksrb/masks/commit/db19fff3e3719b0c97e29135093b6bd0b4c3f034))
+* **engine:** a Rails app needs no manager, and the seed takes actors and a policy ([fb2042d](https://github.com/masksrb/masks/commit/fb2042d1cd4afb35847eef6e73c6b9cc13bff298))
+* **engine:** a Rails app's tests sign an actor in with sign_in "ada" ([0161391](https://github.com/masksrb/masks/commit/0161391fa392befde1aef06ffe30d13206ad772a))
+* **engine:** a route mask reads an actor already placed in the request environment ([5c63254](https://github.com/masksrb/masks/commit/5c6325435a75ca6afa76cb47ccc88016d88bb771))
+* **engine:** a seeded client takes a named sign-in policy ([912a1fd](https://github.com/masksrb/masks/commit/912a1fd7712bf4fe966cb81cfaf94c98fbe92017))
+* **engine:** a seeded client takes every setting /manage has for one ([ec7c0ea](https://github.com/masksrb/masks/commit/ec7c0ea041d3b5c82df4388f9488c949beb75222))
+* **engine:** a seeded manager signs in at once with a password and authenticator secret from the seed ([aa47e00](https://github.com/masksrb/masks/commit/aa47e009c1f54a6754e8b9b51a00a2333d1e763a))
+* **engine:** config.masks.manage turns /manage and the manage API off ([770cb5c](https://github.com/masksrb/masks/commit/770cb5cc4ea8d570acc6286ec91029e333785fcb))
+* **engine:** db/seeds.rb creates the tenant and invites the first manager in Rails mode ([552d9eb](https://github.com/masksrb/masks/commit/552d9eb9516a3a8a6005ea7604d914b956828d6e))
+* **engine:** mail goes out through the host app's Action Mailer when it is set up ([51833ca](https://github.com/masksrb/masks/commit/51833ca8b622ddd9a3dd862819dbb3e56dd29fa8))
+* **engine:** Masks.seed registers the clients a Rails app expects from db/seeds.rb ([477460c](https://github.com/masksrb/masks/commit/477460c6c08c2a29fb8c011a0a18089cc5255634))
+* **engine:** the install generator writes config/initializers/masks.rb and adds the LDAP plugin only with --ldap ([f8e2f70](https://github.com/masksrb/masks/commit/f8e2f70b9aef1cc5cd7803783c0a5be6a4eeb3a4))
+* **engine:** the seed and the declared file reach everything /manage sets up ([17f3dc6](https://github.com/masksrb/masks/commit/17f3dc6750ee55e306a7796e677c5f768dd5cfbc))
+
 ## [0.20.0](https://github.com/masksrb/masks/compare/masks-server-v0.19.0...masks-server-v0.20.0) (2026-12-11)
 
 

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.21.0](https://github.com/masksrb/masks/compare/server-v0.20.0...server-v0.21.0) (2026-12-13)
+
+
+### Features
+
+* **engine:** a login_hint on the authorize request prefills the account name on the sign-in prompt ([db19fff](https://github.com/masksrb/masks/commit/db19fff3e3719b0c97e29135093b6bd0b4c3f034))
+* **engine:** the seed and the declared file reach everything /manage sets up ([17f3dc6](https://github.com/masksrb/masks/commit/17f3dc6750ee55e306a7796e677c5f768dd5cfbc))
+
+
+### Fixes
+
+* **engine:** the view override test takes its layout away again ([25553ea](https://github.com/masksrb/masks/commit/25553ea0fa1a32c1018733c0e79f3851e46f752d))
+
 ## [0.20.0](https://github.com/masksrb/masks/compare/server-v0.19.0...server-v0.20.0) (2026-12-11)
 
 
