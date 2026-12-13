@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/masksrb/masks/compare/swift-v0.4.0...swift-v0.5.0) (2026-12-13)
+
+
+### Features
+
+* **swift:** connect and begin take a loginHint that is sent as login_hint ([e9e8926](https://github.com/masksrb/masks/commit/e9e89269dd6746d33bcf4d2a14194380ee063867))
+
 ## [0.4.0](https://github.com/masksrb/masks/compare/swift-v0.3.0...swift-v0.4.0) (2026-12-09)
 
 
