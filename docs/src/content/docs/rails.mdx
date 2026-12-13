@@ -50,16 +50,35 @@ bin/rails generate masks:install --at /auth
 
   <section class="step" aria-labelledby="protect-your-app">
     <h3 id="protect-your-app"><span>3</span>Protect your app</h3>
-    <p><code>mask</code> names the actions that need a signed-in actor, or every action when it names none. A signed-out visitor goes to the sign-in page and comes back to where they were. <code>masks_actor</code> is the actor who signed in, in controllers and views.</p>
+    <p>Use <code>mask</code> in controllers and routes to require an actor.</p>
+    <p>In a controller, <code>mask</code> names the actions that need one, or every action when it names none. A signed-out visitor goes to the sign-in page and comes back. <code>masks_actor</code> is who signed in.</p>
 
 ```ruby
 class ApplicationController < ActionController::Base
   include Masks::Controller
+end
 
+class DashboardController < ApplicationController
   mask
+
+  def show
+    @orders = Order.where(actor_id: masks_actor.id)
+  end
 end
 ```
 
+    <p>In <code>config/routes.rb</code>, <code>mask</code> covers a path and everything under it, ahead of the file server and the router. <code>with: :token</code> wants an access token in the <code>Authorization</code> header.</p>
+
+```ruby
+Rails.application.routes.draw do
+  mount Masks::Server::Engine, at: "/auth"
+
+  mask "/admin"
+  mask "/api", with: :token
+end
+```
+
+    <p>Masks stack. With <code>mask "/api", with: :token</code> in routes, a controller in the <code>api</code> namespace that adds <code>mask</code> or a <code>before_action</code> of its own runs after the token check. The token is required, and so is whatever the controller adds.</p>
   </section>
 
   <section class="example" aria-labelledby="example">
