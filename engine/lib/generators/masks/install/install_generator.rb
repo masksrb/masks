@@ -20,7 +20,7 @@ module Masks
       class_option :tenant, type: :string, default: "app",
                    desc: "The tenant this app's accounts belong to, in engine mode"
       class_option :manager, type: :string, default: nil,
-                   desc: "The email of the first manager, seeded from db/seeds.rb; git's user.email when left out"
+                   desc: "Serve /manage, and seed this email as its first manager from db/seeds.rb"
       class_option :database_tasks, type: :boolean, default: true,
                    desc: "Prepare and seed the masks database once the files are written"
       class_option :ldap, type: :boolean, default: false,
@@ -87,9 +87,7 @@ module Masks
 
         return if held.include?("Masks.seed")
 
-        block = "Masks.seed do\n  manager #{manager_literal},\n" \
-                "          password: Rails.env.development? ? #{development_password.inspect} : ENV[\"MASKS_MANAGER_PASSWORD\"],\n" \
-                "          otp_secret: Rails.env.development? ? #{ROTP::Base32.random.inspect} : ENV[\"MASKS_MANAGER_OTP_SECRET\"]\nend\n"
+        block = manager? ? manager_seed : actor_seed
 
         held.empty? ? create_file("db/seeds.rb", block) : append_to_file("db/seeds.rb", "\n#{block}")
       end
@@ -110,13 +108,21 @@ module Masks
         engine? ? say_engine_database : say_server_database
         say_cache_store if engine?
 
-        if engine?
+        if manager?
           say "db/seeds.rb seeds the first manager, #{manager_literal}. In development they sign in with the"
           say "password #{development_password} and a code from the authenticator secret in that file: add it to"
           say "an authenticator app, or run bin/rails runner 'puts ROTP::TOTP.new(secret).now'. In production,"
           say "set MASKS_MANAGER_PASSWORD and MASKS_MANAGER_OTP_SECRET before the first deploy. Without them,"
           say "the seed prints an invitation link, and the first sign-in adds an authenticator app."
           say ""
+        elsif engine?
+          say "masks serves no #{mount_path == '/' ? '' : mount_path}/manage: config.masks.manage is false, and db/seeds.rb runs the tenant."
+          say "Signup is open there, and in development #{actor_nickname} signs in with the password #{development_password}."
+          say "Run the generator again with --manager EMAIL to serve /manage and seed its first manager."
+          say ""
+        end
+
+        if engine?
           say "Add the clients your app expects to the same Masks.seed block, and bin/rails db:seed brings any"
           say "database to that state."
           say ""
@@ -129,10 +135,12 @@ module Masks
         say "MASKS_PUBLIC_ORIGIN_TEMPLATE to #{origin_example}."
         say ""
 
+        who = manager? ? manager_literal : actor_nickname
+
         if @prepared
-          say "Sign in at #{login_path} as #{manager_literal} with the password #{development_password}.", :green
+          say "Sign in at #{login_path} as #{who} with the password #{development_password}.", :green
         else
-          say "Then run bin/rails db:prepare and bin/rails db:seed, and sign in at #{login_path} as #{manager_literal}"
+          say "Then run bin/rails db:prepare and bin/rails db:seed, and sign in at #{login_path} as #{who}"
           say "with the password #{development_password}."
         end
 
@@ -170,15 +178,35 @@ module Masks
         end
 
         def manager_literal
-          @manager_literal ||= begin
-            email = options[:manager].presence || git_email
-
-            email ? email.inspect : "ENV.fetch(\"MASKS_MANAGER\")"
-          end
+          options[:manager].to_s.inspect
         end
 
         def development_password
           "#{app_prefix}-development"
+        end
+
+        def manager?
+          engine? && options[:manager].present?
+        end
+
+        def manager_seed
+          "Masks.seed do\n  manager #{manager_literal},\n" \
+            "          password: Rails.env.development? ? #{development_password.inspect} : ENV[\"MASKS_MANAGER_PASSWORD\"],\n" \
+            "          otp_secret: Rails.env.development? ? #{ROTP::Base32.random.inspect} : ENV[\"MASKS_MANAGER_OTP_SECRET\"]\nend\n"
+        end
+
+        def actor_seed
+          "Masks.seed do\n  settings name: #{app_prefix.humanize.inspect}\n  policy signup: true\n\n" \
+            "  actor #{actor_nickname.inspect}, email: #{actor_email.inspect}, password: #{development_password.inspect} " \
+            "if Rails.env.development?\nend\n"
+        end
+
+        def actor_email
+          options[:manager].presence || git_email || "dev@example.com"
+        end
+
+        def actor_nickname
+          actor_email.split("@").first.downcase.gsub(/[^a-z0-9._-]/, "").sub(/\A[._-]+/, "").presence || "dev"
         end
 
         def git_email

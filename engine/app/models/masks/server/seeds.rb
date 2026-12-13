@@ -34,6 +34,16 @@ module Masks
                                            otp_secret: otp_secret, otp_secret_env: otp_secret_env }.compact)
       end
 
+      def actor(nickname, email: nil, scopes: nil, password: nil, password_env: nil, otp_secret: nil, otp_secret_env: nil)
+        actors = @document["actors"] ||= {}
+        actors[nickname.to_s] = stringify({ email: email, scopes: scopes, password: password, password_env: password_env,
+                                            otp_secret: otp_secret, otp_secret_env: otp_secret_env }.compact)
+      end
+
+      def policy(**values)
+        @document["policy"] = stringify(values)
+      end
+
       def group(key, name: nil, members: [])
         groups = @document["groups"] ||= {}
         groups[key.to_s] = stringify({ name: name, members: Array(members).map(&:to_s) }.compact)

@@ -30,6 +30,18 @@ module Masks
         assert_nothing_raised { validate!(cache_store: nil) }
       end
 
+      test "with manage off, production needs the public address, since no setup screen keeps one" do
+        config = Configuration.defaults
+        config.manage = false
+        config.pin_origin = true
+
+        error = assert_raises(RuntimeError) { Configuration.validate!(config, local: false, building: false) }
+        assert_match(/no setup screen/, error.message)
+
+        config.public_origin_template = "https://auth.example.com"
+        assert_nothing_raised { Configuration.validate!(config, local: false, building: false) }
+      end
+
       test "development keeps whatever store it has" do
         assert_nothing_raised { validate!(cache_store: :memory_store, local: true) }
       end

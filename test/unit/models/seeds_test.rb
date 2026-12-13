@@ -148,6 +148,54 @@ module Masks
         within { assert Actor.locate("grace@example.com").activated? }
       end
 
+      test "an actor is seeded with a password and scopes, and a later run leaves the password alone" do
+        said = seed { actor "sam", email: "sam@example.com", password: "a-seeded-password", scopes: %w[orders] }
+
+        assert_equal [ "#{@tenant.subdomain}: sam@example.com signs in with the seeded password." ], said
+
+        within do
+          sam = Actor.locate("sam")
+          assert_equal "sam@example.com", sam.email
+          assert sam.holds?("orders")
+          assert_not sam.manages?
+          assert_equal sam, Actor.authenticate("sam", "a-seeded-password")
+        end
+
+        assert_empty seed { actor "sam", password: "another-password" }
+        within { assert_equal "sam", Actor.authenticate("sam", "a-seeded-password")&.nickname }
+      end
+
+      test "a policy entry creates the tenant's default policy and opens signup" do
+        seed { policy signup: true, email: "required" }
+
+        within do
+          policy = @tenant.reload.sign_in_policy
+          assert_equal "default", policy.key
+          assert policy.signup
+          assert_equal SignInPolicy::REQUIRED, policy.email
+        end
+
+        seed { policy signup: false }
+
+        within { assert_not @tenant.reload.sign_in_policy.signup }
+        assert_equal 1, within { SignInPolicy.count }
+      end
+
+      test "a policy key masks does not read stops the seed" do
+        error = assert_raises(Declared::Invalid) { seed { policy colour: "red" } }
+
+        assert_match "colour", error.message
+      end
+
+      test "with manage off, a tenant is set up as soon as it exists" do
+        with_masks_config(manage: false) do
+          subdomain = "fresh-#{SecureRandom.hex(4)}"
+          with_masks_config(tenant: subdomain) { Seeds.apply! { settings name: "Fresh" } }
+
+          assert Tenant.active.find_by!(subdomain: subdomain).set_up?
+        end
+      end
+
       test "a manager's nickname comes from the address unless the seed names one" do
         seed do
           manager "first.last+shop@example.com"

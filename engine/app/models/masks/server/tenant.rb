@@ -260,6 +260,10 @@ module Masks
           ::Rails.configuration.masks.tenant
         end
 
+        def manage?
+          ::Rails.configuration.masks.manage
+        end
+
         def pinned_names
           ::Rails.configuration.masks.named_by
         end
@@ -378,7 +382,7 @@ module Masks
       end
 
       def set_up?
-        Tenancy.switch(self) { Actor.where.not(activated_at: nil).exists? }
+        !self.class.manage? || Tenancy.switch(self) { Actor.where.not(activated_at: nil).exists? }
       end
 
       def setup_token!

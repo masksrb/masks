@@ -16,18 +16,17 @@ the SDKs registers itself through the handshake.
 
 ## Seeding clients and managers
 
-`Masks.seed` in `db/seeds.rb` creates the tenant and its managers, and registers the clients,
-groups, and settings your app expects, so `bin/rails db:seed` brings a fresh database to the same
-state. Running it again updates what it names and leaves everything else. The generator writes the
-block with the first manager.
+`Masks.seed` in `db/seeds.rb` creates the tenant, sets its sign-in policy, seeds its people, and
+registers the clients, groups, and settings your app expects, so `bin/rails db:seed` brings a fresh
+database to the same state. Running it again updates what it names and leaves everything else. The
+generator writes the first block.
 
 ```ruby
 Masks.seed do
-  manager "ada@example.com",
-          password: Rails.env.development? ? "shop-development" : ENV["MASKS_MANAGER_PASSWORD"],
-          otp_secret: Rails.env.development? ? "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP" : ENV["MASKS_MANAGER_OTP_SECRET"]
-
   settings name: "Shop", accent_color: "#3355aa"
+  policy signup: true
+
+  actor "ada", email: "ada@example.com", password: "shop-development" if Rails.env.development?
 
   group "staff", name: "Staff", members: ["ada"]
 
@@ -46,14 +45,12 @@ A client's key is its `client_id`. `client` takes the keys of an app in a
 lifetimes. Without `client_secret_env`, masks makes a secret the first time and prints it once. A
 seeded client is approved, and actors are not asked to consent to it.
 
-`manager` takes an email and creates that person with the manage scope. `password` is their first
-password, and `otp_secret`, a base32 secret, sets up their authenticator app, so they sign in at
-once. Neither changes a credential the person already has. `password_env` and `otp_secret_env` read
-variables instead. Without a password, the seed prints an invitation link once, and they set a
-password by opening it. Their nickname is the part of the address before the `@`, unless
-`nickname:` names another. A manager who already has an account gains the manage scope and nothing
-else. In production, a seeded password needs `config.masks.public_origin_template`, as
-[installing](/rails/installing/#seeds) explains.
+`policy` sets the tenant's sign-in policy, with the fields of the manage API's
+`updateSignInPolicy`. `actor` creates a person by nickname, with `email`, `scopes`, and a first
+`password` or `otp_secret`, or `password_env` and `otp_secret_env` to read them from variables.
+Neither changes a credential the person already has. Without a password, the seed prints an
+invitation link once. `manager` does the same for a manager, named by email, and matters only with
+`/manage` on. [Installing](/rails/installing/#seeds) covers each one.
 
 `settings` takes the tenant's `name`, `accent_color`, and link lifetimes. `group` takes a name and
 the nicknames or emails of members who already have accounts. A key masks does not read stops the

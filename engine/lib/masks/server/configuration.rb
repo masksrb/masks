@@ -144,6 +144,11 @@ module Masks
                 "tenant that has none, and that account manages the tenant."
         end
 
+        if !config.manage && config.public_origin_template.nil? && config.pin_origin
+          raise "masks serves no /manage, so no setup screen will keep the address it answers at. Set " \
+                "MASKS_PUBLIC_ORIGIN_TEMPLATE, or config.masks.public_origin_template, to that address."
+        end
+
         if config.mode == :engine && config.database.nil?
           raise "masks in engine mode needs a database of its own. Set config.masks.database to " \
                 "the name of a database.yml entry whose role cannot bypass row-level security."

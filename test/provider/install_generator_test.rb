@@ -19,8 +19,29 @@ class InstallGeneratorTest < Rails::Generators::TestCase
       assert_match "config.masks.mode = :engine", initializer
       assert_match "config.masks.database = :masks", initializer
       assert_match 'config.masks.tenant = "app"', initializer
+      assert_match "config.masks.manage = false", initializer
     end
     assert_file "config/routes.rb", %r{mount Masks::Server::Engine, at: "/auth"}
+  end
+
+  test "without --manager, the seed names the tenant, opens signup, and adds a development account" do
+    output = run_generator %w[--at /auth --no-database-tasks]
+
+    assert_file "db/seeds.rb" do |seeds|
+      assert_match(/\AMasks\.seed do\n  settings name: "[^"]+"\n  policy signup: true\n\n  actor "[a-z0-9._-]+", email: "[^"]+@[^"]+", password: "[\w-]+-development" if Rails\.env\.development\?\nend\n\z/, seeds)
+      assert_no_match "manager", seeds
+    end
+    assert_match "serves no /auth/manage", output
+    assert_match "--manager EMAIL", output
+  end
+
+  test "with --manager, /manage stays on and the seed names its first manager" do
+    run_generator %w[--at /auth --manager ada@example.com --no-database-tasks]
+
+    assert_file "config/initializers/masks.rb" do |initializer|
+      assert_no_match "config.masks.manage", initializer
+    end
+    assert_file "db/seeds.rb", /manager "ada@example\.com"/
   end
 
   test "engine mode says every process must share one cache store" do

@@ -30,6 +30,28 @@ module Masks
         assert_response :success
       end
 
+      test "with manage off, an empty tenant has no setup screen, and signup follows the policy" do
+        fresh = other_tenant
+        host! host_for(fresh)
+
+        with_masks_config(manage: false) do
+          get "/login"
+
+          assert_response :success
+          assert_no_match "Set up", response.body
+          assert fresh.set_up?
+
+          post "/login", params: { event: "signup", token: fresh.setup_token!, nickname: "first",
+                                   email: "first@example.com", password: "a-long-enough-password",
+                                   password_confirmation: "a-long-enough-password" }, as: :json
+
+          assert_not within(fresh) { Actor.exists?(nickname: "first") }
+        end
+
+        get "/login"
+        assert_match "Set up", response.body
+      end
+
       test "with manage on, a manager's account page links to it" do
         sign_in_as(@owner)
         get "/"

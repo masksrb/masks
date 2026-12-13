@@ -21,9 +21,9 @@ On a subdomain, it is the subdomain itself, such as `https://auth.example.com`.
 ## At boot
 
 - `bin/rails db:prepare` migrates masks' database with your app's, and seeds a new one from
-  `db/seeds.rb`, which creates the tenant and the first manager. With `MASKS_MANAGER_PASSWORD` and
-  `MASKS_MANAGER_OTP_SECRET` set, they sign in at once. Without them, the invitation link is in the
-  output of that first deploy.
+  `db/seeds.rb`, which creates the tenant and whatever it names. With `--manager`, the first
+  manager signs in at once when `MASKS_MANAGER_PASSWORD` and `MASKS_MANAGER_OTP_SECRET` are set, and
+  otherwise the invitation link is in the output of that first deploy.
 - `bin/rails masks:tenants` creates the tenant `config.masks.tenant` names if it is missing and runs
   the tasks a release asks for, such as re-encrypting after a key change. Run it on each deploy.
   When several replicas start together, the first one does each task and the others skip it.
@@ -39,7 +39,7 @@ On a subdomain, it is the subdomain itself, such as `https://auth.example.com`.
 | `config.masks.tenant`                 | The tenant your app's people belong to. `MASKS_TENANT` sets it too.                          |
 | `config.masks.secret`                 | The secret masks signs and encrypts with. Optional. Without it, masks derives one from your app's `secret_key_base`. |
 | `config.masks.public_origin_template` | The issuer, including the path it is mounted at. `MASKS_PUBLIC_ORIGIN_TEMPLATE` sets it too. |
-| `config.masks.manage`                 | `false` serves no `/manage` and no manage API. `true` by default. `MASKS_MANAGE` sets it too. |
+| `config.masks.manage`                 | `false` serves no `/manage`, no manage API, and no setup screen. The generator writes it unless `--manager` is given. `MASKS_MANAGE` sets it too. |
 
 masks reads its other settings from the environment: mail, text messages, rate limits, and the
 passkey authenticator list among them. [Environment variables](/reference/environment/#server)

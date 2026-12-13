@@ -64,6 +64,8 @@ masks: demo is not set up. Its setup token is 7Hq2…
 - A tenant whose [declared file](/build/self-hosting/#declaring-apps-in-a-file) or Rails
   [seed](/rails/clients/#seeding-clients-and-managers) names a manager has no screen to set up. The
   manager signs in with the seeded password, or opens the invitation link masks printed and sets one.
+- With `MASKS_MANAGE=false`, there is no screen either, and no manager: the tenant counts as set up
+  as soon as it exists, and the file or seed runs it.
 
 The first visit to a tenant shows the **Set up** screen. Only someone who can read the logs can get
 past it. The screen asks for:

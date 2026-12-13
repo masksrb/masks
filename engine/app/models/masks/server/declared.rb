@@ -4,8 +4,15 @@ module Masks
       class Invalid < StandardError; end
 
       TENANT_SETTINGS = (%w[name accent_color] + Tenant::LINK_LIFETIMES.keys.map(&:to_s)).freeze
-      TENANT_KEYS = (TENANT_SETTINGS + %w[managers groups apps]).freeze
-      MANAGER_KEYS = %w[nickname password password_env otp_secret otp_secret_env].freeze
+      TENANT_KEYS = (TENANT_SETTINGS + %w[policy managers actors groups apps]).freeze
+      CREDENTIAL_KEYS = %w[password password_env otp_secret otp_secret_env].freeze
+      MANAGER_KEYS = (%w[nickname] + CREDENTIAL_KEYS).freeze
+      ACTOR_KEYS = (%w[email scopes] + CREDENTIAL_KEYS).freeze
+      POLICY_KEYS = %w[name signup nickname email email_verified phone phone_verified password_minimum password_required
+                       refuse_common_passwords refuse_breached_passwords first_factors second_factors
+                       second_factor_required apps_require_second_factor proof_of_work captcha risk_step_up_at
+                       risk_refuse_at session_lifetime session_idle_timeout email_domains providers confirmation
+                       hidden signup_scopes].freeze
       APP_KEYS = %w[preset url slug name client_id client_secret_env redirect_uris scopes allowed_groups
                     access_token_lifetime refresh_token_lifetime refresh_token_absolute_lifetime].freeze
 
@@ -55,11 +62,25 @@ module Masks
           settings = declared.slice(*TENANT_SETTINGS).compact
           apply_settings(tenant, settings) if settings.any?
 
-          invited = managers(declared["managers"]).filter_map { |email, manager| apply_manager(tenant, email, manager) }
+          apply_policy(tenant, declared["policy"]) if declared.key?("policy")
+
+          people = managers(declared["managers"]).filter_map { |email, manager| apply_manager(tenant, email, manager) }
+          people += Array(declared["actors"]).filter_map { |nickname, actor| apply_actor(tenant, nickname, actor || {}) }
           Array(declared["groups"]).each { |key, group| apply_group(key, group || {}) }
           registered = Array(declared["apps"]).filter_map { |key, app| apply_app(tenant, key, app || {}) }
 
-          invited + registered
+          people + registered
+        end
+
+        def apply_policy(tenant, declared)
+          known!(declared, POLICY_KEYS, "policy")
+
+          policy = tenant.sign_in_policy || SignInPolicy.find_by(key: "default") || SignInPolicy.default
+          policy.assign_attributes(declared)
+          policy.save!
+          tenant.update!(sign_in_policy: policy) if tenant.sign_in_policy != policy
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "policy: #{e.record.errors.full_messages.to_sentence}"
         end
 
         def managers(declared)
@@ -84,19 +105,41 @@ module Masks
             actor.grant!(Scopes::MANAGE)
           end
 
+          settle_person(tenant, actor, declared)
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "manager #{email}: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def apply_actor(tenant, nickname, declared)
+          known!(declared, ACTOR_KEYS, "actor #{nickname}")
+
+          actor = Actor.locate(nickname)
+
+          if actor.nil?
+            actor = Actor.invite!(nickname: nickname, email: declared["email"], scopes: declared["scopes"])
+            Event.record!(Event::ACCOUNT_CREATED, actor: actor, by: nil, declared: true)
+          else
+            actor.update!(email: declared["email"]) if declared["email"].present? && actor.email.blank?
+            actor.grant!(declared["scopes"]) if declared["scopes"].present?
+          end
+
+          settle_person(tenant, actor, declared)
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "actor #{nickname}: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def settle_person(tenant, actor, declared)
           seeded = seed_credentials(tenant, actor, declared)
           return seeded if seeded || actor.activated?
 
           open = Invitation.where(actor_id: actor.id).live.order(:expires_at).last
-          return "#{tenant.subdomain}: #{actor.email} holds an invitation until #{open.expires_at.to_fs(:long)}." if open
+          return "#{tenant.subdomain}: #{named(actor)} holds an invitation until #{open.expires_at.to_fs(:long)}." if open
 
           invitation = Invitation.open!(actor: actor)
           Event.record!(Event::INVITATION_SENT, actor: actor, by: nil, email: actor.email, declared: true)
 
-          "#{tenant.subdomain}: #{actor.email} sets a password at #{invitation_link(tenant, invitation)} within " \
+          "#{tenant.subdomain}: #{named(actor)} sets a password at #{invitation_link(tenant, invitation)} within " \
             "#{ActiveSupport::Duration.build(Invitation.lifetime(tenant)).inspect}. The link is not shown again."
-        rescue ActiveRecord::RecordInvalid => e
-          raise Invalid, "manager #{email}: #{e.record.errors.full_messages.to_sentence}"
         end
 
         def seed_credentials(tenant, actor, declared)
@@ -106,7 +149,7 @@ module Masks
 
           if password && !actor.activated?
             if Tenant.pins_origin? && tenant.public_origin.nil?
-              raise Invalid, "manager #{actor.email} has a seeded password, so set config.masks.public_origin_template to " \
+              raise Invalid, "#{named(actor)} has a seeded password, so set config.masks.public_origin_template to " \
                              "the address masks answers at, which is what the setup screen would have kept"
             end
 
@@ -126,9 +169,9 @@ module Masks
 
           return nil if granted.empty?
 
-          "#{tenant.subdomain}: #{actor.email} signs in with #{granted.to_sentence}."
+          "#{tenant.subdomain}: #{named(actor)} signs in with #{granted.to_sentence}."
         rescue ROTP::Base32::Base32Error
-          raise Invalid, "manager #{actor.email}: otp_secret is not base32"
+          raise Invalid, "#{named(actor)}: otp_secret is not base32"
         end
 
         def secret_from(declared, key, actor)
@@ -137,7 +180,11 @@ module Masks
           variable = declared["#{key}_env"]
           return nil if variable.blank?
 
-          ENV[variable].presence || raise(Invalid, "#{variable} holds no #{key.tr('_', ' ')} for #{actor.email}")
+          ENV[variable].presence || raise(Invalid, "#{variable} holds no #{key.tr('_', ' ')} for #{named(actor)}")
+        end
+
+        def named(actor)
+          actor.email.presence || actor.identifier
         end
 
         def nickname_from(email)

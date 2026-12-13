@@ -90,7 +90,7 @@ module Masks
       def first_run?
         return @first_run if defined?(@first_run)
 
-        @first_run = !Actor.exists?
+        @first_run = Tenant.manage? && !Actor.exists?
       end
 
       def first_run!

@@ -270,7 +270,7 @@ module Masks
             Masks::Server::Actor.transaction do
               Masks::Server::Tenant.where(id: tenant.id).lock.pick(:id)
 
-              @first_run = !Masks::Server::Actor.exists?
+              @first_run = Masks::Server::Tenant.manage? && !Masks::Server::Actor.exists?
               login.first_run! unless @first_run
 
               unless @first_run || open_to?(held["email"] || held["nickname"])

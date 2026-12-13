@@ -3,5 +3,8 @@ Rails.application.configure do
 <% if engine? -%>
   config.masks.database = :<%= options[:database] %>
   config.masks.tenant = "<%= options[:tenant] %>"
+<% unless manager? -%>
+  config.masks.manage = false
+<% end -%>
 <% end -%>
 end
