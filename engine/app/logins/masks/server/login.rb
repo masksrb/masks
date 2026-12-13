@@ -437,6 +437,10 @@ module Masks
 
       private
 
+        def hint
+          request.try(:login_hint) if identifier.blank?
+        end
+
         def organization_named(key)
           return nil if key.blank?
 
@@ -452,6 +456,7 @@ module Masks
             "warnings" => warnings,
             "messages" => messages,
             "identifier" => identifier,
+            "hint" => hint,
             "rid" => rid,
             "docs" => ::Rails.configuration.masks.docs_url,
             "actor" => actor && { "nickname" => actor.nickname, "name" => actor.name,

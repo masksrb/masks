@@ -9,7 +9,7 @@ import PromptHeader from "../shared/PromptHeader.svelte";
 
 let { login } = $props();
 
-let identifier = $state("");
+let identifier = $state(login.auth.hint ?? "");
 let solved = $state(false);
 let captcha = $state(null);
 

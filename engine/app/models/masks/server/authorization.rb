@@ -1,10 +1,12 @@
 module Masks
   module Server
     class Authorization
+      LOGIN_HINT_LENGTH = 254
+
       attr_reader :client_id, :redirect_uri, :response_type, :state, :nonce,
                   :code_challenge, :code_challenge_method, :prompt, :audience,
                   :requested_scopes, :max_age, :acr_values, :organization, :requested_claims, :request_uri,
-                  :user_code, :dpop_jkt, :request_object, :saml
+                  :user_code, :dpop_jkt, :request_object, :saml, :login_hint
 
       def self.from_request(request)
         repeated = Rack::Utils.parse_query(request.query_string)
@@ -22,6 +24,7 @@ module Masks
           code_challenge_method: params["code_challenge_method"],
           prompt: params["prompt"],
           max_age: params["max_age"],
+          login_hint: params["login_hint"],
           acr_values: params["acr_values"],
           organization: params["organization"],
           resource: repeated["resource"],
@@ -44,7 +47,7 @@ module Masks
                      nonce: nil, code_challenge: nil, code_challenge_method: nil,
                      prompt: nil, max_age: nil, acr_values: nil, organization: nil, resource: nil, request: nil,
                      request_uri: nil, claims: nil, authorization_details: nil, user_code: nil, dpop_jkt: nil,
-                     signed: false, saml: nil)
+                     signed: false, saml: nil, login_hint: nil)
         @signed = signed
         @authorization_details_value = authorization_details.presence
         @saml = saml.presence
@@ -63,6 +66,7 @@ module Masks
         @code_challenge_method = (code_challenge_method.presence || ("S256" if @code_challenge))
         @prompt = Scopes.list(prompt)
         @max_age = max_age.presence&.to_i
+        @login_hint = login_hint.to_s.strip.first(LOGIN_HINT_LENGTH).presence
         @acr_values = Scopes.list(acr_values)
         @organization = organization.to_s.strip.downcase.presence
         @audience = Array(resource).map(&:to_s).reject(&:empty?).uniq
@@ -167,6 +171,7 @@ module Masks
           "code_challenge_method" => code_challenge_method,
           "prompt" => prompt.sort.join(" ").presence,
           "max_age" => max_age,
+          "login_hint" => login_hint,
           "acr_values" => acr_values.join(" ").presence,
           "organization" => organization,
           "resource" => audience.sort,

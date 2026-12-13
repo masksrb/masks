@@ -39,6 +39,10 @@ module Masks
         held("max_age")
       end
 
+      def login_hint
+        held("login_hint")
+      end
+
       def refuse!(error, description)
         update!(payload: (payload || {}).merge("refusal" => { "error" => error, "description" => description }))
       end
