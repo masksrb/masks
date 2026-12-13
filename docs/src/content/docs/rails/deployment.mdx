@@ -1,0 +1,197 @@
+---
+title: Deployment
+description: What masks needs from the database, the job runner, and the cache, the public address, and what runs on each deploy.
+---
+
+masks needs Ruby 3.4, Rails 8.1, and Postgres.
+
+## On each deploy
+
+| Run                        |                                                             |
+| -------------------------- | ----------------------------------------------------------- |
+| `bin/rails db:prepare`     | Creates, migrates, and seeds masks' database with your app's. |
+| `bin/rails masks:tenants`  | Creates the tenant if it is missing, and runs a release's tasks once. |
+| A Solid Queue worker       | Serves the `maintenance`, `logout`, `mailers`, and `streams` queues. |
+| A shared cache             | `:solid_cache_store`, `:redis_cache_store`, or `:mem_cache_store`. |
+
+`db:prepare` seeds a new database from `db/seeds.rb`, which creates the tenant and whatever it
+names. With `--manager`, the first manager signs in at once when `MASKS_MANAGER_PASSWORD` and
+`MASKS_MANAGER_OTP_SECRET` are set, and otherwise the invitation link is in the output of that first
+deploy. When several replicas start together, the first one does each task of `masks:tenants` and
+the others skip it.
+
+## The public address
+
+In production, masks builds the issuer and every emailed link from
+`config.masks.public_origin_template`, including the path masks is mounted at:
+
+```ruby
+Rails.application.configure do
+  config.masks.public_origin_template = "https://app.example.com/auth"
+end
+```
+
+On a subdomain, it is the subdomain itself, such as `https://auth.example.com`.
+`MASKS_PUBLIC_ORIGIN_TEMPLATE` sets it too. With `/manage` off there is no setup screen to keep an
+address, so masks refuses to boot without it. With `/manage` on, masks keeps the address the setup
+screen or the first invitation was opened at instead.
+
+## Mail
+
+masks sends invitations, codes, and password resets through your app's Action Mailer when it is
+set up, with your `From` address:
+
+```ruby
+Rails.application.configure do
+  config.action_mailer.delivery_method = :smtp
+  config.action_mailer.smtp_settings = { address: "smtp.example.com", port: 587, user_name: ENV["SMTP_USER"], password: ENV["SMTP_PASSWORD"] }
+  config.action_mailer.default_options = { from: "Shop <no-reply@example.com>" }
+end
+```
+
+Any delivery method counts, `:postmark` or `:ses` as much as `:smtp`. Without a delivery method,
+masks sends no mail, and the seed prints invitation links instead. `MASKS_MAIL_FROM` replaces the
+`From` address, and `MASKS_SMTP_ADDRESS` sends through a server of masks' own. A tenant's own
+[mail service](/use/invite-people/) in `/manage` or `sender` in the seed wins over both.
+
+## Discovery
+
+Mounted at a path, masks answers discovery at the root too, with the path after the document, so a
+client given `https://app.example.com/auth` as its issuer finds it:
+
+```
+GET /.well-known/openid-configuration/auth
+GET /.well-known/oauth-authorization-server/auth
+```
+
+## A database of its own
+
+masks keeps its tables in a database of its own. The generator adds it to `config/database.yml` in
+each environment, merged from that environment's primary database, so it connects the same way the
+app does. An environment that named one database gains a `primary` entry around it:
+
+```yaml
+development:
+  primary: &primary_development
+    <<: *default
+    database: myapp_development
+  masks:
+    <<: *primary_development
+    database: myapp_development_masks
+    migrations_paths: <%= Masks::Server::Engine.root.join("db/migrate") %>
+    schema_dump: false
+```
+
+`bin/rails db:prepare` creates and migrates it with the rest. The generator leaves a `database.yml`
+that already names `masks` alone, and stops with a message when the app uses SQLite.
+
+The role must hold neither `SUPERUSER` nor `BYPASSRLS`. The generator checks the app's role before it
+prepares the database, and says so instead when the role holds either one.
+[Row-level security](/build/security/#tenant-isolation), which limits each query to one tenant's
+rows, keeps tenants apart, and those roles get around it. masks checks the role the first time it
+enters a tenant, and refuses to go on while the role holds either one. It also refuses a
+[connection pooler in transaction mode](/build/self-hosting/#connection-poolers), which drops the
+tenant between statements.
+
+masks names the tenant on its own connections only. Your app's connections are left alone: the
+checkout hook that names it runs on the pool `config.masks.database` names, and nowhere else.
+
+## Jobs
+
+The generator adds one line to `config/recurring.yml`:
+
+```yaml
+default: &default
+  <%= Masks::Server::Recurring.block %>
+```
+
+It schedules token cleanup, signing key rotation, metadata refreshes, and the health check on the
+`maintenance` queue. masks also enqueues on `logout`, `mailers`, and `streams`. A Solid Queue worker
+on `*` serves them all. Another job backend schedules what `Masks::Server::Recurring.tasks` lists.
+
+## A cache every process shares
+
+masks holds one-time sign-in state in `Rails.cache`: a provider's callback on its way back to the
+browser, the steps of a SAML logout, rate limits, and health findings. Every process that serves
+masks must read the same cache, so the store has to be one they share, such as `:solid_cache_store`,
+`:redis_cache_store` or `:mem_cache_store`. In production, masks refuses to boot on `:memory_store`
+or `:null_store`, which each process keeps to itself. The install generator says so when the app it
+runs in uses one of those.
+
+masks' own database decides whether a one-time value has been redeemed, so a cache that two
+requests read at the same moment still lets only one of them through.
+
+## What stays apart
+
+|                   | masks uses                                                                                                                                 |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tables            | Its own database, through `config.masks.database`.                                                                                         |
+| Session           | Its own cookie, `_masks_session`. Signing in to masks never resets your app's session.                                                     |
+| Secrets           | `config.masks.secret`, or a secret derived from your app's key under a label of its own. Your app's cookie jar cannot read masks' cookies. |
+| Encrypted columns | Its own key, derived the same way. From that key, one key for each tenant.                                                                 |
+| Jobs              | Its own job and mail classes carry a tenant. Your app's jobs are left alone.                                                               |
+
+## The secret
+
+Everything masks signs and encrypts comes from `config.masks.secret`, or from your app's
+`secret_key_base` when it is not set. Changing either one signs everyone out of masks, and masks
+can no longer read what it encrypted under the old one. Set `config.masks.secret` once, before the
+first deploy, and keep it with your other credentials.
+
+## Upgrades
+
+Upgrading the gem is `bundle update masks`, then a deploy. A release adds tables and columns first
+and removes them one release later, so the build before can still run on a migrated database. A
+release whose notes on GitHub carry a line that starts with `Operator:` needs a step from you, such
+as a new variable, and names it there.
+
+## Settings
+
+| Setting                               |                                                                  |
+| ------------------------------------- | ---------------------------------------------------------------- |
+| `config.masks.mode`                   | `:engine` or `:server`.                                          |
+| `config.masks.database`               | The `database.yml` entry masks uses.                             |
+| `config.masks.tenant`                 | The tenant your app's people belong to.                          |
+| `config.masks.manage`                 | `false` serves no `/manage`, no manage API, and no setup screen. |
+| `config.masks.secret`                 | What masks signs and encrypts with. Derived from `secret_key_base` when unset. |
+| `config.masks.public_origin_template` | The issuer, such as `https://app.example.com/auth`. Production needs it with `/manage` off. |
+
+masks reads its other settings from the environment: mail, text messages, rate limits, and the
+passkey authenticator list among them. [Environment variables](/reference/environment/#server)
+lists every one. Variables on that page that belong to the container image, such as `POSTGRES_HOST`
+and `MASKS_MASTER_KEY`, are not read by the gem. Your app sets up its database, encryption keys, and
+SSL in its own way.
+
+## A server and nothing else
+
+In Server mode, your app is a masks server and nothing else, with masks mounted at the root.
+
+1. Add `gem "masks"` to your Gemfile.
+2. Run the install generator:
+
+   ```sh
+   bin/rails generate masks:install --mode server
+   ```
+
+   The generator mounts masks at `/` and writes `config/initializers/masks.rb`, which sets
+   `config.masks.mode = :server`. With `--ldap`, it also adds `plugin :masks_ldap` to
+   `config/puma.rb`, so Puma serves [LDAP](/build/ldap/).
+
+3. Set `config.active_record.schema_format = :sql`. Row-level security does not survive a
+   `schema.rb`.
+4. Set the Active Record encryption keys, `config.active_record.encryption.primary_key` and
+   `key_derivation_salt`. masks encrypts each tenant's secret columns under a key derived from them.
+5. Set `MASKS_PUBLIC_ORIGIN_TEMPLATE`, such as `https://auth.example.com`, or let each tenant keep
+   the address its **Set up** screen was opened at.
+6. Run `bin/rails db:prepare`, then `bin/rails masks:tenants`. It creates each tenant that
+   `MASKS_TENANTS` or `MASKS_TENANT` names, and prints the setup token of each tenant that is not
+   set up yet.
+7. Open `/login` and set up the first account with the setup token.
+
+masks keeps its tables in the primary database. A role that holds `SUPERUSER` or `BYPASSRLS` is
+always refused, and outside development and test, so is a role that owns masks' tables, since an
+owner can turn row-level security off. Migrate as one role and serve as another, as
+[database roles](/build/self-hosting/#database-roles) describes. The serving role needs `SELECT`,
+`INSERT`, `UPDATE`, and `DELETE` on the tables and the sequences behind them. The gem reads the
+server's settings, such as `MASKS_TENANTS` and `MASKS_SMTP_ADDRESS`, from the
+[environment](/reference/environment/#server).

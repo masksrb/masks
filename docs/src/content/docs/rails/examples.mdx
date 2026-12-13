@@ -1,0 +1,159 @@
+---
+title: Examples
+description: Protect a controller and a path, guard an API with tokens, show who signed in, change a sign-in view, and seed a client.
+---
+
+Each example is complete. The [API reference](/rails/api/) says what every method takes.
+
+## Protect a controller
+
+```ruby
+class ApplicationController < ActionController::Base
+  include Masks::Controller
+end
+
+class DashboardController < ApplicationController
+  mask
+
+  def show
+    @orders = Order.where(actor_id: masks_actor.id)
+  end
+end
+
+class PostsController < ApplicationController
+  mask :new, :create, :edit, :update, :destroy
+end
+```
+
+`mask` with no arguments covers every action. With action names, it covers those. A signed-out
+visitor goes to the sign-in page and comes back to where they were.
+
+## Protect a path
+
+```ruby
+Rails.application.routes.draw do
+  mount Masks::Server::Engine, at: "/auth"
+
+  mask "/dashboard", "/admin"
+  mask "/reports/*/edit"
+end
+```
+
+A path covers itself and everything under it, ahead of the file server and the router. `*` stands
+for one segment.
+
+## Guard an API with tokens
+
+```ruby
+Rails.application.routes.draw do
+  mount Masks::Server::Engine, at: "/auth"
+
+  mask "/api", with: :token, scope: "orders"
+
+  namespace :api do
+    resources :orders, only: %i[index show]
+  end
+end
+```
+
+```ruby
+module Api
+  class OrdersController < ApplicationController
+    def index
+      render json: Order.where(actor_id: masks_actor.id)
+    end
+  end
+end
+```
+
+The client sends `Authorization: Bearer` with an access token your masks issued. `masks_actor` is
+the person the token was issued to, and the token must carry the `orders` scope.
+
+## Show who signed in
+
+```erb
+<% if masks_actor %>
+  <%= image_tag masks_actor.picture_url, class: "avatar" %>
+  <%= masks_actor.display_name %>
+  <%= link_to "Account", masks_server.root_path %>
+  <%= button_to "Sign out", masks_server.logout_path %>
+<% else %>
+  <%= link_to "Sign in", masks_server.login_path(return_to: request.fullpath) %>
+<% end %>
+```
+
+`masks_actor` is `nil` for a visitor. The sign-in page comes back to `return_to` when it is on your
+own app.
+
+## Let a group in, and ask for a scope
+
+```ruby
+Masks.seed do
+  group "staff", name: "Staff", members: ["ada"]
+
+  client "back-office", redirect_uris: ["https://office.example.com/callback"],
+         allowed_groups: ["staff"], scopes: %w[openid profile orders]
+end
+```
+
+```ruby
+class ReportsController < ApplicationController
+  mask
+
+  before_action { head :forbidden unless masks_actor.holds?("orders") }
+end
+```
+
+`allowed_groups` refuses anyone outside the group at sign-in. A scope is granted to a person in
+`/manage` or by `actor ..., scopes:` in the seed, and `holds?` reads it.
+
+## Give a client its own sign-in policy
+
+```ruby
+Masks.seed do
+  policy signup: true, password_minimum: 12
+  policy "staff", second_factor_required: true, session_lifetime: 8.hours.to_i
+
+  client "back-office", redirect_uris: ["https://office.example.com/callback"], sign_in_policy: "staff"
+end
+```
+
+Sign-ins to the back office need a second factor and end after eight hours. Everyone else follows
+the tenant's policy. [Clients and policies](/rails/overview/#clients-and-policies) lists every
+field.
+
+## Sign in with Google
+
+```ruby
+Masks.seed do
+  provider "google", preset: "google", client_id: ENV["GOOGLE_CLIENT_ID"],
+           client_secret_env: "GOOGLE_CLIENT_SECRET", email_domains: ["example.com"]
+end
+```
+
+The sign-in page offers Google, and only addresses at `example.com` may sign up through it.
+
+## Replace a sign-in view
+
+```erb
+<%# app/views/masks/server/logins/_header.html.erb %>
+<header class="prompt-head">
+  <%= image_tag "logo.svg", alt: "Shop" %>
+  <h1><%= t("logins.#{key}.title") %></h1>
+</header>
+```
+
+Your app's views win over masks' views of the same name. [Themes](/build/themes/) change the
+colors and stylesheet without a view, and the [API reference](/rails/api/#the-sign-in-pages) says
+which files a view can replace.
+
+## Turn a captcha on
+
+```ruby
+Masks.seed do
+  captcha "turnstile", site_key: ENV["TURNSTILE_SITE_KEY"], secret_env: "TURNSTILE_SECRET"
+  policy signup: true, captcha: "signup"
+end
+```
+
+The captcha is asked at signup. `captcha: "always"` asks at every sign-in too.

@@ -1,0 +1,79 @@
+---
+title: Developers
+description: Test an app that uses masks, by hand in development and from its test suite, and contribute to masks.
+---
+
+## Testing by hand
+
+The generator seeds one account for development into `db/seeds.rb`, with the password it printed:
+
+```ruby
+actor "ada", email: "ada@example.com", password: "shop-development" if Rails.env.development?
+```
+
+Sign in at `/auth/login` as `ada` with that password. Signup is open on a fresh tenant, so a second
+account is a signup away, and `bin/rails db:reset` drops every database in `database.yml`, masks'
+included, and seeds again.
+
+| To try                        |                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| A second factor               | Add `otp_secret: "<base32>"` to the actor, or enroll one on the account page at `/auth`. A code for a seeded secret comes from an authenticator app, or from a script, below. |
+| `/manage`                     | Run the generator again with `--manager you@example.com`. The seed then names a manager, and `config.masks.manage` comes out of the initializer. |
+| An emailed link or code       | masks sends through your app's Action Mailer, as [mail](/rails/deployment/#mail) describes. In development, set `config.action_mailer.delivery_method` to `:letter_opener` with that gem, or read the log. |
+| A sign-in policy              | Change `policy` in the seed and run `bin/rails db:seed`. A second run updates what the block names. |
+| A client                      | Seed it, then connect an [SDK](/build/connecting-via-sdk/) or `curl` the [discovery document](/rails/deployment/#discovery). |
+| Production settings           | `config.masks.public_origin_template` and the `_env` keys of the seed read the environment, so a `.env` for development mirrors production. |
+
+```sh
+bin/rails runner 'puts ROTP::TOTP.new("JBSWY3DPEHPK3PXP").now'
+```
+
+## Testing from the suite
+
+A mask reads the actor from the request environment first, under `masks.actor`, and falls back to
+masks' session cookie. So a test signs an actor in by passing one with the request:
+
+```ruby
+class DashboardTest < ActionDispatch::IntegrationTest
+  setup do
+    tenant = Masks::Server::Tenant.find_by!(subdomain: Rails.configuration.masks.tenant)
+    @ada = Masks::Server::Tenancy.switch(tenant) do
+      Masks::Server::Actor.create!(nickname: "ada", password: "a long enough password")
+    end
+  end
+
+  test "a signed-in actor sees the dashboard" do
+    get dashboard_path, env: { "masks.actor" => @ada }
+
+    assert_response :success
+  end
+
+  test "a visitor is sent to sign in" do
+    get dashboard_path
+
+    assert_redirected_to masks_server.login_path(return_to: dashboard_path)
+  end
+end
+```
+
+This works for `mask` in a controller and for `mask` in routes alike, since both read the same key.
+In a controller test, set `@request.env["masks.actor"]` before the request.
+
+Every query on masks' tables runs inside `Masks::Server::Tenancy.switch`, because row-level security
+limits each query to one tenant's rows. Outside the switch, a query returns no rows. The tenant
+exists in the test database once `bin/rails db:prepare` and `bin/rails db:seed`, or
+`bin/rails masks:tenants`, have run against it.
+
+An API under `with: :token` wants a real token. The test of an API action is a test of the action
+with `masks.actor` set, as above. The token check itself belongs to masks, and the [Ruby SDK's
+fake issuer](/reference/ruby/client/#masksclientfake) covers an app that accepts tokens from another
+masks.
+
+## Contributing
+
+masks is open source at [github.com/masksrb/masks](https://github.com/masksrb/masks). The `engine/`
+directory is the gem, `server/` is the Rails app the container image runs, `client/` is the
+`masks-client` gem, and `docs/` is this site. Issues and pull requests are welcome, and the README
+there says how to run the engine's own tests. Report a security problem through
+[SECURITY.md](https://github.com/masksrb/masks/blob/main/SECURITY.md), not an issue. Prose in the
+repo follows the [style guide](/reference/style-guide/).

@@ -62,7 +62,7 @@ masks: demo is not set up. Its setup token is 7Hq2…
 - `MASKS_SETUP_TOKEN` replaces every generated token with one token. Outside development, it must be
   at least 24 characters long.
 - A tenant whose [declared file](/build/self-hosting/#declaring-apps-in-a-file) or Rails
-  [seed](/rails/clients/#seeding-clients-and-managers) names a manager has no screen to set up. The
+  [seed](/rails/overview/#seeds) names a manager has no screen to set up. The
   manager signs in with the seeded password, or opens the invitation link masks printed and sets one.
 - With `MASKS_MANAGE=false`, there is no screen either, and no manager: the tenant counts as set up
   as soon as it exists, and the file or seed runs it.
@@ -86,8 +86,8 @@ without a restart. An environment variable can pin some of them for every tenant
 `/manage` cannot change them. See [environment variables](/reference/environment/#sign-in-policy).
 
 A tenant with no mail service of its own uses the server's SMTP settings, `MASKS_SMTP_ADDRESS` and
-`MASKS_MAIL_FROM`. With neither, a manager passes each invitation and password reset link along by
-hand.
+`MASKS_MAIL_FROM`, or in [Engine mode](/rails/deployment/#mail) the app's own Action Mailer. With
+none of them, a manager passes each invitation and password reset link along by hand.
 
 ## Actors
 

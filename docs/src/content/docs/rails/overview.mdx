@@ -1,17 +1,25 @@
 ---
-title: Installing
+title: Overview
 description: Add the masks gem to a Rails app, run the generator, and sign in.
 ---
 
-masks is a Rails application, so it can run inside another Rails app. In Engine mode, your app
-mounts masks at a path or on a subdomain, people sign in through it, and your controllers and
-routes read who signed in. masks keeps its own database, session, and secrets. Your app is in
-charge: there is no `/manage` and no manager unless you ask for them.
+
+masks is a Rails application, so it can run inside another Rails app. The `masks` gem runs in
+one of three modes:
+
+| Mode   | Your app                                                                                        |
+| ------ | ----------------------------------------------------------------------------------------------- |
+| Engine | Mounts masks at a path or on a subdomain. People sign in through it, and your controllers and routes read who signed in. This section. |
+| Client | Signs people in against a masks that runs somewhere else, with the `masks-client` gem. See [against another masks](/rails/client-mode/). |
+| Server | Is a masks server and nothing else, with masks mounted at the root. See [deployment](/rails/deployment/#a-server-and-nothing-else). |
+
+In Engine mode, masks keeps its own database, session, and secrets. Your app is in charge: there is
+no `/manage` and no manager unless you ask for them.
 
 :::note
-A masks server of its own, with your Rails app in [Client mode](/rails/client-mode/), is the
-simpler way to run masks, and more than one app can sign in through it. Engine mode fits one app
-that wants sign-in inside its own process.
+A masks server of its own, with your Rails app in Client mode, is the simpler way to run masks,
+and more than one app can sign in through it. Engine mode fits one app that wants sign-in inside
+its own process.
 :::
 
 ## Get started
@@ -30,6 +38,9 @@ that wants sign-in inside its own process.
 
 3. Sign in at `/auth/login` with the development account the generator printed, or sign up.
 
+[Examples](/rails/examples/) shows what to write next, and the [API reference](/rails/api/) lists
+every method.
+
 The generator takes these options:
 
 | Option                | Default  |                                                           |
@@ -39,7 +50,7 @@ The generator takes these options:
 | `--database`          | `masks`  | The `database.yml` entry masks keeps its tables in.       |
 | `--tenant`            | `app`    | The tenant your app's accounts belong to.                 |
 | `--manager`           |          | Serve `/auth/manage`, with this email as its first manager. |
-| `--mode`              | `engine` | `server` makes the app [a server and nothing else](/rails/server-mode/). |
+| `--mode`              | `engine` | `server` makes the app [a server and nothing else](/rails/deployment/#a-server-and-nothing-else). |
 | `--ldap`              |          | Serve [LDAP](/build/ldap/) from Puma too.                 |
 | `--no-database-tasks` |          | Stop after the files are written.                         |
 
@@ -52,8 +63,8 @@ The generator writes these files, then runs `bin/rails db:prepare` and `bin/rail
 | `config/initializers/masks.rb` | The settings below.                                                |
 | `db/seeds.rb`                  | A `Masks.seed` block. See [seeds](#seeds).                         |
 | `config/routes.rb`             | `mount Masks::Server::Engine, at: "/auth"`.                        |
-| `config/database.yml`          | A `masks` entry in each environment. See [database](/rails/database/). |
-| `config/recurring.yml`         | masks' maintenance jobs. See [jobs](/rails/database/#jobs).        |
+| `config/database.yml`          | A `masks` entry in each environment. See [deployment](/rails/deployment/#a-database-of-its-own). |
+| `config/recurring.yml`         | masks' maintenance jobs. See [jobs](/rails/deployment/#jobs).        |
 
 ### Configuration
 
@@ -253,77 +264,3 @@ An organization's policy comes before a client's, and a client's before the tena
 | `authorization_details_schemas`         | The types the client accepts as a resource, each with a `label` and a `schema`.      |
 
 The [manage API reference](/reference/manage/#updateclientpayload) describes each one.
-
-### Ruby/Rails API
-
-Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature set.
-
-| In a              | Use                                                              |
-| ----------------- | ---------------------------------------------------------------- |
-| Controller        | `mask`, then `masks_actor`.                                      |
-| Route             | `mask "/admin"`, or `with: :token` for an API.                   |
-| View              | `masks_actor.display_name` and `masks_server.login_path`.        |
-| API               | `request.env["masks.token"]`, the token that passed.             |
-| Test              | `get dashboard_path, env: { "masks.actor" => ada }`.             |
-
-```ruby
-class ApplicationController < ActionController::Base
-  include Masks::Controller
-end
-
-class DashboardController < ApplicationController
-  mask
-
-  def show
-    @orders = Order.where(actor_id: masks_actor.id)
-  end
-end
-```
-
-```ruby
-Rails.application.routes.draw do
-  mount Masks::Server::Engine, at: "/auth"
-
-  mask "/admin"
-  mask "/api", with: :token, scope: "orders"
-end
-```
-
-Each page of this section takes one part further:
-
-- [Protecting controllers and routes](/rails/protecting/): what `mask` covers, and how masks stack.
-- [The signed-in actor](/rails/actors/): what `masks_actor` holds, and the sign-in and account pages.
-- [Clients](/rails/clients/): registering the apps that sign in.
-- [APIs and tokens](/rails/apis/): guarding an API with `with: :token`.
-- [Testing](/rails/testing/): signing an actor in from a test.
-
-### Deployment
-
-masks needs Ruby 3.4, Rails 8.1, and Postgres. Its database role must hold neither `SUPERUSER`
-nor `BYPASSRLS`, because [row-level security](/build/security/#tenant-isolation) keeps one
-tenant's rows away from another's. The generator checks the role.
-
-| On each deploy             |                                                             |
-| -------------------------- | ----------------------------------------------------------- |
-| `bin/rails db:prepare`     | Creates, migrates, and seeds masks' database with your app's. |
-| `bin/rails masks:tenants`  | Creates the tenant if it is missing, and runs a release's tasks once. |
-| A Solid Queue worker       | Serves the `maintenance`, `logout`, `mailers`, and `streams` queues. |
-| A shared cache             | `:solid_cache_store`, `:redis_cache_store`, or `:mem_cache_store`. |
-
-In production, masks builds the issuer and every emailed link from
-`config.masks.public_origin_template`, including the mount path. Mounted at a path, masks answers
-discovery at the root too, with the path after the document:
-
-```
-GET /.well-known/openid-configuration/auth
-GET /.well-known/oauth-authorization-server/auth
-```
-
-Upgrading the gem is `bundle update masks`, then a deploy. A release whose notes carry a line that
-starts with `Operator:` needs a step from you, and names it there.
-
-Set `config.masks.secret` before the first deploy, and keep it with your other credentials.
-Changing it signs everyone out and makes what masks encrypted unreadable.
-
-[Deploying](/rails/deploying/) and [Database, jobs, and cache](/rails/database/) go through each of
-these in full.

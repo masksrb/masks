@@ -1,0 +1,148 @@
+---
+title: API Reference
+description: Every method, route helper, and request key the masks gem gives a Rails app.
+---
+
+Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature set.
+
+| In a       | Use                                                              |
+| ---------- | ---------------------------------------------------------------- |
+| Controller | `mask`, then `masks_actor`.                                      |
+| Route      | `mask "/admin"`, or `with: :token` for an API.                   |
+| View       | `masks_actor.display_name` and `masks_server.login_path`.        |
+| API        | `request.env["masks.token"]`, the token that passed.             |
+| Test       | `get dashboard_path, env: { "masks.actor" => ada }`.             |
+| Seed       | `Masks.seed`. See [seeds](/rails/overview/#seeds).               |
+
+## `Masks::Controller`
+
+Include it in `ApplicationController`. It adds `mask` to the class and `masks_actor` to every
+action and view.
+
+| Method                      |                                                                                   |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| `mask`                      | Every action needs a signed-in actor.                                             |
+| `mask :new, :create`        | Only those actions do.                                                            |
+| `mask except: :index`       | Every action but those.                                                           |
+| `masks_actor`               | The actor who signed in, a `Masks::Server::Actor`, or `nil`.                      |
+| `masks_server`              | The engine's route helpers.                                                       |
+
+A signed-out visitor is sent to the sign-in page and comes back to where they were. masks follows
+a return path only when it is on your own app.
+
+## `mask` in routes
+
+```ruby
+Rails.application.routes.draw do
+  mount Masks::Server::Engine, at: "/auth"
+
+  mask "/dashboard", "/admin"
+  mask "/reports/*/edit"
+  mask "/api", with: :token, scope: "orders"
+end
+```
+
+| Argument         |                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------- |
+| A path           | Covers itself and everything under it, by whole segments. `/admin` covers `/admin/users` and leaves `/administrators` alone. |
+| `*` in a path    | One segment.                                                                      |
+| `with: :session` | The default. A page request goes to the sign-in page and comes back. Any other request gets 401. |
+| `with: :token`   | Wants a live access token in the `Authorization` header.                          |
+| `scope:`         | One scope or a space-separated list the token must carry.                         |
+
+A route mask runs ahead of the file server and the router, so it also covers a mounted engine and
+files under `public/`. A mask over the path masks is mounted at, or over its assets, is ignored,
+so the sign-in page stays reachable.
+
+Masks stack. A request passes every mask on its way in, so a controller under a masked path that
+adds `mask` or a `before_action` of its own runs after the route's check.
+
+## The request environment
+
+Both kinds of mask leave who passed in the request environment:
+
+| Key                         |                                                                                   |
+| --------------------------- | --------------------------------------------------------------------------------- |
+| `request.env["masks.actor"]` | The actor. A test sets it to sign an actor in.                                   |
+| `request.env["masks.token"]` | The `Masks::Server::AccessToken` that passed, with its `scopes`, `client`, and `actor`. |
+
+## `Masks::Server::Actor`
+
+The columns a controller reads most:
+
+|                                  |                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| `id`                             | The row's id.                                                                |
+| `uuid`                           | The stable identifier that tokens carry as `sub`.                            |
+| `nickname`                       | The handle the person signs in with. Unique on the tenant.                   |
+| `name`                           | The full name.                                                               |
+| `display_name`                   | The name, or the nickname when there is no name.                             |
+| `email`                          | The address.                                                                 |
+| `email_verified_at`              | When the address was confirmed, or `nil`.                                    |
+| `scopes`                         | The scopes a manager granted, as one string.                                 |
+| `holds?("orders")`               | Whether one scope is held.                                                   |
+| `group_labels`                   | The keys of the groups the actor is in.                                      |
+| `groups`                         | The same groups, as records.                                                 |
+| `organizations`                  | The [organizations](/build/organizations/) the actor has joined.             |
+| `avatar`                         | The uploaded photo.                                                          |
+| `picture_url`                    | The `picture` claim: the photo, or an identicon.                             |
+
+Keep your own tables keyed on `id` or `uuid`. A nickname or email can change.
+
+## `masks_server` routes
+
+|                                                  |                                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| `masks_server.login_path(return_to: path)`       | The sign-in page. It comes back to `return_to` on your own app.   |
+| `masks_server.logout_path`                       | Ends the masks session. Link it with `button_to`.                 |
+| `masks_server.root_path`                         | The account page, where a person manages passkeys, second factors, connected accounts, and sessions. |
+
+masks keeps its session in its own cookie, `_masks_session`. Signing in never resets your app's
+session, and your app's cookie jar cannot read masks' cookies. On a subdomain, masks has its own
+origin, and its cookies stay there: sign your app in with [Client mode](/rails/client-mode/) and
+set `MASKS_ISSUER` to that subdomain.
+
+## Tokens
+
+An API under `with: :token` accepts the access tokens your masks issues to the
+[clients](/rails/overview/#clients-and-policies) you registered.
+
+| Request                                                     | Answer                                                     |
+| ----------------------------------------------------------- | ---------------------------------------------------------- |
+| No token, an expired or revoked one, or one another masks issued | 401 with a `WWW-Authenticate: Bearer` challenge, `error="invalid_token"`. |
+| A token without every scope in `scope:`                     | 403, `error="insufficient_scope"`.                         |
+| A token whose audience names other resources and leaves this app out | 401, `invalid_token`.                             |
+| A token [bound to a key with DPoP](/build/security/#binding-a-token-with-dpop) | 401. Route masks accept bearer tokens only. |
+| A token of a suspended actor                                | 401.                                                       |
+
+masks puts a scope in a token only for a person who holds it, so a client asking for a scope never
+gives anyone more access. A client is given the issuer, such as `https://app.example.com/auth`,
+and reads discovery from it, as [deployment](/rails/deployment/#discovery) describes. It can also
+[exchange a token](/build/connecting-via-sdk/#exchanging-a-token) for one aimed at another
+resource, or hold a [delegation](/build/connecting-via-sdk/#delegation) to a provider account.
+
+## `Masks.seed`
+
+`Masks.seed` in `db/seeds.rb` takes `settings`, `policy`, `captcha`, `actor`, `manager`, `group`,
+`provider`, `client`, `sender`, `mail_template`, `logo`, and `tenant`.
+[Seeds](/rails/overview/#seeds) and [clients and policies](/rails/overview/#clients-and-policies)
+list every key of each.
+
+## The sign-in pages
+
+masks renders the sign-in, signup, and account pages. [Themes](/build/themes/) set their logo,
+color, and stylesheet, and a theme under `themes/` in your app is served with them. For more than
+a stylesheet, your app's views win over masks' views of the same name, as with any Rails engine:
+
+| File in your app                                       | Replaces                                       |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| `app/views/layouts/masks/server/application.html.erb`  | The frame around every page masks renders.     |
+| `app/views/masks/server/logins/_identify.html.erb`     | One prompt of the sign-in flow, here the first. |
+| `app/views/masks/server/logins/_header.html.erb`       | The heading above each prompt.                 |
+
+A prompt partial receives `login`, whose `as_json` holds what the prompt needs, and posts an `event`
+to `login_path` the way masks' own partial does. Copy the partial from the gem and change it, and
+read a release's notes before upgrading, since the partials are not a stable API. Keep the hidden
+`rid` field and the event names, and masks' sign-in logic stays as it is. Which factors are asked,
+when a captcha appears, and what a password must be come from the
+[sign-in policy](/rails/overview/#clients-and-policies), not from the views.

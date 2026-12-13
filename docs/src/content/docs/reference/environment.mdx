@@ -24,7 +24,7 @@ text, so a true or false setting is the text `true` or `false`.
 
 | Variable | Default | |
 | --- | --- | --- |
-| `MASKS_MODE` | `server` | `server` runs masks as its own app. `engine` runs it mounted inside another Rails app, with its own database, session, and secrets. `config.masks.mode` sets the same thing. See [engine mode](/rails/installing/). |
+| `MASKS_MODE` | `server` | `server` runs masks as its own app. `engine` runs it mounted inside another Rails app, with its own database, session, and secrets. `config.masks.mode` sets the same thing. See [engine mode](/rails/overview/). |
 | `MASKS_MANAGE` | `true` | `false` serves no `/manage`, no manage API, and no setup screen: each tenant counts as set up as soon as it exists, and is run from a [declared file](/build/self-hosting/#declaring-apps-in-a-file) or, in engine mode, `db/seeds.rb`. Production then needs `MASKS_PUBLIC_ORIGIN_TEMPLATE`, since no setup screen keeps the address. `config.masks.manage` sets the same thing. |
 
 ### Required in production
@@ -141,9 +141,13 @@ Without `MASKS_SMTP_ADDRESS`, the server sends no mail of its own. A tenant then
 service to send invitations, codes, and password resets. When a tenant has a mail service, masks
 uses it instead of these settings.
 
+In [Engine mode](/rails/overview/), masks also sends through the app's own Action Mailer when
+`config.action_mailer.delivery_method` is set, from the address in
+`config.action_mailer.default_options`. See [mail](/rails/deployment/#mail).
+
 | Variable | Default | |
 | --- | --- | --- |
-| `MASKS_MAIL_FROM` | none | The `From` address, such as `masks <auth@example.com>`. In production, it requires `MASKS_SMTP_ADDRESS`. |
+| `MASKS_MAIL_FROM` | none | The `From` address, such as `masks <auth@example.com>`. In production, it requires `MASKS_SMTP_ADDRESS` or the app's Action Mailer. |
 | `MASKS_SMTP_ADDRESS` | none | The SMTP server's hostname. Setting it turns on SMTP delivery. |
 | `MASKS_SMTP_PORT` | `587` | The SMTP server's port. |
 | `MASKS_SMTP_TLS` | `true` on port 465, otherwise `false` | `true` connects over TLS (Transport Layer Security, the encryption HTTPS uses). `false` connects without encryption and then switches to it with `STARTTLS`. masks checks the server's certificate in both cases. |
