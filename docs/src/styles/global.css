@@ -451,24 +451,39 @@
 }
 
 .sl-markdown-content table {
+  display: table;
   width: 100%;
+  margin-block: 1rem 1.5rem;
+  border-collapse: collapse;
   font-size: var(--sl-text-sm);
-  line-height: 1.55;
+  line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
 
 .sl-markdown-content :is(th, td) {
   vertical-align: baseline;
-  padding-block: 0.55rem;
-  border-bottom: 0;
+  text-align: left;
+  padding: 0.6rem 1.25rem 0.6rem 0;
+  border: 0;
+  border-bottom: 1px solid var(--sl-color-hairline-light);
+}
+
+.sl-markdown-content :is(th, td):last-child {
+  padding-right: 0;
+}
+
+/* Every column but the last hugs its longest token; the last takes the rest. */
+.sl-markdown-content table:not(.parity) :is(th, td):not(:last-child) {
+  width: 1%;
 }
 
 .sl-markdown-content th {
-  font-size: var(--sl-text-sm);
-  letter-spacing: 0;
-  text-transform: none;
+  font-size: var(--sl-text-xs);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
   font-weight: 600;
   color: var(--sl-color-gray-3);
+  border-bottom-color: var(--sl-color-hairline);
 }
 
 /* In a headerless table the first column is the term being defined. */
@@ -477,13 +492,14 @@
   font-weight: 600;
 }
 
-table code {
-  overflow-wrap: anywhere;
+.sl-markdown-content td code {
+  white-space: nowrap;
 }
 
-@media (min-width: 50rem) {
-  table code {
-    white-space: nowrap;
+@media (max-width: 50rem) {
+  .sl-markdown-content td:last-child code {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

@@ -3,19 +3,15 @@ title: Installing
 description: Add the masks gem to a Rails app, run the generator, and sign in.
 ---
 
-masks is a Rails application, so it can run inside another Rails app.
-
-In Engine mode, your app mounts masks at a path or on a subdomain. People sign in through it, and
-your controllers and routes read who signed in. masks keeps its own database, session, and
-secrets, apart from the app around it. The Rails API protects controllers and routes, reads the
-signed-in actor, and seeds the tenant, its people, and its clients from `db/seeds.rb`. Your app
-is the one in charge, so there is no `/manage` and no manager unless you ask for them.
+masks is a Rails application, so it can run inside another Rails app. In Engine mode, your app
+mounts masks at a path or on a subdomain, people sign in through it, and your controllers and
+routes read who signed in. masks keeps its own database, session, and secrets. Your app is in
+charge: there is no `/manage` and no manager unless you ask for them.
 
 :::note
 A masks server of its own, with your Rails app in [Client mode](/rails/client-mode/), is the
-simpler way to run masks. The server gets its own address, its own deploys, and its own database,
-and more than one app can sign in through it. Engine mode fits one app that wants sign-in inside
-its own process. [Self-hosting](/build/self-hosting/) runs the server from the container image.
+simpler way to run masks, and more than one app can sign in through it. Engine mode fits one app
+that wants sign-in inside its own process.
 :::
 
 ## Get started
@@ -36,36 +32,30 @@ its own process. [Self-hosting](/build/self-hosting/) runs the server from the c
 
 The generator takes these options:
 
-| Option                | Default   |                                                                      |
-| --------------------- | --------- | -------------------------------------------------------------------- |
-| `--at`                | `/auth`   | The path masks is mounted at.                                        |
-| `--host`              |           | A subdomain to serve masks on, in place of a path.                   |
-| `--database`          | `masks`   | The `database.yml` entry masks keeps its tables in.                  |
-| `--tenant`            | `app`     | The tenant your app's accounts belong to.                            |
-| `--manager`           |           | Serve `/auth/manage`, and seed this email as its first manager. Without it, masks serves no `/manage`. |
-| `--mode`              | `engine`  | `server` makes the app [a server and nothing else](/rails/server-mode/). |
-| `--no-database-tasks` |           | Stop after the files are written.                                    |
-| `--ldap`              |           | Add `plugin :masks_ldap` to `config/puma.rb`, so Puma also serves [LDAP](/build/ldap/). |
+| Option                | Default  |                                                           |
+| --------------------- | -------- | --------------------------------------------------------- |
+| `--at`                | `/auth`  | The path masks is mounted at.                             |
+| `--host`              |          | A subdomain to serve masks on, in place of a path.        |
+| `--database`          | `masks`  | The `database.yml` entry masks keeps its tables in.       |
+| `--tenant`            | `app`    | The tenant your app's accounts belong to.                 |
+| `--manager`           |          | Serve `/auth/manage`, with this email as its first manager. |
+| `--mode`              | `engine` | `server` makes the app [a server and nothing else](/rails/server-mode/). |
+| `--ldap`              |          | Serve [LDAP](/build/ldap/) from Puma too.                 |
+| `--no-database-tasks` |          | Stop after the files are written.                         |
 
 ## Next steps
 
-The generator adds the following to your app:
+The generator writes these files, then runs `bin/rails db:prepare` and `bin/rails db:seed`:
 
-| File                                   |                                                                                                                      |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `config/initializers/masks.rb`         | The mode, the database entry, and the tenant, shown below.                                                           |
-| `db/seeds.rb`                          | A `Masks.seed` block that names the tenant, opens signup, and seeds a development account. See [seeds](#seeds).      |
-| `config/routes.rb`                     | `mount Masks::Server::Engine, at: "/auth"`, or the same inside a `constraints(host:)` block for a subdomain.         |
-| `config/database.yml`                  | A `masks` entry in each environment. See [a database of its own](/rails/database/#a-database-of-its-own).            |
-| `config/recurring.yml`                 | One line that schedules masks' maintenance jobs. See [jobs](/rails/database/#jobs).                                  |
-
-It then runs `bin/rails db:prepare` and `bin/rails db:seed`. The seed creates the tenant and, in
-development, one account with the password written into `db/seeds.rb`. After `--no-database-tasks`,
-run them yourself.
+| File                           |                                                                    |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `config/initializers/masks.rb` | The settings below.                                                |
+| `db/seeds.rb`                  | A `Masks.seed` block. See [seeds](#seeds).                         |
+| `config/routes.rb`             | `mount Masks::Server::Engine, at: "/auth"`.                        |
+| `config/database.yml`          | A `masks` entry in each environment. See [database](/rails/database/). |
+| `config/recurring.yml`         | masks' maintenance jobs. See [jobs](/rails/database/#jobs).        |
 
 ### Configuration
-
-The initializer holds the settings that name where masks lives:
 
 ```ruby
 Rails.application.configure do
@@ -76,42 +66,38 @@ Rails.application.configure do
 end
 ```
 
-| Setting                               |                                                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `config.masks.mode`                   | `:engine` or `:server`. `MASKS_MODE` sets it too.                                                 |
-| `config.masks.database`               | The `database.yml` entry masks uses. Required.                                                    |
-| `config.masks.tenant`                 | The tenant your app's people belong to. `MASKS_TENANT` sets it too.                               |
-| `config.masks.secret`                 | The secret masks signs and encrypts with. Without it, masks derives one from your app's `secret_key_base`. |
-| `config.masks.public_origin_template` | The issuer, including the path masks is mounted at. `MASKS_PUBLIC_ORIGIN_TEMPLATE` sets it too. See [the public address](/rails/deploying/#the-public-address). |
-| `config.masks.manage`                 | `false` serves no `/manage`, no manage API, and no setup screen, so the tenant is run from `db/seeds.rb` alone and needs no manager. The generator writes it unless `--manager` is given. `MASKS_MANAGE` sets it too. |
+| Setting                               |                                                                  |
+| ------------------------------------- | ---------------------------------------------------------------- |
+| `config.masks.mode`                   | `:engine` or `:server`.                                          |
+| `config.masks.database`               | The `database.yml` entry masks uses.                             |
+| `config.masks.tenant`                 | The tenant your app's people belong to.                          |
+| `config.masks.manage`                 | `false` serves no `/manage`, no manage API, and no setup screen. |
+| `config.masks.secret`                 | What masks signs and encrypts with. Derived from `secret_key_base` when unset. |
+| `config.masks.public_origin_template` | The issuer, such as `https://app.example.com/auth`. Production needs it with `/manage` off. |
 
-Everything else is off, or left to each tenant's managers in `/manage`, until a variable in the
-environment turns it on. masks reads them when the app boots.
+`MASKS_MODE`, `MASKS_TENANT`, `MASKS_MANAGE`, and `MASKS_PUBLIC_ORIGIN_TEMPLATE` set the same
+things from the environment. Everything else is off until a variable turns it on:
 
-| To                                                           | Set                                                                    |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Send invitations, codes, and password resets by email        | `MASKS_MAIL_FROM` and `MASKS_SMTP_ADDRESS`. See [mail](/reference/environment/#mail). A tenant with a mail service of its own in `/manage` sends through that instead. |
-| Pin a sign-in rule for every tenant                          | `MASKS_NAMED_BY`, `MASKS_PKCE_REQUIRED`, `MASKS_DYNAMIC_REGISTRATION`, `MASKS_DYNAMIC_CLIENT_SCOPES`, `MASKS_BROWSERS_ONLY`, or `MASKS_BLOCKED_AGENTS`. See [sign-in policy](/reference/environment/#sign-in-policy). |
-| Change a rate limit                                          | The limit's variable, such as `MASKS_ATTEMPT_LIMIT`. See [rate limits](/reference/environment/#rate-limits). |
-| Name the city and country a sign-in came from                | `MASKS_GEOIP_PATH`. See [location](/reference/environment/#location). |
-| Let masks call apps on a private network                     | `MASKS_OUTBOUND_ALLOWED`. See [outbound calls](/reference/environment/#outbound-calls). |
-| Serve LDAP                                                   | `--ldap` on the generator, then `MASKS_LDAP_PORT`, `MASKS_LDAP_CERT`, and `MASKS_LDAP_KEY`. See [LDAP](/build/ldap/). |
-| Apply a declared file of clients, groups, and managers when `bin/rails masks:tenants` runs | `MASKS_CONFIG`. [Seeds](#seeds) do the same from `db/seeds.rb`. |
-| Get back into a locked account                               | `MASKS_RECOVER`. See [getting back into a locked account](/build/self-hosting/#getting-back-into-a-locked-account). |
-| Hear about a newer release in `/manage`                      | `MASKS_RELEASE_CHECK=true`.                                            |
-| Style the sign-in pages                                      | A stylesheet under `themes/` in your app, or `MASKS_THEMES_PATH`. See [themes](/build/themes/). |
+| Variable                                                      |                                                     |
+| ------------------------------------------------------------- | --------------------------------------------------- |
+| `MASKS_MAIL_FROM`, `MASKS_SMTP_ADDRESS`                       | Send invitations, codes, and resets by [email](/reference/environment/#mail). |
+| `MASKS_NAMED_BY`                                              | Pin a sign-in rule for every tenant, with the other [sign-in policy](/reference/environment/#sign-in-policy) variables. |
+| `MASKS_ATTEMPT_LIMIT`                                         | Change a [rate limit](/reference/environment/#rate-limits). |
+| `MASKS_GEOIP_PATH`                                            | Name the city and country a sign-in came from.      |
+| `MASKS_OUTBOUND_ALLOWED`                                      | Let masks call apps on a private network.           |
+| `MASKS_LDAP_PORT`, `MASKS_LDAP_CERT`, `MASKS_LDAP_KEY`        | Serve [LDAP](/build/ldap/), after `--ldap`.         |
+| `MASKS_CONFIG`                                                | A [declared file](/build/self-hosting/#declaring-apps-in-a-file), applied by `bin/rails masks:tenants`. |
+| `MASKS_RECOVER`                                               | Get back into a [locked account](/build/self-hosting/#getting-back-into-a-locked-account). |
+| `MASKS_THEMES_PATH`                                           | Style the sign-in pages with [themes](/build/themes/). |
 
-[Environment variables](/reference/environment/#server) lists every variable. The ones that belong
-to the container image, such as `POSTGRES_HOST`, `MASKS_MASTER_KEY`, `MASKS_TRUSTED_PROXIES`, and
-`RAILS_FORCE_SSL`, are not read by the gem. Your app sets up its database, encryption keys,
-proxies, and SSL the way any Rails app does, and masks follows `config.action_dispatch.trusted_proxies`.
+[Environment variables](/reference/environment/#server) lists every one. Variables that belong to
+the container image, such as `POSTGRES_HOST` and `RAILS_FORCE_SSL`, are not read by the gem: your
+app sets up its database, keys, proxies, and SSL the way any Rails app does.
 
 ### Seeds
 
-`Masks.seed` in `db/seeds.rb` brings any database to the state your app expects: the tenant, its
-sign-in policy, its people, its groups, and the clients that sign in through it. `bin/rails db:prepare`
-seeds a new database, and `bin/rails db:seed` runs it again. A second run updates what the block
-names and leaves everything else, so it is safe on a production database.
+`Masks.seed` in `db/seeds.rb` brings any database to the state your app expects. `db:prepare`
+seeds a new database, `db:seed` runs it again, and a second run changes only what the block names.
 
 ```ruby
 Masks.seed do
@@ -135,47 +121,22 @@ Masks.seed do
 end
 ```
 
-- `policy` sets the tenant's sign-in policy: whether signup is open, what names an account, which
-  factors are offered, session lengths, and the rest of what the **Sign-in** page in `/manage`
-  holds. The keys are the sign-in policy's fields in the [manage API](/reference/manage/).
-- `actor` creates a person by nickname, with an `email` and the `scopes` your app grants. With
-  `password`, they sign in at once, and with `otp_secret`, a base32 secret, their authenticator app
-  is set up too. Both are the first value only: a later run never changes a credential the person
-  has. `password_env` and `otp_secret_env` name variables to read instead. Without a password, masks
-  prints an invitation link once, and the person sets a password by opening it.
-- `manager` is an `actor` who holds the manage scope and is named by email. It matters only with
-  `/manage` on, and the generator writes one with `--manager`.
-- `settings` takes the tenant's `name`, `accent_color`, and link lifetimes.
-- `group` takes a name and the nicknames or emails of members who already have accounts.
-- `client` takes the keys of an app in a [declared file](/build/self-hosting/#declaring-apps-in-a-file).
-  Without `client_secret_env`, masks makes a secret the first time and prints it once.
-- A `tenant "shop" do ... end` block names the tenant, when the server serves more than one.
+| Entry      |                                                                                   |
+| ---------- | --------------------------------------------------------------------------------- |
+| `settings` | The tenant's `name`, `accent_color`, and link lifetimes.                          |
+| `policy`   | The sign-in policy, with the fields of the [manage API](/reference/manage/).      |
+| `actor`    | A person by nickname, with `email`, `scopes`, and a first `password` or `otp_secret`. |
+| `manager`  | An actor with the manage scope, by email. Only with `/manage` on.                 |
+| `group`    | A name and the nicknames or emails of its members.                                |
+| `client`   | The keys of an app in a [declared file](/build/self-hosting/#declaring-apps-in-a-file). |
+| `tenant`   | A block that names the tenant, when the server serves more than one.              |
 
-A plain Rails `if` keeps development entries out of production, and the generator writes the
-development account behind one. With `--manager`, the manager's password and secret come from
-`MASKS_MANAGER_PASSWORD` and `MASKS_MANAGER_OTP_SECRET` outside development, so set them before the
-first deploy. The code for a seeded secret comes from an authenticator app that holds it, or from a
-script:
-
-```sh
-bin/rails runner 'puts ROTP::TOTP.new(ENV.fetch("MASKS_MANAGER_OTP_SECRET")).now'
-```
-
-A key masks does not read stops the seed with an error that names it. [Clients](/rails/clients/)
-covers each entry.
+A password or `otp_secret` is the first value only: a later run never changes a credential the
+person has. `password_env` and `otp_secret_env` read a variable instead. Without a password, the
+seed prints an invitation link once. Without `client_secret_env`, it prints a client secret once.
+A key masks does not read stops the seed with an error that names it.
 
 ### Rails API
-
-Your app reaches masks through a few methods and route helpers.
-
-| In                    | Use                                                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| A controller          | `include Masks::Controller`, then `mask` to name the actions that need a signed-in actor. `masks_actor` is the actor, a `Masks::Server::Actor`, or `nil`. |
-| `config/routes.rb`    | `mask "/admin"` covers a path and everything under it. `mask "/api", with: :token, scope: "orders"` wants an access token with that scope. |
-| A view                | `masks_actor.display_name`, `masks_server.login_path(return_to: request.fullpath)`, `masks_server.logout_path`, and `masks_server.root_path` for the account page. |
-| An API                | `request.env["masks.token"]` is the `Masks::Server::AccessToken` that passed, with its `scopes`, `client`, and `actor`. |
-| A test                | `get dashboard_path, env: { "masks.actor" => ada }` signs an actor in without a session.          |
-| `db/seeds.rb`         | `Masks.seed`, as above.                                                                                          |
 
 ```ruby
 class ApplicationController < ActionController::Base
@@ -200,50 +161,51 @@ Rails.application.routes.draw do
 end
 ```
 
+| In a              | Use                                                              |
+| ----------------- | ---------------------------------------------------------------- |
+| Controller        | `mask`, then `masks_actor`.                                      |
+| Route             | `mask "/admin"`, or `with: :token` for an API.                   |
+| View              | `masks_actor.display_name` and `masks_server.login_path`.        |
+| API               | `request.env["masks.token"]`, the token that passed.             |
+| Test              | `get dashboard_path, env: { "masks.actor" => ada }`.             |
+
 Each page of this section takes one part further:
 
 - [Protecting controllers and routes](/rails/protecting/): what `mask` covers, and how masks stack.
-- [The signed-in actor](/rails/actors/): what `masks_actor` holds, and the sign-in, sign-out, and account pages.
-- [Clients](/rails/clients/): registering the apps that sign in, in `/manage` or from the seed.
-- [APIs and tokens](/rails/apis/): guarding an API with `with: :token`, and what is refused.
+- [The signed-in actor](/rails/actors/): what `masks_actor` holds, and the sign-in and account pages.
+- [Clients](/rails/clients/): registering the apps that sign in.
+- [APIs and tokens](/rails/apis/): guarding an API with `with: :token`.
 - [Testing](/rails/testing/): signing an actor in from a test.
 
 The [Ruby API docs](/api/ruby/) list every class and method in the gem.
 
 ### Operations
 
-masks needs Ruby 3.4, Rails 8.1, and Postgres. Its role on the database must hold neither
-`SUPERUSER` nor `BYPASSRLS`, because [row-level security](/build/security/#tenant-isolation) is
-what keeps one tenant's rows away from another's, and those roles see through it. The generator
-checks the role before it prepares the database.
+masks needs Ruby 3.4, Rails 8.1, and Postgres. Its database role must hold neither `SUPERUSER`
+nor `BYPASSRLS`, because [row-level security](/build/security/#tenant-isolation) keeps one
+tenant's rows away from another's. The generator checks the role.
 
-| At boot and on each deploy            |                                                                                                                                        |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `bin/rails db:prepare`                | Creates and migrates masks' database with your app's. masks' migrations come from the `migrations_paths` the generator wrote into `database.yml`, so `db:migrate` runs them too. A new database is seeded from `db/seeds.rb`. |
-| `bin/rails masks:tenants`             | Creates the tenant `config.masks.tenant` names if it is missing, and runs the tasks a release asks for, such as re-encrypting after a key change. When several replicas start together, the first one does each task and the others skip it. |
-| A Solid Queue worker                  | Serves the `maintenance`, `logout`, `mailers`, and `streams` queues. `config/recurring.yml` schedules token cleanup, signing key rotation, metadata refreshes, and the health check on `maintenance`. Another job backend schedules what `Masks::Server::Recurring.tasks` lists. |
-| A cache every process shares          | masks holds one-time sign-in state, rate limits, and health findings in `Rails.cache`. Use `:solid_cache_store`, `:redis_cache_store`, or `:mem_cache_store`. In production, masks refuses to boot on `:memory_store` or `:null_store`. |
+| On each deploy             |                                                             |
+| -------------------------- | ----------------------------------------------------------- |
+| `bin/rails db:prepare`     | Creates, migrates, and seeds masks' database with your app's. |
+| `bin/rails masks:tenants`  | Creates the tenant if it is missing, and runs a release's tasks once. |
+| A Solid Queue worker       | Serves the `maintenance`, `logout`, `mailers`, and `streams` queues. |
+| A shared cache             | `:solid_cache_store`, `:redis_cache_store`, or `:mem_cache_store`. |
 
-In production, masks builds the issuer and every emailed link from `config.masks.public_origin_template`,
-including the path masks is mounted at, such as `https://app.example.com/auth`. With `/manage` off
-there is no setup screen to keep an address, so masks refuses to boot without it. With `/manage`
-on, masks keeps the address the setup screen or the first invitation was opened at instead.
-Mounted at a path, masks answers discovery at the root as well, with
-the path after the document, so a client given `https://app.example.com/auth` as its issuer finds it:
+In production, masks builds the issuer and every emailed link from
+`config.masks.public_origin_template`, including the mount path. Mounted at a path, masks answers
+discovery at the root too, with the path after the document:
 
 ```
 GET /.well-known/openid-configuration/auth
 GET /.well-known/oauth-authorization-server/auth
 ```
 
-Upgrading the gem is `bundle update masks`, then a deploy. A release adds tables and columns first
-and removes them one release later, so the build before can still run on a migrated database. A
-release whose notes on GitHub carry a line that starts with `Operator:` needs a step from you, such
-as a new variable, and names it there.
+Upgrading the gem is `bundle update masks`, then a deploy. A release whose notes carry a line that
+starts with `Operator:` needs a step from you, and names it there.
 
-Set `config.masks.secret` once, before the first deploy, and keep it with your other credentials.
-Changing it, or your app's `secret_key_base` when it is not set, signs everyone out and makes what
-masks encrypted unreadable.
+Set `config.masks.secret` before the first deploy, and keep it with your other credentials.
+Changing it signs everyone out and makes what masks encrypted unreadable.
 
 [Deploying](/rails/deploying/) and [Database, jobs, and cache](/rails/database/) go through each of
 these in full.
