@@ -195,6 +195,20 @@ import Testing
         #expect(fake.requests(to: "/token").isEmpty)
     }
 
+    @Test func aLoginHintTravelsToTheAuthorizeEndpoint() async throws {
+        let fake = Fake()
+        registering(fake)
+        let authorization = Authorization(transport: fake, vault: MemoryVault())
+        let pending = try await authorization.connect(issuer: fake.issuer, clientName: "Catalog", redirectURI: redirect,
+                                                      scopes: ["openid"], loginHint: "ada")
+        let items = URLComponents(url: pending.url, resolvingAgainstBaseURL: false)!.queryItems!
+        #expect(items.first { $0.name == "login_hint" }?.value == "ada")
+
+        let plain = try await authorization.connect(issuer: fake.issuer, clientName: "Catalog", redirectURI: redirect, scopes: ["openid"])
+        let without = URLComponents(url: plain.url, resolvingAgainstBaseURL: false)!.queryItems!
+        #expect(without.first { $0.name == "login_hint" } == nil)
+    }
+
     @Test func aSignInOlderThanMaxAgeIsRefused() async throws {
         let fake = Fake()
         registering(fake)

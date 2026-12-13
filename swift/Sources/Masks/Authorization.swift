@@ -23,15 +23,16 @@ public struct Authorization: Sendable {
     }
 
     public func connect(issuer url: URL, clientName: String, redirectURI: URL, scopes: [String], resource: URL? = nil,
-                        maxAge: TimeInterval? = nil) async throws -> Pending {
+                        maxAge: TimeInterval? = nil, loginHint: String? = nil) async throws -> Pending {
         let issuer = try await Discovery(transport: transport).issuer(url)
         let client = try await Registration(transport: transport).register(with: issuer, name: clientName, redirectURI: redirectURI, scopes: scopes)
 
-        return begin(issuer: issuer, client: client, redirectURI: redirectURI, scopes: scopes, resource: resource, maxAge: maxAge)
+        return begin(issuer: issuer, client: client, redirectURI: redirectURI, scopes: scopes, resource: resource, maxAge: maxAge,
+                     loginHint: loginHint)
     }
 
     public func begin(issuer: Issuer, client: Client, redirectURI: URL, scopes: [String], resource: URL? = nil,
-                      maxAge: TimeInterval? = nil) -> Pending {
+                      maxAge: TimeInterval? = nil, loginHint: String? = nil) -> Pending {
         let pkce = PKCE()
         let state = Random.base64url(bytes: 16)
         let nonce = Random.base64url(bytes: 16)
@@ -49,6 +50,7 @@ public struct Authorization: Sendable {
         ]
         if let resource { items.append(URLQueryItem(name: "resource", value: resource.absoluteString)) }
         if let maxAge { items.append(URLQueryItem(name: "max_age", value: String(Int(maxAge)))) }
+        if let loginHint, !loginHint.isEmpty { items.append(URLQueryItem(name: "login_hint", value: loginHint)) }
         components.queryItems = items
 
         return Pending(issuer: issuer, client: client, scopes: scopes, resource: resource, redirectURI: redirectURI,
