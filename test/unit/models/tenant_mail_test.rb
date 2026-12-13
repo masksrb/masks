@@ -3,16 +3,16 @@ module Masks
     require "test_helper"
 
     class TenantMailTest < ActiveSupport::TestCase
-      def with_deployment(from: nil, settings: nil)
-        was_from = ::Rails.configuration.masks.mail_from
-        was_settings = ActionMailer::Base.smtp_settings
+      def with_deployment(from: nil, host_mailer: false)
+        held = ::Rails.configuration.masks
+        was_from, was_host = held.mail_from, held.host_mailer
 
-        ::Rails.configuration.masks.mail_from = from
-        ActionMailer::Base.smtp_settings = settings || {}
+        held.mail_from = from
+        held.host_mailer = host_mailer
         yield
       ensure
-        ::Rails.configuration.masks.mail_from = was_from
-        ActionMailer::Base.smtp_settings = was_settings
+        held.mail_from = was_from
+        held.host_mailer = was_host
       end
 
       def smtp!(key: "relay", primary: true, **config)
@@ -24,7 +24,7 @@ module Masks
       end
 
       test "a tenant with no sender mails on whatever the deployment configured" do
-        with_deployment(from: "deploy@example.invalid", settings: { address: "relay.example.invalid" }) do
+        with_deployment(from: "deploy@example.invalid", host_mailer: true) do
           assert @tenant.mails?
           assert_equal "deploy@example.invalid", @tenant.mail_from
           assert_nil @tenant.mail_sender
@@ -38,7 +38,7 @@ module Masks
       end
 
       test "the primary mail sender answers with its own settings" do
-        with_deployment(from: "deploy@example.invalid", settings: { address: "relay.example.invalid" }) do
+        with_deployment(from: "deploy@example.invalid", host_mailer: true) do
           smtp!(port: 2525, username: "postmaster", password: "hunter2",
                 authentication: "login", domain: "example.invalid", tls: true)
 
@@ -171,8 +171,8 @@ module Masks
         assert_equal 2525, message.delivery_method.settings[:port]
       end
 
-      test "a tenant without an sender leaves delivery where the deployment put it" do
-        with_deployment(from: "deploy@example.invalid", settings: { address: "relay.example.invalid" }) do
+      test "a tenant without a sender leaves delivery where the deployment put it" do
+        with_deployment(from: "deploy@example.invalid", host_mailer: true) do
           actor = create_actor(@tenant, nickname: "ada", email: "ada@example.invalid")
 
           message = within do

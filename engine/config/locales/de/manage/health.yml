@@ -50,6 +50,7 @@ de:
         mail:
           title: "E-Mail"
           none: "Kein E-Mail-Dienst ist eingerichtet."
+          app: "E-Mails gehen über den Action Mailer der App hinaus."
           answers: "Der Mailserver antwortet."
           api: "E-Mails werden über die API von %{service} gesendet. Senden Sie eine Test-E-Mail, um das zu prüfen."
           silent: "Der Mailserver hat nicht geantwortet: %{error}."

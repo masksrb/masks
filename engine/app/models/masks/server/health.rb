@@ -147,6 +147,7 @@ module Masks
 
         settings = smtp_settings
 
+        return ok("mail", "app") if settings.nil? && ::Rails.configuration.masks.host_mailer
         return ok("mail", "none") if settings.nil?
 
         return failing("mail", "silent", error: Senders::Smtp::UNREACHABLE) if settings.delete(:vetted) && !public_smtp?(settings)

@@ -50,6 +50,7 @@ fr:
         mail:
           title: "Courriel"
           none: "Aucun service de courriel n'est configuré."
+          app: "Le courriel part par l'Action Mailer de l'application."
           answers: "Le serveur de courriel répond."
           api: "Les courriels partent par l'API de %{service}. Envoyez un test pour le vérifier."
           silent: "Le serveur de courriel n'a pas répondu : %{error}."

@@ -33,6 +33,7 @@ module Masks
         config.mail_from = ENV["MASKS_MAIL_FROM"].presence
         config.smtp_address = ENV["MASKS_SMTP_ADDRESS"].presence
         config.smtp_settings = smtp_settings(config.smtp_address)
+        config.host_mailer = false
         config.outbound_allowed = outbound_allowed(ENV["MASKS_OUTBOUND_ALLOWED"])
         config.ldap_port = ENV.fetch("MASKS_LDAP_PORT", 3389).to_i
         config.on_demand_tls = ENV.fetch("MASKS_ON_DEMAND_TLS", "false")
@@ -93,9 +94,14 @@ module Masks
         UNSHARED_CACHE_STORES.include?(Array(cache_store).first&.to_sym)
       end
 
-      def validate!(config, local:, building:, cache_store: nil)
+      def validate!(config, local:, building:, cache_store: nil, action_mailer: nil)
         unless MODES.include?(config.mode)
           raise "masks runs in server or engine mode, and config.masks.mode is #{config.mode.inspect}."
+        end
+
+        if action_mailer&.delivery_method.present?
+          config.host_mailer = true
+          config.mail_from ||= action_mailer.default_options&.dig(:from).presence
         end
 
         if config.named_by && !%w[nickname email either].include?(config.named_by)
@@ -132,10 +138,11 @@ module Masks
 
         return if local || building
 
-        if config.mail_from && config.smtp_address.nil?
+        if config.mail_from && config.smtp_address.nil? && !config.host_mailer
           raise "MASKS_MAIL_FROM is set but MASKS_SMTP_ADDRESS is not. Mail would be handed to a " \
                 "local sendmail that is not there, and every invitation and password reset would " \
-                "be dropped without an error anyone sees."
+                "be dropped without an error anyone sees. Set MASKS_SMTP_ADDRESS, or " \
+                "config.action_mailer.delivery_method in the app masks runs in."
         end
 
         if config.setup_token && config.setup_token.length < 24

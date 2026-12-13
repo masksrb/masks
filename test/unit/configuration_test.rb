@@ -11,6 +11,58 @@ module Masks
         Configuration.validate!(config, local: local, building: false, cache_store: cache_store)
       end
 
+      def mailer(delivery_method: nil, from: nil)
+        ActiveSupport::OrderedOptions.new.tap do |held|
+          held.delivery_method = delivery_method
+          held.default_options = { from: from } if from
+        end
+      end
+
+      def validate_mail!(mail_from: nil, mailer: nil)
+        config = Configuration.defaults
+        config.mode = :engine
+        config.database = :masks
+        config.mail_from = mail_from
+        config.smtp_address = nil
+
+        Configuration.validate!(config, local: false, building: false, cache_store: :solid_cache_store, action_mailer: mailer)
+        config
+      end
+
+      test "a From without an SMTP server is refused when the app has no mailer either" do
+        error = assert_raises(RuntimeError) { validate_mail!(mail_from: "masks@example.invalid", mailer: mailer) }
+
+        assert_match "MASKS_SMTP_ADDRESS", error.message
+        assert_match "config.action_mailer.delivery_method", error.message
+      end
+
+      test "a From without an SMTP server is accepted when the app's Action Mailer is set up" do
+        config = validate_mail!(mail_from: "masks@example.invalid", mailer: mailer(delivery_method: :smtp))
+
+        assert config.host_mailer
+        assert_equal "masks@example.invalid", config.mail_from
+      end
+
+      test "the app's Action Mailer supplies the From when masks has none" do
+        config = validate_mail!(mailer: mailer(delivery_method: :postmark, from: "shop@example.invalid"))
+
+        assert config.host_mailer
+        assert_equal "shop@example.invalid", config.mail_from
+      end
+
+      test "MASKS_MAIL_FROM wins over the app's default From" do
+        config = validate_mail!(mail_from: "masks@example.invalid", mailer: mailer(delivery_method: :smtp, from: "shop@example.invalid"))
+
+        assert_equal "masks@example.invalid", config.mail_from
+      end
+
+      test "an app that never set a delivery method is not a mailer" do
+        config = validate_mail!(mailer: mailer(from: "shop@example.invalid"))
+
+        refute config.host_mailer
+        assert_nil config.mail_from
+      end
+
       test "a cache store that every process keeps to itself is refused outside development" do
         %i[memory_store null_store].each do |store|
           error = assert_raises(RuntimeError) { validate!(cache_store: store) }

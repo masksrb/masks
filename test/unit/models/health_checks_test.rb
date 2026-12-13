@@ -133,7 +133,10 @@ module Masks
       end
 
       test "mail is none without a mail server, answers when it does, and failing with the error's class" do
-        setting(:smtp_settings, nil) { assert_equal [ "ok", "none" ], result(:mail).then { |r| [ r.status, r.summary ] } }
+        setting(:smtp_settings, nil) do
+          setting(:host_mailer, false) { assert_equal [ "ok", "none" ], result(:mail).then { |r| [ r.status, r.summary ] } }
+          setting(:host_mailer, true) { assert_equal [ "ok", "app" ], result(:mail).then { |r| [ r.status, r.summary ] } }
+        end
 
         probed = nil
 

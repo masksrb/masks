@@ -204,7 +204,9 @@ module Masks
       def mails?
         return true if mail_sender
 
-        ::Rails.configuration.masks.mail_from.present? && ActionMailer::Base.smtp_settings.present?
+        held = ::Rails.configuration.masks
+
+        held.mail_from.present? && (held.smtp_settings.present? || held.host_mailer)
       end
 
       def texts?

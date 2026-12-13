@@ -23,7 +23,8 @@ module Masks
           app.config.masks,
           local: ::Rails.env.local?,
           building: ENV["SECRET_KEY_BASE_DUMMY"].present?,
-          cache_store: app.config.cache_store
+          cache_store: app.config.cache_store,
+          action_mailer: app.config.action_mailer
         )
 
         middleware.insert_before Tenancy::Middleware, Isolation if app.config.masks.mode == :engine

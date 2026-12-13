@@ -50,6 +50,7 @@ es:
         mail:
           title: "Correo"
           none: "No hay ningún servicio de correo configurado."
+          app: "El correo sale a través del Action Mailer de la aplicación."
           answers: "El servidor de correo responde."
           api: "El correo sale a través de la API de %{service}. Envía una prueba para comprobarlo."
           silent: "El servidor de correo no respondió: %{error}."

@@ -50,6 +50,7 @@ en:
         mail:
           title: "Mail"
           none: "No mail service is set up."
+          app: "Mail goes out through the app's Action Mailer."
           answers: "The mail server answers."
           api: "Mail goes out through the %{service} API. Send a test to check it."
           silent: "The mail server did not answer: %{error}."
