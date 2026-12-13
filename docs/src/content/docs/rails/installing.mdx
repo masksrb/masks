@@ -168,37 +168,86 @@ that client then follows the client's policy in place of the tenant's: here, a s
 captcha at every sign-in to the back office, and passkeys only at the kiosk. A client with no
 `sign_in_policy`, or `sign_in_policy: nil`, follows the tenant's.
 
-| Field                                                          | What a client's policy can change                          |
-| -------------------------------------------------------------- | ---------------------------------------------------------- |
-| `signup`, `hidden`, `email_domains`                            | Who can sign up through this client, if anyone.            |
-| `first_factors`, `second_factors`, `second_factor_required`    | What a sign-in asks for.                                   |
-| `password_minimum`, `password_required`, `refuse_breached_passwords` | What a password must be.                             |
-| `session_lifetime`, `session_idle_timeout`                     | How long a session to this client lasts.                   |
-| `captcha`, `proof_of_work`, `risk_step_up_at`, `risk_refuse_at` | When a sign-in is checked harder or refused.              |
-| `signup_scopes`                                                | The scopes a new account made here starts with.            |
+| Field                        |                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| `name`                       | The policy's name in `/manage`.                                                      |
+| `signup`                     | Whether people can sign up.                                                          |
+| `hidden`                     | Signup is offered only after an emailed code proves the address.                     |
+| `email_domains`              | Domains an address must belong to, to sign up.                                       |
+| `nickname`                   | `off`, `optional`, or `required` at signup.                                          |
+| `email`                      | `off`, `optional`, or `required` at signup.                                          |
+| `email_verified`             | Signup proves the address with an emailed code.                                      |
+| `phone`                      | `off`, `optional`, or `required` at signup.                                          |
+| `phone_verified`             | Signup proves the phone number with a texted code.                                   |
+| `confirmation`               | What finishes signup: `none`, `code`, `link`, or `approval` by a manager.            |
+| `first_factors`              | From `password`, `passkey`, `provider`, and `email_code`.                            |
+| `password_required`          | Every account made at signup sets a password. A passkey alone is not offered.        |
+| `password_minimum`           | The shortest password, 8 or more.                                                    |
+| `refuse_common_passwords`    | Refuses passwords from the common list.                                              |
+| `refuse_breached_passwords`  | Checks each new and used password against known breaches, without sending it.        |
+| `second_factors`             | From `otp`, `passkey`, `backup_codes`, `email`, `sms`, and `trusted_device`.         |
+| `second_factor_required`     | Every sign-in needs a second factor.                                                 |
+| `apps_require_second_factor` | A second factor is needed to use an app, even when the session has one.              |
+| `providers`                  | The keys of the sign-in providers offered, or none for all of them.                  |
+| `session_lifetime`           | Seconds a session lasts after signing in. `nil` is 14 days.                          |
+| `session_idle_timeout`       | Seconds of inactivity that end a session. `nil` never ends one.                      |
+| `captcha`                    | When the tenant's captcha is asked for: `off`, `signup`, or `always`.                |
+| `proof_of_work`              | Leading zero bits a browser hashes for before signup, 0 to 28. 0 turns it off.       |
+| `risk_step_up_at`            | The risk score, 1 to 100, from which a sign-in needs a second factor. `nil` never.   |
+| `risk_refuse_at`             | The risk score, 1 to 100, from which a sign-in is refused. `nil` never.              |
+| `signup_scopes`              | The scopes an account made under this policy starts with.                            |
 
 An organization's policy comes before a client's, and a client's before the tenant's.
 [Sign-in policies](/build/features/#sign-in-policies) describes each field.
 
 `client` takes every setting a client has in `/manage`, as `updateClient` takes them:
 
-| Key                                                                                | Sets                                                     |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| `name`, `client_id`                                                                | The name shown at sign-in, and an id other than the key. |
-| `preset`, `url`, `slug`                                                            | A [known app](/build/features/#adding-a-known-app), which fills in the rest. |
-| `redirect_uris`, `post_logout_redirect_uris`, `grant_types`                        | Where masks sends people, and which flows the client may use. |
-| `scopes`, `required_scopes`, `resources`                                           | What a token may carry, what it must, and which APIs it is for. |
-| `client_secret_env`, `token_endpoint_auth_method`, `jwks`, `jwks_uri`              | How the client proves itself. `none` makes it public.    |
-| `allowed_groups`, `sign_in_policy`, `consent_required`, `consent_lifetime`         | Who may sign in, under which policy, and whether they consent. |
-| `access_token_lifetime`, `refresh_token_lifetime`, `refresh_token_absolute_lifetime` | Token lifetimes in seconds.                            |
-| `dpop_bound_access_tokens`, `require_pushed_authorization_requests`, `require_signed_request_object` | Stricter OAuth, when the client supports it. |
-| `subject_type`, `sector_identifier_uri`, `id_token_signed_response_alg`            | The subject identifier and the ID token's signature.     |
-| `backchannel_logout_uri`, `backchannel_logout_session_required`                    | Where masks tells the client about a sign-out.           |
-| `saml_entity_id`, `saml_certificate`, `saml_name_id_format`, `saml_requests_signed`, `saml_idp_initiated`, `saml_attributes`, `saml_slo_url` | A [SAML](/build/sso-saml/) service provider. |
-| `forward_auth_rules`                                                               | The rules an app behind a [proxy](/build/forward-auth/) follows. |
-| `app_passwords`                                                                    | Whether people may make [app passwords](/build/features/#app-passwords) for it. |
-| `logo_uri`, `tos_uri`, `policy_uri`                                                | What the consent screen shows.                           |
-| `authorization_details_types`, `authorization_details_schemas`                     | Rich authorization requests the client may make or accept. |
+| Key                                     |                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------ |
+| `name`                                  | The name shown at sign-in and consent.                                               |
+| `client_id`                             | The id the client sends. The entry's key, unless set.                                |
+| `client_secret_env`                     | The variable that holds the client's secret. Without it, masks prints one once.      |
+| `preset`                                | A [known app](/build/features/#adding-a-known-app), which fills in the rest.         |
+| `url`                                   | Where a preset's app lives. Its redirect URIs are built from it.                     |
+| `slug`                                  | A preset's name in a path, when the app asks for one.                                |
+| `redirect_uris`                         | Where masks may send a person back after sign-in.                                    |
+| `post_logout_redirect_uris`             | Where masks may send a person after sign-out.                                        |
+| `grant_types`                           | The OAuth flows the client may use, such as `authorization_code` and `refresh_token`. |
+| `scopes`                                | The scopes the client may ask for.                                                   |
+| `required_scopes`                       | The scopes every token for the client carries.                                       |
+| `resources`                             | The APIs, by URL, the client's tokens are for.                                       |
+| `allowed_groups`                        | Group keys, or organization roles as `key:role`, whose people may sign in. Empty lets everyone in. |
+| `sign_in_policy`                        | The key of a named policy this client's sign-ins follow.                             |
+| `consent_required`                      | People are asked to consent before the client gets a token. Off for a seeded client. |
+| `consent_lifetime`                      | Seconds a consent lasts before it is asked again. 0 lasts until revoked.             |
+| `access_token_lifetime`                 | Seconds an access token lasts. `nil` is an hour.                                     |
+| `refresh_token_lifetime`                | Seconds a refresh token lasts unused. `nil` is 30 days.                              |
+| `refresh_token_absolute_lifetime`       | Seconds from a sign-in until its refresh tokens stop. `nil` is 90 days.              |
+| `token_endpoint_auth_method`            | `client_secret_basic`, `client_secret_post`, `private_key_jwt`, or `none` for a public client. |
+| `jwks`                                  | The client's public keys, for `private_key_jwt` and signed requests.                 |
+| `jwks_uri`                              | Where masks fetches those keys instead.                                              |
+| `dpop_bound_access_tokens`              | Access tokens are bound to the client's DPoP key.                                    |
+| `require_pushed_authorization_requests` | The client must push each authorization request first.                               |
+| `require_signed_request_object`         | The client must sign each authorization request.                                     |
+| `subject_type`                          | `public` or `pairwise` subject identifiers.                                          |
+| `sector_identifier_uri`                 | The sector `pairwise` identifiers are derived for.                                   |
+| `id_token_signed_response_alg`          | The algorithm ID and logout tokens are signed with. `nil` is the tenant's.           |
+| `backchannel_logout_uri`                | Where masks posts a logout token when a person signs out.                            |
+| `backchannel_logout_session_required`   | The logout token names the session.                                                  |
+| `saml_entity_id`                        | The entity id of a [SAML](/build/sso-saml/) service provider.                        |
+| `saml_certificate`                      | The certificate the service provider signs with.                                     |
+| `saml_name_id_format`                   | The NameID format the service provider expects.                                      |
+| `saml_requests_signed`                  | The service provider signs its requests.                                             |
+| `saml_idp_initiated`                    | The service provider accepts a sign-in that starts at masks.                         |
+| `saml_attributes`                       | The attributes sent in an assertion, by name.                                        |
+| `saml_slo_url`                          | Where masks posts a logout request when a person signs out.                          |
+| `forward_auth_rules`                    | The ordered rules an app behind a [proxy](/build/forward-auth/) follows.             |
+| `app_passwords`                         | People may make an [app password](/build/features/#app-passwords) for this client.   |
+| `logo_uri`                              | The logo the consent screen shows.                                                   |
+| `tos_uri`                               | The terms of service the consent screen links to.                                    |
+| `policy_uri`                            | The privacy policy the consent screen links to.                                      |
+| `authorization_details_types`           | The types of authorization detail the client may ask for.                            |
+| `authorization_details_schemas`         | The types the client accepts as a resource, each with a `label` and a `schema`.      |
 
 The [manage API reference](/reference/manage/#updateclientpayload) describes each one.
 
