@@ -4,6 +4,7 @@ module Masks
 
     class ViewOverrideTest < ActionDispatch::IntegrationTest
       OVERRIDES = ::Rails.root.join("app/views/masks/server")
+      LAYOUTS = ::Rails.root.join("app/views/layouts/masks")
 
       setup do
         host! host_for(@tenant)
@@ -13,6 +14,7 @@ module Masks
 
       teardown do
         FileUtils.rm_rf(OVERRIDES)
+        FileUtils.rm_rf(LAYOUTS)
         ActionView::LookupContext::DetailsKey.clear
       end
 

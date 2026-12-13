@@ -13,8 +13,7 @@ one of three modes:
 | Client | Signs people in against a masks that runs somewhere else, with the `masks-client` gem. See [Client mode](/rails/client-mode/). |
 | Server | Is a masks server and nothing else, with masks mounted at the root. See [deployment](/rails/deployment/#a-server-and-nothing-else). |
 
-In Engine mode, masks keeps its own database, session, and secrets. Your app is in charge: there is
-no `/manage` and no manager unless you ask for them.
+In Engine mode, masks keeps its own database, session, and secrets. Your app is in charge.
 
 :::note
 A masks server of its own, with your Rails app in Client mode, is the simpler way to run masks,

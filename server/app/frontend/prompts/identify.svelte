@@ -1,5 +1,5 @@
 <script>
-import { onMount } from "svelte";
+import { onMount, untrack } from "svelte";
 import { autofill, autofillable, settle } from "../lib/passkey.js";
 import Action from "../shared/Action.svelte";
 import Captcha from "../shared/Captcha.svelte";
@@ -9,7 +9,7 @@ import PromptHeader from "../shared/PromptHeader.svelte";
 
 let { login } = $props();
 
-let identifier = $state(login.auth.hint ?? "");
+let identifier = $state(untrack(() => login.auth.hint ?? ""));
 let solved = $state(false);
 let captcha = $state(null);
 
