@@ -1,4 +1,5 @@
 require "rails/generators/base"
+require "rotp"
 require_relative "database_yml"
 
 module Masks
@@ -86,7 +87,9 @@ module Masks
 
         return if held.include?("Masks.seed")
 
-        block = "Masks.seed do\n  manager #{manager_literal}\nend\n"
+        block = "Masks.seed do\n  manager #{manager_literal},\n" \
+                "          password: Rails.env.development? ? #{development_password.inspect} : ENV[\"MASKS_MANAGER_PASSWORD\"],\n" \
+                "          otp_secret: Rails.env.development? ? #{ROTP::Base32.random.inspect} : ENV[\"MASKS_MANAGER_OTP_SECRET\"]\nend\n"
 
         held.empty? ? create_file("db/seeds.rb", block) : append_to_file("db/seeds.rb", "\n#{block}")
       end
@@ -108,8 +111,14 @@ module Masks
         say_cache_store if engine?
 
         if engine?
-          say "db/seeds.rb seeds the first manager, #{manager_literal}. Add the clients your app expects to the"
-          say "same Masks.seed block, and bin/rails db:seed brings any database to that state."
+          say "db/seeds.rb seeds the first manager, #{manager_literal}. In development they sign in with the"
+          say "password #{development_password} and a code from the authenticator secret in that file: add it to"
+          say "an authenticator app, or run bin/rails runner 'puts ROTP::TOTP.new(secret).now'. In production,"
+          say "set MASKS_MANAGER_PASSWORD and MASKS_MANAGER_OTP_SECRET before the first deploy. Without them,"
+          say "the seed prints an invitation link, and the first sign-in adds an authenticator app."
+          say ""
+          say "Add the clients your app expects to the same Masks.seed block, and bin/rails db:seed brings any"
+          say "database to that state."
           say ""
         end
         say "config/recurring.yml schedules masks' maintenance jobs on the maintenance queue."
@@ -121,10 +130,10 @@ module Masks
         say ""
 
         if @prepared
-          say "Open the invitation link printed above to set the first manager's password.", :green
+          say "Sign in at #{login_path} as #{manager_literal} with the password #{development_password}.", :green
         else
-          say "Then run bin/rails db:prepare and bin/rails db:seed, and open the invitation link the seed prints"
-          say "to set the first manager's password."
+          say "Then run bin/rails db:prepare and bin/rails db:seed, and sign in at #{login_path} as #{manager_literal}"
+          say "with the password #{development_password}."
         end
 
         say ""
@@ -166,6 +175,10 @@ module Masks
 
             email ? email.inspect : "ENV.fetch(\"MASKS_MANAGER\")"
           end
+        end
+
+        def development_password
+          "#{app_prefix}-development"
         end
 
         def git_email

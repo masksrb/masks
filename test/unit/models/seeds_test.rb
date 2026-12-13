@@ -88,6 +88,66 @@ module Masks
         assert within { @ada.activated? }
       end
 
+      test "a seeded password and authenticator app let the manager sign in at once" do
+        secret = ROTP::Base32.random
+
+        said = seed { manager "grace@example.com", password: "a-seeded-password", otp_secret: secret }
+
+        assert_equal [ "#{@tenant.subdomain}: grace@example.com signs in with the seeded password and the seeded authenticator app." ], said
+
+        within do
+          grace = Actor.locate("grace@example.com")
+          assert grace.activated?
+          assert grace.otp?
+          assert grace.email_verified_at.present?
+          assert_equal grace, Actor.authenticate("grace", "a-seeded-password")
+          assert grace.verify_otp(ROTP::TOTP.new(secret).now)
+          assert_nil @tenant.reload.setup_token
+        end
+        assert @tenant.set_up?
+      end
+
+      test "a seeded password is the first password only, and a later run leaves it alone" do
+        seed { manager "grace@example.com", password: "the-first-password" }
+        said = seed { manager "grace@example.com", password: "another-password" }
+
+        assert_empty said
+        within { assert_equal "grace", Actor.authenticate("grace", "the-first-password")&.nickname }
+      end
+
+      test "password_env and otp_secret_env read the variables they name, and stop when one is empty" do
+        ENV.update("SEED_PASSWORD" => "a-seeded-password", "SEED_OTP" => ROTP::Base32.random)
+
+        seed { manager "grace@example.com", password_env: "SEED_PASSWORD", otp_secret_env: "SEED_OTP" }
+
+        within { assert Actor.locate("grace@example.com").otp? }
+
+        error = assert_raises(Declared::Invalid) { seed { manager "hal@example.com", password_env: "SEED_MISSING" } }
+        assert_match "SEED_MISSING holds no password for hal@example.com", error.message
+      ensure
+        ENV.delete("SEED_PASSWORD")
+        ENV.delete("SEED_OTP")
+      end
+
+      test "a password the sign-in policy refuses stops the seed" do
+        error = assert_raises(Declared::Invalid) { seed { manager "grace@example.com", password: "short" } }
+
+        assert_match "refuses the seeded password (short-password)", error.message
+      end
+
+      test "in production a seeded password needs the public address, since no setup screen keeps one" do
+        with_masks_config(pin_origin: true) do
+          error = assert_raises(Declared::Invalid) { seed { manager "grace@example.com", password: "a-seeded-password" } }
+          assert_match "config.masks.public_origin_template", error.message
+
+          with_masks_config(public_origin_template: "https://auth.example.test") do
+            seed { manager "grace@example.com", password: "a-seeded-password" }
+          end
+        end
+
+        within { assert Actor.locate("grace@example.com").activated? }
+      end
+
       test "a manager's nickname comes from the address unless the seed names one" do
         seed do
           manager "first.last+shop@example.com"

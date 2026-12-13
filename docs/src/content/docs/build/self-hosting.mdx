@@ -508,7 +508,10 @@ name: Home
 accent_color: "#3355aa"
 password_reset_lifetime: 3600
 
-managers: [ada@example.com]
+managers:
+  ada@example.com:
+    password_env: ADA_PASSWORD
+    otp_secret_env: ADA_OTP_SECRET
 
 groups:
   admins:
@@ -540,7 +543,7 @@ apps:
 | `name` under an app                                                                                                 | The app's name. Without it, masks uses the preset's name or the app's key.                                                                                        |
 | `client_secret_env`                                                                                                 | The variable that holds the app's secret. Without it, masks makes a secret the first time and prints it to the logs once.                                         |
 | `allowed_groups`, `access_token_lifetime`, `refresh_token_lifetime`, `refresh_token_absolute_lifetime`              | As on a client's **Access** and **General** tabs in `/manage`. Lifetimes are in seconds.                                                                          |
-| `managers`                                                                                                          | The emails of the tenant's managers. A new one is invited with the manage scope, and the invitation link is printed to the logs once, in place of the setup token. A mapping from each email to `nickname` names the nickname; without it, the part before the `@`. |
+| `managers`                                                                                                          | The tenant's managers, by email. A new one gets the manage scope. `password_env` and `otp_secret_env` name the variables that hold their first password and a base32 authenticator secret, so they sign in at once. Without a password, the invitation link is printed to the logs once, in place of the setup token. `nickname` names the nickname; without it, the part before the `@`. A list of emails alone invites each one. |
 | `groups`                                                                                                            | Each group's name, and the nicknames or emails of its members. A member must already have an account.                                                             |
 | `limits`                                                                                                            | Each [rate limit](/reference/environment/#rate-limits) by name, and its count. Applies to the whole server, so it sits at the top of the file, beside `tenants:`. |
 

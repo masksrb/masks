@@ -1,6 +1,6 @@
 ---
 title: Installing
-description: Add the masks gem to a Rails app, run the generator, and accept the first manager's invitation.
+description: Add the masks gem to a Rails app, run the generator, and sign in as the first manager.
 ---
 
 masks is a Rails application, so it can run inside another Rails app.
@@ -31,8 +31,8 @@ its own process. [Self-hosting](/build/self-hosting/) runs the server from the c
    bin/rails generate masks:install --at /auth
    ```
 
-3. Open the invitation link the generator printed and set your password. You are the tenant's
-   first manager, and `/auth/manage` is yours.
+3. Sign in at `/auth/login` with the development password the generator printed. You are the
+   tenant's first manager, and `/auth/manage` is yours.
 
 The generator takes these options:
 
@@ -59,9 +59,9 @@ The generator adds the following to your app:
 | `config/database.yml`                  | A `masks` entry in each environment. See [a database of its own](/rails/database/#a-database-of-its-own).            |
 | `config/recurring.yml`                 | One line that schedules masks' maintenance jobs. See [jobs](/rails/database/#jobs).                                  |
 
-It then runs `bin/rails db:prepare` and `bin/rails db:seed`. The seed creates the tenant, invites
-the first manager, and prints the invitation link once. After `--no-database-tasks`, run them
-yourself.
+It then runs `bin/rails db:prepare` and `bin/rails db:seed`. The seed creates the tenant and the
+first manager, with a development password and an authenticator secret written into `db/seeds.rb`.
+After `--no-database-tasks`, run them yourself.
 
 ### Configuration
 
@@ -113,7 +113,9 @@ names and leaves everything else, so it is safe on a production database.
 
 ```ruby
 Masks.seed do
-  manager "ada@example.com"
+  manager "ada@example.com",
+          password: Rails.env.development? ? "shop-development" : ENV["MASKS_MANAGER_PASSWORD"],
+          otp_secret: Rails.env.development? ? "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP" : ENV["MASKS_MANAGER_OTP_SECRET"]
 
   settings name: "Shop", accent_color: "#3355aa"
 
@@ -127,23 +129,35 @@ Masks.seed do
          client_secret_env: "GRAFANA_CLIENT_SECRET", allowed_groups: ["staff"]
 
   if Rails.env.development?
-    manager "dev@example.com"
-
     client "shop-web", redirect_uris: ["http://localhost:5173/callback"]
   end
 end
 ```
 
-- `manager` invites a person with the manage scope and prints the invitation link once. They set
-  a password by opening it. A manager who already has an account gains the scope and no link.
+- `manager` creates a person with the manage scope. With `password`, they sign in at once, and
+  with `otp_secret`, a base32 secret, their authenticator app is set up too, so nothing is asked at
+  the first sign-in. Both are the first value only: a later run never changes a password or a second
+  factor the person has. `password_env` and `otp_secret_env` name variables to read instead, for a
+  declared file. Without a password, masks prints an invitation link once, and the person sets a
+  password by opening it. A manager who already has an account gains the scope and nothing else.
 - `settings` takes the tenant's `name`, `accent_color`, and link lifetimes.
 - `group` takes a name and the nicknames or emails of members who already have accounts.
 - `client` takes the keys of an app in a [declared file](/build/self-hosting/#declaring-apps-in-a-file).
   Without `client_secret_env`, masks makes a secret the first time and prints it once.
 - A `tenant "shop" do ... end` block names the tenant, when the server serves more than one.
 
-A plain Rails `if` keeps development entries out of production. A key masks does not read stops the
-seed with an error that names it. [Clients](/rails/clients/) covers each entry.
+A plain Rails `if` keeps development entries out of production, and the generator writes the
+manager's development password and secret behind one. In production, set `MASKS_MANAGER_PASSWORD`
+and `MASKS_MANAGER_OTP_SECRET` before the first deploy, and `config.masks.public_origin_template`,
+since no setup screen keeps the address. The code for a seeded secret comes from an authenticator
+app that holds it, or from a script:
+
+```sh
+bin/rails runner 'puts ROTP::TOTP.new(ENV.fetch("MASKS_MANAGER_OTP_SECRET")).now'
+```
+
+A key masks does not read stops the seed with an error that names it. [Clients](/rails/clients/)
+covers each entry.
 
 ### Rails API
 
@@ -205,10 +219,10 @@ checks the role before it prepares the database.
 | A Solid Queue worker                  | Serves the `maintenance`, `logout`, `mailers`, and `streams` queues. `config/recurring.yml` schedules token cleanup, signing key rotation, metadata refreshes, and the health check on `maintenance`. Another job backend schedules what `Masks::Server::Recurring.tasks` lists. |
 | A cache every process shares          | masks holds one-time sign-in state, rate limits, and health findings in `Rails.cache`. Use `:solid_cache_store`, `:redis_cache_store`, or `:mem_cache_store`. In production, masks refuses to boot on `:memory_store` or `:null_store`. |
 
-In production, masks keeps the address its first manager accepted their invitation at, and builds
-the issuer and every emailed link from it. To name the address yourself, set
-`config.masks.public_origin_template`, including the path masks is mounted at, such as
-`https://app.example.com/auth`. Mounted at a path, masks answers discovery at the root as well, with
+In production, masks builds the issuer and every emailed link from `config.masks.public_origin_template`,
+including the path masks is mounted at, such as `https://app.example.com/auth`. A seeded password
+requires it. Without it, masks keeps the address the first manager accepted their invitation at.
+Mounted at a path, masks answers discovery at the root as well, with
 the path after the document, so a client given `https://app.example.com/auth` as its issuer finds it:
 
 ```

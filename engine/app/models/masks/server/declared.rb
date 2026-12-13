@@ -5,7 +5,7 @@ module Masks
 
       TENANT_SETTINGS = (%w[name accent_color] + Tenant::LINK_LIFETIMES.keys.map(&:to_s)).freeze
       TENANT_KEYS = (TENANT_SETTINGS + %w[managers groups apps]).freeze
-      MANAGER_KEYS = %w[nickname].freeze
+      MANAGER_KEYS = %w[nickname password password_env otp_secret otp_secret_env].freeze
       APP_KEYS = %w[preset url slug name client_id client_secret_env redirect_uris scopes allowed_groups
                     access_token_lifetime refresh_token_lifetime refresh_token_absolute_lifetime].freeze
 
@@ -84,7 +84,8 @@ module Masks
             actor.grant!(Scopes::MANAGE)
           end
 
-          return nil if actor.activated?
+          seeded = seed_credentials(tenant, actor, declared)
+          return seeded if seeded || actor.activated?
 
           open = Invitation.where(actor_id: actor.id).live.order(:expires_at).last
           return "#{tenant.subdomain}: #{actor.email} holds an invitation until #{open.expires_at.to_fs(:long)}." if open
@@ -96,6 +97,47 @@ module Masks
             "#{ActiveSupport::Duration.build(Invitation.lifetime(tenant)).inspect}. The link is not shown again."
         rescue ActiveRecord::RecordInvalid => e
           raise Invalid, "manager #{email}: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def seed_credentials(tenant, actor, declared)
+          password = secret_from(declared, "password", actor)
+          otp_secret = secret_from(declared, "otp_secret", actor)
+          granted = []
+
+          if password && !actor.activated?
+            if Tenant.pins_origin? && tenant.public_origin.nil?
+              raise Invalid, "manager #{actor.email} has a seeded password, so set config.masks.public_origin_template to " \
+                             "the address masks answers at, which is what the setup screen would have kept"
+            end
+
+            refusal = Passwords.refusal(password, SignInPolicy.for(tenant: tenant))
+            raise Invalid, "manager #{actor.email}: the sign-in policy refuses the seeded password (#{refusal})" if refusal
+
+            actor.activate!(password, verifying_email: true)
+            tenant.set_up!
+            granted << "the seeded password"
+          end
+
+          if otp_secret && !actor.second_factor?
+            ROTP::Base32.decode(otp_secret)
+            actor.update!(otp_secret: otp_secret, otp_enabled_at: Time.current)
+            granted << "the seeded authenticator app"
+          end
+
+          return nil if granted.empty?
+
+          "#{tenant.subdomain}: #{actor.email} signs in with #{granted.to_sentence}."
+        rescue ROTP::Base32::Base32Error
+          raise Invalid, "manager #{actor.email}: otp_secret is not base32"
+        end
+
+        def secret_from(declared, key, actor)
+          return declared[key] if declared[key].present?
+
+          variable = declared["#{key}_env"]
+          return nil if variable.blank?
+
+          ENV[variable].presence || raise(Invalid, "#{variable} holds no #{key.tr('_', ' ')} for #{actor.email}")
         end
 
         def nickname_from(email)

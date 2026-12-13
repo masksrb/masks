@@ -197,9 +197,17 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     run_generator %w[--at /auth --manager ada@example.com --no-database-tasks]
 
     assert_file "db/seeds.rb" do |seeds|
-      assert_equal "Masks.seed do\n  manager \"ada@example.com\"\nend\n", seeds
+      assert_equal 1, seeds.scan("Masks.seed").size
+      assert_match SEEDED_MANAGER, seeds
     end
   end
+
+  SEEDED_MANAGER = /\AMasks\.seed do
+  manager "ada@example\.com",
+          password: Rails\.env\.development\? \? "[\w-]+-development" : ENV\["MASKS_MANAGER_PASSWORD"\],
+          otp_secret: Rails\.env\.development\? \? "[A-Z2-7]{32}" : ENV\["MASKS_MANAGER_OTP_SECRET"\]
+end
+\z/
 
   test "an existing db/seeds.rb keeps what it had and gains the manager after it" do
     FileUtils.mkdir_p(File.join(destination_root, "db"))
@@ -208,9 +216,10 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     output = run_generator %w[--at /auth --manager ada@example.com --no-database-tasks]
 
     assert_file "db/seeds.rb" do |seeds|
-      assert_equal "Post.create!(title: \"Hello\")\n\nMasks.seed do\n  manager \"ada@example.com\"\nend\n", seeds
+      assert_match(/\APost\.create!\(title: "Hello"\)\n\nMasks\.seed do\n  manager "ada@example\.com",\n/, seeds)
     end
     assert_match 'seeds the first manager, "ada@example.com"', output
+    assert_match "with the password", output
   end
 
   test "server mode seeds no manager, because the image prints a setup token" do

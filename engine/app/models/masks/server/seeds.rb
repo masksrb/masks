@@ -28,9 +28,10 @@ module Masks
         @document.merge!(stringify(values))
       end
 
-      def manager(email, nickname: nil)
+      def manager(email, nickname: nil, password: nil, password_env: nil, otp_secret: nil, otp_secret_env: nil)
         managers = @document["managers"] ||= {}
-        managers[email.to_s] = stringify({ nickname: nickname }.compact)
+        managers[email.to_s] = stringify({ nickname: nickname, password: password, password_env: password_env,
+                                           otp_secret: otp_secret, otp_secret_env: otp_secret_env }.compact)
       end
 
       def group(key, name: nil, members: [])
