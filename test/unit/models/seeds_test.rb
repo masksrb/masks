@@ -312,6 +312,42 @@ module Masks
         assert_match "contractors", error.message
       end
 
+      test "a client takes every setting /manage does, and a public one stays public" do
+        seed do
+          client "spa", redirect_uris: [ "https://spa.example.com/callback" ], token_endpoint_auth_method: "none",
+                 grant_types: %w[authorization_code refresh_token], post_logout_redirect_uris: [ "https://spa.example.com/" ],
+                 required_scopes: %w[openid], dpop_bound_access_tokens: true, consent_required: true, consent_lifetime: 86_400,
+                 logo_uri: "https://spa.example.com/logo.png", resources: [ "https://api.example.com" ],
+                 require_pushed_authorization_requests: true, app_passwords: true
+        end
+
+        within do
+          spa = Client.find_by!(client_id: "spa")
+          assert spa.public?
+          assert_nil spa.secret_digest
+          assert_equal [ "https://spa.example.com/" ], spa.post_logout_redirect_uris
+          assert_equal "openid", spa.required_scopes
+          assert spa.dpop_bound_access_tokens
+          assert spa.consent_required
+          assert_equal 86_400, spa.consent_lifetime
+          assert_equal [ "https://api.example.com" ], spa.resources
+          assert spa.require_pushed_authorization_requests
+          assert spa.app_passwords
+          assert_equal "https://spa.example.com/logo.png", spa.logo_uri
+        end
+
+        seed { client "spa", redirect_uris: [ "https://spa.example.com/callback" ], token_endpoint_auth_method: "none", consent_lifetime: 0 }
+        within { assert_nil Client.find_by!(client_id: "spa").consent_lifetime }
+
+        error = assert_raises(Declared::Invalid) do
+          seed { client "spa", redirect_uris: [ "https://spa.example.com/callback" ], token_endpoint_auth_method: "client_secret_basic" }
+        end
+        assert_match "stays public", error.message
+
+        error = assert_raises(Declared::Invalid) { seed { client "spa", redirect_uris: [ "x" ], colour: "red" } }
+        assert_match "colour", error.message
+      end
+
       test "a policy key masks does not read stops the seed" do
         error = assert_raises(Declared::Invalid) { seed { policy colour: "red" } }
 

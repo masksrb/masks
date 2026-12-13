@@ -32,8 +32,15 @@ module Masks
                        second_factor_required apps_require_second_factor proof_of_work captcha risk_step_up_at
                        risk_refuse_at session_lifetime session_idle_timeout email_domains providers confirmation
                        hidden signup_scopes].freeze
-      APP_KEYS = %w[preset url slug name client_id client_secret_env redirect_uris scopes allowed_groups sign_in_policy
-                    access_token_lifetime refresh_token_lifetime refresh_token_absolute_lifetime].freeze
+      CLIENT_SETTINGS = %w[grant_types post_logout_redirect_uris resources required_scopes subject_type
+                           dpop_bound_access_tokens sector_identifier_uri backchannel_logout_uri
+                           backchannel_logout_session_required require_pushed_authorization_requests jwks jwks_uri
+                           require_signed_request_object token_endpoint_auth_method id_token_signed_response_alg
+                           saml_entity_id saml_certificate saml_name_id_format saml_requests_signed saml_idp_initiated
+                           saml_attributes saml_slo_url consent_required app_passwords forward_auth_rules logo_uri tos_uri
+                           policy_uri consent_lifetime authorization_details_types authorization_details_schemas].freeze
+      APP_KEYS = (%w[preset url slug name client_id client_secret_env redirect_uris scopes allowed_groups sign_in_policy
+                     access_token_lifetime refresh_token_lifetime refresh_token_absolute_lifetime] + CLIENT_SETTINGS).freeze
 
       def self.apply!(path = ::Rails.configuration.masks.config_path)
         return [] if path.blank?
@@ -393,6 +400,7 @@ module Masks
           created = client.new_record?
 
           client.assign_attributes(described(preset, key, declared).merge(dynamic: false, approved_at: client.approved_at || Time.current))
+          configure_client(key, client, declared.slice(*CLIENT_SETTINGS))
 
           if declared.key?("sign_in_policy")
             policy = declared["sign_in_policy"]
@@ -407,6 +415,21 @@ module Masks
           "#{tenant.subdomain}: #{client.name} has the client secret #{secret}. It is not shown again." if secret
         rescue ActiveRecord::RecordInvalid, AppPreset::Unusable => e
           raise Invalid, "app #{key}: #{e.message}"
+        end
+
+        def configure_client(key, client, settings)
+          return if settings.empty?
+
+          if settings.key?("token_endpoint_auth_method") && client.persisted? &&
+             ((client.attribute_in_database(:token_endpoint_auth_method) == "none") != (settings["token_endpoint_auth_method"] == "none"))
+            raise Invalid, "app #{key}: a public client stays public, and a confidential one stays confidential"
+          end
+
+          %w[consent_lifetime].each { |field| settings[field] = settings[field].to_i.nonzero? if settings.key?(field) }
+          settings["required_scopes"] = Scopes.join(settings["required_scopes"]) if settings.key?("required_scopes")
+
+          client.assign_attributes(settings)
+          client.response_types = client.default_response_types if settings.key?("grant_types")
         end
 
         def described(preset, key, declared)
