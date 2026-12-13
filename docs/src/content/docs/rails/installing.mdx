@@ -8,7 +8,7 @@ in through it. masks keeps its own database, session, and secrets, apart from th
 
 It needs Ruby 3.4, Rails 8.1, and Postgres.
 
-## Steps
+## Get started
 
 1. Add the gem to your Gemfile:
 
@@ -31,11 +31,10 @@ It needs Ruby 3.4, Rails 8.1, and Postgres.
 
 | File                                   |                                                                                                                      |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `config/initializers/masks_server.rb`  | The mode, the database entry, and the tenant, shown below.                                                           |
+| `config/initializers/masks.rb`  | The mode, the database entry, and the tenant, shown below.                                                           |
 | `config/routes.rb`                     | `mount Masks::Server::Engine, at: "/auth"`, or the same inside a `constraints(host:)` block for a subdomain.         |
 | `config/database.yml`                  | A `masks` entry in each environment. See [a database of its own](/rails/database/#a-database-of-its-own).            |
 | `config/recurring.yml`                 | One line that schedules masks' maintenance jobs. See [jobs](/rails/database/#jobs).                                  |
-| `config/puma.rb`                       | `plugin :masks_ldap`, so Puma also serves [LDAP](/build/ldap/). Only when the file exists.                            |
 
 ```ruby
 Rails.application.configure do
@@ -56,6 +55,7 @@ tenant and prints its setup token. Run them yourself after `--no-database-tasks`
 | `--tenant`            | `app`     | The tenant your app's accounts belong to.                            |
 | `--mode`              | `engine`  | `server` makes the app [a server and nothing else](/rails/server-mode/). |
 | `--no-database-tasks` |           | Stop after the files are written.                                    |
+| `--ldap`              |           | Add `plugin :masks_ldap` to `config/puma.rb`, so Puma also serves [LDAP](/build/ldap/). |
 
 ## Discovery
 

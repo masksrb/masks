@@ -15,7 +15,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
   test "engine mode mounts masks at a path, with a database and a tenant of its own" do
     run_generator %w[--at /auth]
 
-    assert_file "config/initializers/masks_server.rb" do |initializer|
+    assert_file "config/initializers/masks.rb" do |initializer|
       assert_match "config.masks.mode = :engine", initializer
       assert_match "config.masks.database = :masks", initializer
       assert_match 'config.masks.tenant = "app"', initializer
@@ -46,7 +46,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
   test "server mode mounts masks at the root and keeps it in the primary database" do
     run_generator %w[--mode server]
 
-    assert_file "config/initializers/masks_server.rb" do |initializer|
+    assert_file "config/initializers/masks.rb" do |initializer|
       assert_match "config.masks.mode = :server", initializer
       assert_no_match "config.masks.database", initializer
     end
@@ -192,11 +192,17 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_match "bin/rails db:prepare and bin/rails masks:tenants", output
   end
 
-  test "puma serves LDAP after one run or two" do
+  test "puma serves LDAP only when asked, after one run or two" do
     File.write(File.join(destination_root, "config/puma.rb"), "threads 3, 3\n")
 
     run_generator %w[--at /auth]
-    run_generator %w[--at /auth]
+
+    assert_file "config/puma.rb" do |puma|
+      assert_no_match "masks_ldap", puma
+    end
+
+    run_generator %w[--at /auth --ldap]
+    run_generator %w[--at /auth --ldap]
 
     assert_file "config/puma.rb" do |puma|
       assert_equal 1, puma.scan("plugin :masks_ldap").size

@@ -19,9 +19,9 @@ In Server mode, your app is a masks server and nothing else.
    bin/rails generate masks:install --mode server
    ```
 
-   The generator mounts masks at `/` and writes `config/initializers/masks_server.rb`, which sets
-   `config.masks.mode = :server`. When the app has a `config/puma.rb`, the generator adds
-   `plugin :masks_ldap` to it, so Puma also serves [LDAP](/build/ldap/).
+   The generator mounts masks at `/` and writes `config/initializers/masks.rb`, which sets
+   `config.masks.mode = :server`. With `--ldap`, it also adds `plugin :masks_ldap` to
+   `config/puma.rb`, so Puma serves [LDAP](/build/ldap/).
 
 3. Set `config.active_record.schema_format = :sql`. Row-level security does not survive a
    `schema.rb`.

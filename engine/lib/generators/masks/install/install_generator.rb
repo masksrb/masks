@@ -20,9 +20,11 @@ module Masks
                    desc: "The tenant this app's accounts belong to, in engine mode"
       class_option :database_tasks, type: :boolean, default: true,
                    desc: "Prepare the masks database and create the tenant once the files are written"
+      class_option :ldap, type: :boolean, default: false,
+                   desc: "Add plugin :masks_ldap to config/puma.rb, so Puma also serves LDAP"
 
       def create_initializer
-        template "masks_server.rb.tt", "config/initializers/masks_server.rb"
+        template "masks.rb.tt", "config/initializers/masks.rb"
       end
 
       def mount_engine
@@ -45,9 +47,11 @@ module Masks
       end
 
       def serve_ldap
-        path = File.join(destination_root, "config/puma.rb")
+        return unless options[:ldap]
 
-        return unless File.exist?(path) && !File.read(path).include?("masks_ldap")
+        path = File.join(destination_root, "config/puma.rb")
+        return say("config/puma.rb is missing, so plugin :masks_ldap was not added.", :yellow) unless File.exist?(path)
+        return if File.read(path).include?("masks_ldap")
 
         append_to_file "config/puma.rb", "\nplugin :masks_ldap\n"
       end
