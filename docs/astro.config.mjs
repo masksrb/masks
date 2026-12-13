@@ -123,11 +123,11 @@ export default defineConfig({
   label: "Rails",
   items: [
     { label: "Overview", slug: "rails/overview" },
+    { label: "Client mode", slug: "rails/client-mode" },
     { label: "Examples", slug: "rails/examples" },
     { label: "API Reference", slug: "rails/api" },
     { label: "Deployment", slug: "rails/deployment" },
     { label: "Developers", slug: "rails/developers" },
-    { label: "Client mode", slug: "rails/client-mode" },
   ],
 },
       {
