@@ -98,7 +98,7 @@ module Masks
         end
 
         def admit_session(request)
-          actor = Server.actor_for(request)
+          actor = request.env[ACTOR] || Server.actor_for(request)
 
           if actor
             request.env[ACTOR] = actor

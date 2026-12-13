@@ -215,6 +215,15 @@ class EngineModeTest
     assert_equal actor.nickname, response.body
   end
 
+test "an actor placed in the request environment passes a masked path, as a test signs one in" do
+  actor = create_actor
+
+  get "/private", env: { "masks.actor" => actor }
+
+  assert_response :success
+  assert_equal actor.nickname, response.body
+end
+
   test "a request that does not want a page gets 401 instead of a redirect" do
     get "/private", headers: { "Accept" => "application/json" }
 
