@@ -3,8 +3,27 @@ module Masks
     class Declared
       class Invalid < StandardError; end
 
-      TENANT_SETTINGS = (%w[name accent_color] + Tenant::LINK_LIFETIMES.keys.map(&:to_s)).freeze
-      TENANT_KEYS = (TENANT_SETTINGS + %w[policy managers actors groups apps]).freeze
+      TENANT_SETTINGS = (%w[name accent_color named_by dynamic_registration dynamic_client_scopes signing_algorithm
+                            pkce_required browsers_only blocked_agents suspend_after delete_after event_retention_days
+                            risky_networks key_rotation_days ldap_enabled ldap_password_only] +
+                         Tenant::LINK_LIFETIMES.keys.map(&:to_s)).freeze
+      TENANT_KEYS = (TENANT_SETTINGS + %w[logo captcha policy mail_templates senders providers managers actors groups apps]).freeze
+      PINS = {
+        "named_by" => [ :names_pinned?, "MASKS_NAMED_BY" ],
+        "dynamic_registration" => [ :registration_pinned?, "MASKS_DYNAMIC_REGISTRATION" ],
+        "pkce_required" => [ :pkce_pinned?, "MASKS_PKCE_REQUIRED" ],
+        "browsers_only" => [ :browsers_pinned?, "MASKS_BROWSERS_ONLY" ],
+        "blocked_agents" => [ :agents_pinned?, "MASKS_BLOCKED_AGENTS" ]
+      }.freeze
+      CAPTCHA_KEYS = %w[service site_key secret secret_env].freeze
+      MAIL_TEMPLATE_KEYS = %w[subject message].freeze
+      SENDER_KEYS = %w[service name config primary].freeze
+      PROVIDER_KEYS = %w[name preset preset_values protocol authorization_url token_url client_id client_secret
+                         client_secret_env userinfo_url emails_url scopes authorize_params claims subject_claim issuer
+                         jwks_uri token_auth_method response_mode team_id key_id private_key private_key_env
+                         idp_entity_id idp_sso_url idp_certificates metadata_url name_id_format role trusts_email
+                         receives_signals email_domains signup_scopes delegates delegated_scopes delegation_params
+                         resource_url].freeze
       CREDENTIAL_KEYS = %w[password password_env otp_secret otp_secret_env].freeze
       MANAGER_KEYS = (%w[nickname] + CREDENTIAL_KEYS).freeze
       ACTOR_KEYS = (%w[email scopes] + CREDENTIAL_KEYS).freeze
@@ -59,10 +78,15 @@ module Masks
         def apply_tenant(tenant, declared)
           known!(declared, TENANT_KEYS, tenant.subdomain)
 
-          settings = declared.slice(*TENANT_SETTINGS).compact
+          settings = declared.slice(*TENANT_SETTINGS)
           apply_settings(tenant, settings) if settings.any?
 
+          apply_logo(tenant, declared["logo"]) if declared["logo"].present?
+          apply_captcha(tenant, declared["captcha"]) if declared.key?("captcha")
           apply_policy(tenant, declared["policy"]) if declared.key?("policy")
+          Array(declared["mail_templates"]).each { |kind, template| apply_mail_template(kind, template || {}) }
+          Array(declared["senders"]).each { |key, sender| apply_sender(key, sender || {}) }
+          Array(declared["providers"]).each { |key, provider| apply_provider(key, provider || {}) }
 
           people = managers(declared["managers"]).filter_map { |email, manager| apply_manager(tenant, email, manager) }
           people += Array(declared["actors"]).filter_map { |nickname, actor| apply_actor(tenant, nickname, actor || {}) }
@@ -203,9 +227,140 @@ module Masks
         end
 
         def apply_settings(tenant, settings)
+          PINS.each do |key, (pinned, variable)|
+            raise Invalid, "#{tenant.subdomain}: #{variable} pins #{key.humanize.downcase} here" if settings.key?(key) && tenant.public_send(pinned)
+          end
+
+          if settings.key?("dynamic_client_scopes")
+            reserved = Scopes.reserved(settings["dynamic_client_scopes"])
+            raise Invalid, "#{tenant.subdomain}: #{Scopes.join(reserved)} may not be offered to dynamic registration" if reserved.any?
+
+            settings["dynamic_client_scopes"] = Scopes.join(settings["dynamic_client_scopes"]).presence
+          end
+
+          if settings.key?("risky_networks")
+            listed = Array(settings["risky_networks"]).join(" ").split(/[\s,]+/).compact_blank
+            unreadable = listed.reject { |range| Risk.networks(range).any? }
+            raise Invalid, "#{tenant.subdomain}: risky_networks names #{unreadable.join(', ')}, which cannot be read" if unreadable.any?
+
+            settings["risky_networks"] = listed.join("\n").presence
+          end
+
+          %w[suspend_after delete_after event_retention_days key_rotation_days].each do |days|
+            settings[days] = settings[days].to_i.nonzero? if settings.key?(days) && !settings[days].nil?
+          end
+
           tenant.update!(settings)
         rescue ActiveRecord::RecordInvalid => e
           raise Invalid, "#{tenant.subdomain}: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def apply_logo(tenant, path)
+          file = ::Rails.root.join(path.to_s)
+          raise Invalid, "#{tenant.subdomain}: logo #{path} is not a file" unless file.file?
+
+          TenantLogo.store!(tenant, file.binread)
+        rescue Pictures::Unreadable => e
+          raise Invalid, "#{tenant.subdomain}: logo #{path}: #{e.message}"
+        end
+
+        def apply_captcha(tenant, declared)
+          if declared.nil?
+            tenant.update!(captcha_service: nil, captcha_site_key: nil, captcha_secret: nil)
+            return
+          end
+
+          known!(declared, CAPTCHA_KEYS, "captcha")
+
+          service = Captcha.service_for(declared["service"]) ||
+                    raise(Invalid, "captcha: there is no captcha service called #{declared['service']}")
+          values = from_environment(declared, "the captcha")
+          secret = values["secret"].presence || tenant.captcha_secret
+          site_key = values["site_key"].to_s.presence
+
+          raise Invalid, "captcha: #{service.service} needs a site_key and a secret" if site_key.nil? || secret.nil?
+
+          tenant.update!(captcha_service: service.service, captcha_site_key: site_key, captcha_secret: secret)
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "captcha: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def apply_mail_template(kind, declared)
+          known!(declared, MAIL_TEMPLATE_KEYS, "mail template #{kind}")
+          raise Invalid, "no email is called #{kind}" unless MailTemplate::KINDS.key?(kind.to_s)
+
+          template = MailTemplate.for(kind.to_s) || MailTemplate.new(kind: kind.to_s)
+          template.update!(subject: declared["subject"], message: declared["message"])
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "mail template #{kind}: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def apply_sender(key, declared)
+          known!(declared, SENDER_KEYS, "sender #{key}")
+
+          klass = Sender.service_for(declared["service"]) || raise(Invalid, "sender #{key}: there is no sender for #{declared['service']}")
+          sender = Sender.find_by(key: key.to_s) || klass.new(key: key.to_s)
+          raise Invalid, "sender #{key} is #{sender.service}, and a sender keeps its service" unless sender.is_a?(klass)
+
+          sender.name = declared["name"] if declared.key?("name")
+          sender.name ||= key.to_s.humanize
+          sender.configure(from_environment(declared["config"], "sender #{key}"))
+          sender.primary = declared.key?("primary") ? declared["primary"] : (sender.primary || Sender.primary(klass.kind).nil?)
+          sender.save!
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "sender #{key}: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def apply_provider(key, declared)
+          known!(declared, PROVIDER_KEYS, "provider #{key}")
+
+          values = from_environment(declared, "provider #{key}")
+          provider = Provider.find_or_initialize_by(key: key.to_s)
+
+          if provider.new_record? && values["preset"].present?
+            preset = ProviderPreset.find(values["preset"]) || raise(Invalid, "provider #{key}: there is no preset named #{values['preset']}")
+            provider.assign_attributes(preset.attributes(values["preset_values"] || {}))
+          end
+
+          provider.assign_attributes(values.except("preset", "preset_values", "scopes", "email_domains", "signup_scopes", "delegated_scopes"))
+          provider.name ||= key.to_s.humanize
+          provider.scopes = Scopes.join(values["scopes"]) if values.key?("scopes")
+          provider.email_domains = ProviderDomains.join(values["email_domains"]) if values.key?("email_domains")
+          provider.signup_scopes = Scopes.join(values["signup_scopes"]) if values.key?("signup_scopes")
+          provider.delegated_scopes = Scopes.join(values["delegated_scopes"]) if values.key?("delegated_scopes")
+
+          discover(provider)
+          provider.save!
+        rescue ProviderPreset::Unusable, Provider::Untrusted, Provider::Refused, Provider::Unreachable => e
+          raise Invalid, "provider #{key}: #{e.message}"
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "provider #{key}: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def discover(provider)
+          return unless provider.oidc? && provider.issuer.present?
+          return if provider.authorization_url.present? && provider.token_url.present?
+
+          document = Provider.discover(provider.issuer)
+
+          provider.authorization_url ||= document["authorization_endpoint"]
+          provider.token_url ||= document["token_endpoint"]
+          provider.userinfo_url ||= document["userinfo_endpoint"]
+          provider.jwks_uri ||= document["jwks_uri"]
+        end
+
+        def from_environment(declared, where)
+          (declared || {}).to_h.each_with_object({}) do |(key, value), held|
+            key = key.to_s
+
+            if key.end_with?("_env")
+              variable = value.to_s
+              held[key.delete_suffix("_env")] = ENV[variable].presence ||
+                                                raise(Invalid, "#{variable} holds no #{key.delete_suffix('_env').tr('_', ' ')} for #{where}")
+            else
+              held[key] = value unless value.nil?
+            end
+          end
         end
 
         def apply_group(key, declared)

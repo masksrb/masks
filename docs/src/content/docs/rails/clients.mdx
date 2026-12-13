@@ -52,9 +52,10 @@ Neither changes a credential the person already has. Without a password, the see
 invitation link once. `manager` does the same for a manager, named by email, and matters only with
 `/manage` on. [Installing](/rails/installing/#seeds) covers each one.
 
-`settings` takes the tenant's `name`, `accent_color`, and link lifetimes. `group` takes a name and
-the nicknames or emails of members who already have accounts. A key masks does not read stops the
-seed with an error that names it.
+`settings` takes the tenant's name, color, link lifetimes, and security settings. `captcha`,
+`provider`, `sender`, `mail_template`, and `logo` seed what the matching pages of `/manage` hold.
+`group` takes a name and the nicknames or emails of members who already have accounts. A key masks
+does not read stops the seed with an error that names it.
 
 When the server serves more than one tenant, wrap each tenant's entries in a `tenant` block:
 

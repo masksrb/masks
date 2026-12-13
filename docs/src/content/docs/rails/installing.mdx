@@ -101,12 +101,16 @@ seeds a new database, `db:seed` runs it again, and a second run changes only wha
 
 ```ruby
 Masks.seed do
-  settings name: "Shop", accent_color: "#3355aa"
-  policy signup: true, email: "required", second_factors: %w[otp passkey]
+  settings name: "Shop", accent_color: "#3355aa", pkce_required: true, suspend_after: 365
+  policy signup: true, email: "required", password_minimum: 12, second_factors: %w[otp passkey]
+  captcha "turnstile", site_key: "0x4AAAAAAA", secret_env: "TURNSTILE_SECRET"
 
   actor "ada", email: "ada@example.com", password: "shop-development" if Rails.env.development?
 
   group "staff", name: "Staff", members: ["ada"]
+
+  provider "google", preset: "google", client_id: "123.apps.googleusercontent.com",
+           client_secret_env: "GOOGLE_CLIENT_SECRET", email_domains: ["example.com"]
 
   client "shop-mobile", name: "Shop app",
          redirect_uris: ["shop://callback"],
@@ -121,20 +125,26 @@ Masks.seed do
 end
 ```
 
-| Entry      |                                                                                   |
-| ---------- | --------------------------------------------------------------------------------- |
-| `settings` | The tenant's `name`, `accent_color`, and link lifetimes.                          |
-| `policy`   | The sign-in policy, with the fields of the [manage API](/reference/manage/).      |
-| `actor`    | A person by nickname, with `email`, `scopes`, and a first `password` or `otp_secret`. |
-| `manager`  | An actor with the manage scope, by email. Only with `/manage` on.                 |
-| `group`    | A name and the nicknames or emails of its members.                                |
-| `client`   | The keys of an app in a [declared file](/build/self-hosting/#declaring-apps-in-a-file). |
-| `tenant`   | A block that names the tenant, when the server serves more than one.              |
+| Entry           |                                                                                   |
+| --------------- | --------------------------------------------------------------------------------- |
+| `settings`      | The tenant's name, color, link lifetimes, and [security settings](/reference/manage/#updatetenantpayload), as `updateTenant` takes them. |
+| `policy`        | The sign-in policy: signup, password minimum, factors, sessions, as `updateSignInPolicy` takes them. |
+| `captcha`       | A [captcha service](/build/features/#captcha), its `site_key`, and a `secret` or `secret_env`. `nil` removes it. |
+| `actor`         | A person by nickname, with `email`, `scopes`, and a first `password` or `otp_secret`. |
+| `manager`       | An actor with the manage scope, by email. Only with `/manage` on.                 |
+| `group`         | A name and the nicknames or emails of its members.                                |
+| `provider`      | A way to sign in through another service, as `createProvider` takes it, with `client_secret_env`. |
+| `client`        | The keys of an app in a [declared file](/build/self-hosting/#declaring-apps-in-a-file). |
+| `sender`        | A mail or text message service, with its `config`. A `_env` key in the config reads a variable. |
+| `mail_template` | The `subject` and `message` of one of masks' emails, by kind.                     |
+| `logo`          | The path of an image file in your app.                                            |
+| `tenant`        | A block that names the tenant, when the server serves more than one.              |
 
-A password or `otp_secret` is the first value only: a later run never changes a credential the
-person has. `password_env` and `otp_secret_env` read a variable instead. Without a password, the
-seed prints an invitation link once. Without `client_secret_env`, it prints a client secret once.
-A key masks does not read stops the seed with an error that names it.
+Every field of the [manage API](/reference/manage/) mutation an entry names is a key of that entry,
+in snake case, and any `_env` key reads a variable instead. A password or `otp_secret` is the first
+value only: a later run never changes a credential the person has. Without a password, the seed
+prints an invitation link once. Without `client_secret_env`, it prints a client secret once. A key
+masks does not read stops the seed with an error that names it.
 
 ### Rails API
 

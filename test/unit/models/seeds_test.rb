@@ -165,6 +165,114 @@ module Masks
         within { assert_equal "sam", Actor.authenticate("sam", "a-seeded-password")&.nickname }
       end
 
+      test "the tenant's security settings are seeded, and an environment pin refuses the seed" do
+        seed do
+          settings pkce_required: true, browsers_only: true, suspend_after: 90, delete_after: 180,
+                   risky_networks: [ "10.0.0.0/8", "203.0.113.7" ], dynamic_client_scopes: %w[openid profile],
+                   signing_algorithm: "ES384", key_rotation_days: 30
+        end
+
+        @tenant.reload
+        assert @tenant.pkce_required
+        assert @tenant.browsers_only
+        assert_equal 90, @tenant.suspend_after
+        assert_equal 180, @tenant.delete_after
+        assert_equal "10.0.0.0/8\n203.0.113.7", @tenant.risky_networks
+        assert_equal "openid profile", @tenant.dynamic_client_scopes
+        assert_equal "ES384", @tenant.signing_algorithm
+        assert_equal 30, @tenant.key_rotation_days
+
+        seed { settings suspend_after: 0 }
+        assert_nil @tenant.reload.suspend_after
+
+        error = assert_raises(Declared::Invalid) { seed { settings risky_networks: "not-a-network" } }
+        assert_match "not-a-network", error.message
+
+        error = assert_raises(Declared::Invalid) { seed { settings dynamic_client_scopes: %w[openid masks:manage] } }
+        assert_match "masks:manage", error.message
+
+        error = with_masks_config(browsers_only: true) { assert_raises(Declared::Invalid) { seed { settings browsers_only: false } } }
+        assert_match "MASKS_BROWSERS_ONLY pins", error.message
+      end
+
+      test "a captcha is seeded with its secret from a variable, and nil removes it" do
+        ENV.update("SEED_CAPTCHA" => "turnstile-secret")
+
+        seed { captcha "turnstile", site_key: "1x00000000000000000000AA", secret_env: "SEED_CAPTCHA" }
+
+        within do
+          @tenant.reload
+          assert_equal "turnstile", @tenant.captcha_service
+          assert_equal "1x00000000000000000000AA", @tenant.captcha_site_key
+          assert_equal "turnstile-secret", @tenant.captcha_secret
+        end
+
+        seed { captcha "turnstile", site_key: "2x00000000000000000000AB" }
+
+        within do
+          assert_equal "turnstile-secret", @tenant.reload.captcha_secret
+          assert_equal "2x00000000000000000000AB", @tenant.captcha_site_key
+        end
+
+        error = assert_raises(Declared::Invalid) { seed { captcha "abacus", site_key: "x", secret: "y" } }
+        assert_match "abacus", error.message
+
+        seed { @document["captcha"] = nil }
+        assert_nil @tenant.reload.captcha_service
+      ensure
+        ENV.delete("SEED_CAPTCHA")
+      end
+
+      test "a logo, a mail template, a sender, and a provider are seeded" do
+        require "vips"
+        ENV.update("SEED_SMTP_PASSWORD" => "smtp-secret", "SEED_GITHUB_SECRET" => "github-secret")
+        logo = ::Rails.root.join("tmp/seed-logo.png")
+        logo.binwrite(Vips::Image.black(40, 40).pngsave_buffer)
+
+        seed do
+          logo "tmp/seed-logo.png"
+          mail_template "invitation", subject: "Join {{tenant}}"
+          sender "smtp", service: "smtp", name: "Office mail",
+                 config: { address: "smtp.example.com", from: "shop@example.com", username: "shop", password_env: "SEED_SMTP_PASSWORD" }
+          provider "github", preset: "github", client_id: "gh-client", client_secret_env: "SEED_GITHUB_SECRET",
+                   email_domains: [ "example.com" ]
+          provider "corp", name: "Corp", protocol: "oauth2", client_id: "corp", client_secret: "corp-secret",
+                   authorization_url: "https://corp.example.com/authorize", token_url: "https://corp.example.com/token",
+                   userinfo_url: "https://corp.example.com/me", scopes: %w[openid email]
+        end
+
+        within do
+          assert TenantLogo.exists?(tenant_id: @tenant.id)
+          assert_equal "Join {{tenant}}", MailTemplate.for("invitation").subject
+
+          sender = Sender.find_by!(key: "smtp")
+          assert_equal "Office mail", sender.name
+          assert_equal "smtp.example.com", sender.settings["address"]
+          assert_includes sender.secrets_held, "password"
+          assert sender.primary
+
+          github = Provider.find_by!(key: "github")
+          assert_equal "gh-client", github.client_id
+          assert_equal "github-secret", github.client_secret
+          assert_equal "example.com", github.email_domains
+          assert_equal "https://github.com/login/oauth/authorize", github.authorization_url
+
+          corp = Provider.find_by!(key: "corp")
+          assert_equal "email openid", corp.scopes
+          assert_equal "https://corp.example.com/me", corp.userinfo_url
+        end
+
+        error = assert_raises(Declared::Invalid) { seed { provider "nope", preset: "nowhere" } }
+        assert_match "nowhere", error.message
+
+        error = assert_raises(Declared::Invalid) { seed { sender "smtp", service: "mailgun" } }
+        assert_match "keeps its service", error.message
+      ensure
+        ENV.delete("SEED_SMTP_PASSWORD")
+        ENV.delete("SEED_GITHUB_SECRET")
+        logo&.delete if logo&.exist?
+      end
+
       test "a policy entry creates the tenant's default policy and opens signup" do
         seed { policy signup: true, email: "required" }
 

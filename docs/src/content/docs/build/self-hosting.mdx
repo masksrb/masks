@@ -507,6 +507,22 @@ file into the container and set `MASKS_CONFIG` to its path. Every boot applies i
 name: Home
 accent_color: "#3355aa"
 password_reset_lifetime: 3600
+pkce_required: true
+
+policy:
+  signup: false
+  password_minimum: 12
+
+captcha:
+  service: turnstile
+  site_key: 0x4AAAAAAA
+  secret_env: TURNSTILE_SECRET
+
+providers:
+  google:
+    preset: google
+    client_id: 123.apps.googleusercontent.com
+    client_secret_env: GOOGLE_CLIENT_SECRET
 
 managers:
   ada@example.com:
@@ -536,6 +552,12 @@ apps:
 |                                                                                                                     |                                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`, `accent_color`                                                                                              | The tenant's name and color, as under **Branding** in `/manage`.                                                                                                  |
+| `pkce_required`, `browsers_only`, `blocked_agents`, `risky_networks`, `suspend_after`, `delete_after`, and the other [tenant settings](/reference/manage/#updatetenantpayload) | As the manage API's `updateTenant` takes them. A setting an environment variable pins is refused here. |
+| `logo`                                                                                                              | The path of an image file inside the container.                                                                                                                   |
+| `captcha`                                                                                                           | A [captcha service](/build/features/#captcha), its `site_key`, and `secret` or `secret_env`.                                                                      |
+| `providers`                                                                                                         | Ways to sign in through another service, by key, as the manage API's `createProvider` takes them. `client_secret_env` and `private_key_env` read variables.       |
+| `senders`                                                                                                           | Mail and text message services, by key: `service`, `name`, `config`, and `primary`. A `_env` key inside `config` reads a variable.                                |
+| `mail_templates`                                                                                                    | The `subject` and `message` of each of masks' emails, by kind.                                                                                                    |
 | `invitation_lifetime`, `organization_invitation_lifetime`, `password_reset_lifetime`, `email_verification_lifetime` | Seconds each [emailed link](/build/features/#link-lifetimes) stays valid, as under **Links** in `/manage`.                                                       |
 | An app's key                                                                                                        | Its `client_id`, unless `client_id` names another. The app's own settings never have to change.                                                                   |
 | `preset`, `url`, `slug`                                                                                             | A [known product](/build/features/#adding-a-known-app), as **Add client** registers it.                                                                          |

@@ -53,3 +53,26 @@ session, and your app's cookie jar cannot read masks' cookies.
 
 On a subdomain, masks has its own origin, and its cookies stay there. Sign your app in with
 [Client mode](/rails/client-mode/) and set `MASKS_ISSUER` to that subdomain.
+
+## The sign-in pages
+
+masks renders the sign-in, signup, and account pages. [Themes](/build/themes/) set their logo,
+color, and stylesheet, and a theme under `themes/` in your app is served with them.
+
+For more than a stylesheet, your app's views win over masks' views of the same name, as with any
+Rails engine:
+
+| File in your app                                       | Replaces                                       |
+| ------------------------------------------------------ | ---------------------------------------------- |
+| `app/views/layouts/masks/server/application.html.erb`  | The frame around every page masks renders.     |
+| `app/views/masks/server/logins/_identify.html.erb`     | One prompt of the sign-in flow, here the first. |
+| `app/views/masks/server/logins/_header.html.erb`       | The heading above each prompt.                 |
+
+A prompt partial receives `login`, whose `as_json` holds what the prompt needs, and posts an `event`
+to `login_path` the way masks' own partial does. Copy the partial from the gem and change it, and
+read a release's notes before upgrading, since the partials are not a stable API. Keep the hidden
+`rid` field and the event names, and masks' sign-in logic stays as it is.
+
+The sign-in flow itself stays masks': which factors are asked, when a captcha appears, and what a
+password must be come from the tenant's [sign-in policy](/rails/installing/#seeds), not from the
+views.

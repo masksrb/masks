@@ -34,6 +34,29 @@ module Masks
                                            otp_secret: otp_secret, otp_secret_env: otp_secret_env }.compact)
       end
 
+      def logo(path)
+        @document["logo"] = path.to_s
+      end
+
+      def captcha(service, site_key:, secret: nil, secret_env: nil)
+        @document["captcha"] = stringify({ service: service, site_key: site_key, secret: secret, secret_env: secret_env }.compact)
+      end
+
+      def mail_template(kind, subject: nil, message: nil)
+        templates = @document["mail_templates"] ||= {}
+        templates[kind.to_s] = stringify({ subject: subject, message: message }.compact)
+      end
+
+      def sender(key, service:, name: nil, config: {}, primary: nil)
+        senders = @document["senders"] ||= {}
+        senders[key.to_s] = stringify({ service: service, name: name, config: stringify(config), primary: primary }.compact)
+      end
+
+      def provider(key, **values)
+        providers = @document["providers"] ||= {}
+        providers[key.to_s] = stringify(values)
+      end
+
       def actor(nickname, email: nil, scopes: nil, password: nil, password_env: nil, otp_secret: nil, otp_secret_env: nil)
         actors = @document["actors"] ||= {}
         actors[nickname.to_s] = stringify({ email: email, scopes: scopes, password: password, password_env: password_env,
