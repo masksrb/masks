@@ -82,6 +82,7 @@ end
 | `config.masks.tenant`                 | The tenant your app's people belong to. `MASKS_TENANT` sets it too.                               |
 | `config.masks.secret`                 | The secret masks signs and encrypts with. Without it, masks derives one from your app's `secret_key_base`. |
 | `config.masks.public_origin_template` | The issuer, including the path masks is mounted at. `MASKS_PUBLIC_ORIGIN_TEMPLATE` sets it too. See [the public address](/rails/deploying/#the-public-address). |
+| `config.masks.manage`                 | `false` serves no `/manage` and no manage API, so the tenant is run from `db/seeds.rb` alone. `true` by default. `MASKS_MANAGE` sets it too. |
 
 Everything else is off, or left to each tenant's managers in `/manage`, until a variable in the
 environment turns it on. masks reads them when the app boots.

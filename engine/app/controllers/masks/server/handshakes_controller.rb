@@ -176,7 +176,7 @@ module Masks
           refusal = Namespace.refusal(@handshake)
           return if refusal.nil?
 
-          @manage = manage_path
+          @manage = manage_path if ::Rails.configuration.masks.manage
 
           refuse(refusal)
         end

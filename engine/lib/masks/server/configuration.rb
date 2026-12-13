@@ -11,6 +11,7 @@ module Masks
       def defaults
         config = ActiveSupport::OrderedOptions.new
         config.mode = ENV.fetch("MASKS_MODE", "server").to_sym
+        config.manage = %w[1 true].include?(ENV.fetch("MASKS_MANAGE", "true").downcase)
         config.database = nil
         config.secret = nil
         config.setup_token = ENV["MASKS_SETUP_TOKEN"].presence
@@ -102,6 +103,11 @@ module Masks
                 "account can be named by are a nickname, an email address, or either one. " \
                 "Set it to nickname, email or either, or leave it unset so each tenant's managers " \
                 "choose in /manage."
+        end
+
+        if ENV["MASKS_MANAGE"].present? && !%w[true false 1 0].include?(ENV["MASKS_MANAGE"].downcase)
+          raise "MASKS_MANAGE is #{ENV['MASKS_MANAGE'].inspect}. Set it to false to serve no /manage and no manage " \
+                "API, and run each tenant from a declared file or db/seeds.rb, or leave it unset to serve them."
         end
 
         if ENV["MASKS_PKCE_REQUIRED"].present? && !%w[true false 1 0].include?(ENV["MASKS_PKCE_REQUIRED"].downcase)

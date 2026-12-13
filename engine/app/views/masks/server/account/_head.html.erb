@@ -39,7 +39,7 @@
   <p class="plaque-sub"><%= actor.email.presence || actor.identifier %></p>
 
   <div class="plaque-pills">
-    <% if actor.manages? %>
+    <% if actor.manages? && Rails.configuration.masks.manage %>
       <%= link_to manage_path, class: "pill pill-accent" do %>
         <%= account_icon(:manage) %>
         <span><%= account_text("manage") %></span>
