@@ -1,9 +1,9 @@
 ---
 title: Developers
-description: Test an app that uses masks, by hand in development and from its test suite, and contribute to masks.
+description: Manual and automated testing of an app that uses masks, and how to contribute.
 ---
 
-## Testing by hand
+## Manual testing
 
 The generator seeds one account for development into `db/seeds.rb`, with the password it printed:
 
@@ -28,22 +28,23 @@ included, and seeds again.
 bin/rails runner 'puts ROTP::TOTP.new("JBSWY3DPEHPK3PXP").now'
 ```
 
-## Testing from the suite
+## Automated testing
 
-A mask reads the actor from the request environment first, under `masks.actor`, and falls back to
-masks' session cookie. So a test signs an actor in by passing one with the request:
+`Masks::Testing` signs an actor in for every request a test makes. The generator includes it in
+`test/test_helper.rb`:
+
+```ruby
+class ActiveSupport::TestCase
+  include Masks::Testing
+end
+```
 
 ```ruby
 class DashboardTest < ActionDispatch::IntegrationTest
-  setup do
-    tenant = Masks::Server::Tenant.find_by!(subdomain: Rails.configuration.masks.tenant)
-    @ada = Masks::Server::Tenancy.switch(tenant) do
-      Masks::Server::Actor.create!(nickname: "ada", password: "a long enough password")
-    end
-  end
-
   test "a signed-in actor sees the dashboard" do
-    get dashboard_path, env: { "masks.actor" => @ada }
+    sign_in "ada"
+
+    get dashboard_path
 
     assert_response :success
   end
@@ -53,21 +54,33 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to masks_server.login_path(return_to: dashboard_path)
   end
+
+  test "the API wants the orders scope" do
+    sign_in "ada", scopes: "orders"
+
+    get api_orders_path, as: :json
+
+    assert_response :success
+  end
 end
 ```
 
-This works for `mask` in a controller and for `mask` in routes alike, since both read the same key.
-In a controller test, set `@request.env["masks.actor"]` before the request.
+`sign_in "ada"` finds the actor on the tenant `config.masks.tenant` names, or creates them, and
+creates the tenant too when the test database has none. So a test needs no seed and no fixture.
+The attributes after the nickname, such as `email:` or `scopes:`, go to the actor the first time.
+`sign_in` takes an actor record too, and `sign_out` signs them out. The actor is signed out again
+when the test ends.
 
-Every query on masks' tables runs inside `Masks::Server::Tenancy.switch`, because row-level security
-limits each query to one tenant's rows. Outside the switch, a query returns no rows. The tenant
-exists in the test database once `bin/rails db:prepare` and `bin/rails db:seed`, or
-`bin/rails masks:tenants`, have run against it.
+It works the same in a controller test, an integration test, and a system test, and for `mask` in
+a controller and in routes alike. A mask with `with: :token` lets a signed-in actor through when
+they hold its scopes, and `request.env["masks.token"]` is `nil`. The token check itself belongs to
+masks, and the [Ruby SDK's fake issuer](/reference/ruby/client/#masksclientfake) covers an app
+that accepts tokens from another masks.
 
-An API under `with: :token` wants a real token. The test of an API action is a test of the action
-with `masks.actor` set, as above. The token check itself belongs to masks, and the [Ruby SDK's
-fake issuer](/reference/ruby/client/#masksclientfake) covers an app that accepts tokens from another
-masks.
+`actor "linus", scopes: "orders"` finds or creates an actor without signing in, and `masks_tenant`
+is the tenant. A query of your own on masks' tables runs inside
+`Masks::Server::Tenancy.switch(masks_tenant)`, because row-level security limits each query to
+one tenant's rows. Outside the switch, a query returns no rows.
 
 ## Contributing
 

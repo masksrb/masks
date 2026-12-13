@@ -71,6 +71,8 @@ module Masks
         else
           app.middleware.insert_before ::ActionDispatch::Executor, Routes::Middleware
         end
+
+        app.middleware.insert_before Routes::Middleware, Testing::Middleware if ::Rails.env.test?
       end
 
       initializer "masks_server.migrations", after: :load_config_initializers do |app|

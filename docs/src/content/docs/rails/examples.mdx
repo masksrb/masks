@@ -147,6 +147,24 @@ Your app's views win over masks' views of the same name. [Themes](/build/themes/
 colors and stylesheet without a view, and the [API reference](/rails/api/#the-sign-in-pages) says
 which files a view can replace.
 
+## Test a protected page
+
+```ruby
+class DashboardTest < ActionDispatch::IntegrationTest
+  test "a signed-in actor sees the dashboard" do
+    sign_in "ada"
+
+    get dashboard_path
+
+    assert_response :success
+  end
+end
+```
+
+`sign_in` comes from `Masks::Testing`, which the generator includes in `test/test_helper.rb`. It
+creates the actor when the tenant has none. [Developers](/rails/developers/#automated-testing)
+has the rest.
+
 ## Turn a captcha on
 
 ```ruby

@@ -11,7 +11,7 @@ Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature se
 | Route      | `mask "/admin"`, or `with: :token` for an API.                   |
 | View       | `masks_actor.display_name` and `masks_server.login_path`.        |
 | API        | `request.env["masks.token"]`, the token that passed.             |
-| Test       | `get dashboard_path, env: { "masks.actor" => ada }`.             |
+| Test       | `sign_in "ada"`, with `Masks::Testing` included.                 |
 | Seed       | `Masks.seed`. See [seeds](/rails/overview/#seeds).               |
 
 ## `Masks::Controller`
@@ -127,6 +127,24 @@ resource, or hold a [delegation](/build/connecting-via-sdk/#delegation) to a pro
 `provider`, `client`, `sender`, `mail_template`, `logo`, and `tenant`.
 [Seeds](/rails/overview/#seeds) and [clients and policies](/rails/overview/#clients-and-policies)
 list every key of each.
+
+## `Masks::Testing`
+
+Include it in `test/test_helper.rb`, as the generator does. Each method works in a controller,
+integration, or system test.
+
+| Method                                   |                                                                              |
+| ---------------------------------------- | ---------------------------------------------------------------------------- |
+| `sign_in "ada"`                          | Signs the actor with that nickname in for every request, creating them first when the tenant has none. |
+| `sign_in "ada", scopes: "orders"`        | The attributes an actor is created with, the first time.                     |
+| `sign_in ada`                            | Signs an actor record in.                                                    |
+| `sign_out`                               | Signs the actor out. The test's end does the same.                           |
+| `actor "linus", email: "l@example.com"`  | Finds or creates an actor without signing in.                                |
+| `masks_tenant`                           | The tenant `config.masks.tenant` names, created when the database has none.  |
+
+A signed-in actor passes `mask` in a controller, `mask` in routes, and `with: :token` when they
+hold its scopes. With tests run in threads, one actor is signed in per process.
+[Developers](/rails/developers/#automated-testing) shows a test.
 
 ## The sign-in pages
 

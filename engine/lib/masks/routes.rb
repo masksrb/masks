@@ -121,6 +121,8 @@ module Masks
         end
 
         def admit_token(request, rule)
+          return admit_actor(request, rule) if request.env[ACTOR]
+
           tenant = Server::Tenant.resolve(request.host)
           token = tenant && presented_token(request, tenant)
 
@@ -132,6 +134,14 @@ module Masks
             request.env[TOKEN] = token
             request.env[ACTOR] = token.actor
           end
+
+          nil
+        end
+
+        def admit_actor(request, rule)
+          actor = request.env[ACTOR]
+
+          return refuse_token(request, "insufficient_scope", status: 403) unless rule.scope.all? { |scope| actor.holds?(scope) }
 
           nil
         end

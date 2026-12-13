@@ -92,6 +92,20 @@ module Masks
         held.empty? ? create_file("db/seeds.rb", block) : append_to_file("db/seeds.rb", "\n#{block}")
       end
 
+      def include_testing
+        return unless engine?
+
+        path = File.join(destination_root, "test/test_helper.rb")
+        return unless File.exist?(path)
+
+        held = File.read(path)
+        return if held.include?("Masks::Testing") || held !~ /^(\s*)class TestCase\b[^\n]*\n/
+
+        indent = Regexp.last_match(1)
+        @testing = true
+        insert_into_file "test/test_helper.rb", "#{indent}  include Masks::Testing\n", after: /^\s*class TestCase\b[^\n]*\n/
+      end
+
       def prepare_database
         return unless engine? && options[:database_tasks] && %i[written present].include?(@database) && !options[:pretend]
 
@@ -125,6 +139,12 @@ module Masks
         if engine?
           say "Add the clients your app expects to the same Masks.seed block, and bin/rails db:seed brings any"
           say "database to that state."
+          say ""
+        end
+
+        if @testing
+          say "test/test_helper.rb includes Masks::Testing. In a test, sign_in \"ada\" signs an actor in for every"
+          say "request, and sign_out signs them out."
           say ""
         end
         say "config/recurring.yml schedules masks' maintenance jobs on the maintenance queue."

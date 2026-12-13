@@ -35,6 +35,28 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_match "--manager EMAIL", output
   end
 
+  test "test/test_helper.rb includes Masks::Testing once" do
+    FileUtils.mkdir_p(File.join(destination_root, "test"))
+    File.write(File.join(destination_root, "test/test_helper.rb"), "module ActiveSupport\n  class TestCase\n    fixtures :all\n  end\nend\n")
+
+    output = run_generator %w[--at /auth --no-database-tasks]
+
+    assert_file "test/test_helper.rb", "module ActiveSupport\n  class TestCase\n    include Masks::Testing\n    fixtures :all\n  end\nend\n"
+    assert_match "sign_in \"ada\"", output
+
+    run_generator %w[--at /auth --no-database-tasks]
+
+    assert_file "test/test_helper.rb" do |helper|
+      assert_equal 1, helper.scan("Masks::Testing").length
+    end
+  end
+
+  test "an app without test/test_helper.rb is left alone" do
+    run_generator %w[--at /auth --no-database-tasks]
+
+    assert_no_file "test/test_helper.rb"
+  end
+
   test "with --manager, /manage stays on and the seed names its first manager" do
     run_generator %w[--at /auth --manager ada@example.com --no-database-tasks]
 
