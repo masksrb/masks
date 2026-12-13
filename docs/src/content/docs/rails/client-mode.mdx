@@ -42,6 +42,13 @@ token, such as the person's email address.
 4. Start the app.
 5. Open `/auth/handshake`.
 
+## Offline mode
+
+Development needs no masks server. With `Masks::Rails.config.offline = true` in
+`config/environments/development.rb`, or `MASKS_OFFLINE=1`, a fake masks runs inside your app's
+process: `/auth` signs the browser in as `ada` at once, and `/auth?login_hint=bob` as `bob`.
+[Developers](/rails/developers/#offline-mode) describes it.
+
 ## The handshake
 
 The handshake connects your app to the masks server:

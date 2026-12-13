@@ -130,15 +130,15 @@ list every key of each.
 
 ## `Masks::Testing`
 
-Include it in `test/test_helper.rb`, as the generator does. Each method works in a controller,
-integration, or system test.
+Include it in `test/test_helper.rb`, as the generator does, or in `RSpec.configure` for request
+and system specs. Each method works in a controller, integration, or system test.
 
 | Method                                   |                                                                              |
 | ---------------------------------------- | ---------------------------------------------------------------------------- |
 | `sign_in "ada"`                          | Signs the actor with that nickname in for every request, creating them first when the tenant has none. |
 | `sign_in "ada", scopes: "orders"`        | The attributes an actor is created with, the first time.                     |
 | `sign_in ada`                            | Signs an actor record in.                                                    |
-| `sign_out`                               | Signs the actor out. The test's end does the same.                           |
+| `sign_out`                               | Signs the actor out. The end of the test or example does the same.           |
 | `actor "linus", email: "l@example.com"`  | Finds or creates an actor without signing in.                                |
 | `masks_tenant`                           | The tenant `config.masks.tenant` names, created when the database has none.  |
 

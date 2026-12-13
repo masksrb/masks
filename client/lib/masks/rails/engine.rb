@@ -5,6 +5,10 @@ module Masks
 
       config.masks = Masks::Rails.config
 
+      config.after_initialize do
+        Masks::Rails.config.offline! if Masks::Rails.config.offline
+      end
+
       initializer "masks.authentication" do
         ActiveSupport.on_load(:action_controller) do
           include Masks::Rails::Authentication if Masks::Rails.config.authenticate_everything

@@ -310,11 +310,17 @@ module Masks
           when [ "POST", "/register" ] then register(request)
           when [ "POST", "/enrollments" ] then enroll(request)
           when [ "GET", "/userinfo" ] then userinfo(request)
-          when [ "GET", "/authorize" ] then [ 302, nil, { "Location" => authorize("#{url}#{request[:path]}") } ]
+          when [ "GET", "/authorize" ] then [ 302, nil, { "Location" => authorize("#{url}#{request[:path]}", subject: hinted(query)) } ]
           when [ "GET", "/handshake" ] then [ 302, nil, { "Location" => handshake("#{url}#{request[:path]}") } ]
           when [ "GET", "/logout" ] then end_session(query)
           else routed(request, path)
           end
+        end
+
+        def hinted(query)
+          hint = URI.decode_www_form(query.to_s).to_h["login_hint"].to_s
+
+          hint.empty? ? "ada" : hint
         end
 
         def routed(request, path)

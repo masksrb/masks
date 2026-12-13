@@ -19,6 +19,14 @@ class SessionTest < ClientTest
     refute_includes started[:url], started[:verifier]
   end
 
+  def test_a_login_hint_travels_to_authorize_and_an_absent_one_sends_nothing
+    hinted = URI.decode_www_form(URI.parse(session.start(login_hint: "bob")[:url]).query).to_h
+    plain = URI.decode_www_form(URI.parse(session.start[:url]).query).to_h
+
+    assert_equal "bob", hinted["login_hint"]
+    refute plain.key?("login_hint")
+  end
+
   def test_an_organization_named_travels_to_authorize_without_widening_the_scope
     query = URI.decode_www_form(URI.parse(session.start(organization: " acme ")[:url]).query)
 

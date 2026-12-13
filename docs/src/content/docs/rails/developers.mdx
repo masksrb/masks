@@ -1,32 +1,10 @@
 ---
 title: Developers
-description: Manual and automated testing of an app that uses masks, and how to contribute.
+description: Test helpers for minitest and RSpec, manual testing in development, offline mode for Client mode, and how to contribute.
 ---
 
-## Manual testing
-
-The generator seeds one account for development into `db/seeds.rb`, with the password it printed:
-
-```ruby
-actor "ada", email: "ada@example.com", password: "shop-development" if Rails.env.development?
-```
-
-Sign in at `/auth/login` as `ada` with that password. Signup is open on a fresh tenant, so a second
-account is a signup away, and `bin/rails db:reset` drops every database in `database.yml`, masks'
-included, and seeds again.
-
-| To try                        |                                                                                   |
-| ----------------------------- | --------------------------------------------------------------------------------- |
-| A second factor               | Add `otp_secret: "<base32>"` to the actor, or enroll one on the account page at `/auth`. A code for a seeded secret comes from an authenticator app, or from a script, below. |
-| `/manage`                     | Run the generator again with `--manager you@example.com`. The seed then names a manager, and `config.masks.manage` comes out of the initializer. |
-| An emailed link or code       | masks sends through your app's Action Mailer, as [mail](/rails/deployment/#mail) describes. In development, set `config.action_mailer.delivery_method` to `:letter_opener` with that gem, or read the log. |
-| A sign-in policy              | Change `policy` in the seed and run `bin/rails db:seed`. A second run updates what the block names. |
-| A client                      | Seed it, then connect an [SDK](/build/connecting-via-sdk/) or `curl` the [discovery document](/rails/deployment/#discovery). |
-| Production settings           | `config.masks.public_origin_template` and the `_env` keys of the seed read the environment, so a `.env` for development mirrors production. |
-
-```sh
-bin/rails runner 'puts ROTP::TOTP.new("JBSWY3DPEHPK3PXP").now'
-```
+The gem includes helpers for RSpec and minitest along with manual testing helpers. Client mode in
+development supports an optional offline mode for testing without a real masks server.
 
 ## Automated testing
 
@@ -36,6 +14,15 @@ bin/rails runner 'puts ROTP::TOTP.new("JBSWY3DPEHPK3PXP").now'
 ```ruby
 class ActiveSupport::TestCase
   include Masks::Testing
+end
+```
+
+With RSpec, include it in the spec types that make requests:
+
+```ruby
+RSpec.configure do |config|
+  config.include Masks::Testing, type: :request
+  config.include Masks::Testing, type: :system
 end
 ```
 
@@ -69,7 +56,7 @@ end
 creates the tenant too when the test database has none. So a test needs no seed and no fixture.
 The attributes after the nickname, such as `email:` or `scopes:`, go to the actor the first time.
 `sign_in` takes an actor record too, and `sign_out` signs them out. The actor is signed out again
-when the test ends.
+when the test or example ends.
 
 It works the same in a controller test, an integration test, and a system test, and for `mask` in
 a controller and in routes alike. A mask with `with: :token` lets a signed-in actor through when
@@ -80,13 +67,73 @@ that accepts tokens from another masks.
 `actor "linus", scopes: "orders"` finds or creates an actor without signing in, and `masks_tenant`
 is the tenant. A query of your own on masks' tables runs inside
 `Masks::Server::Tenancy.switch(masks_tenant)`, because row-level security limits each query to
-one tenant's rows. Outside the switch, a query returns no rows.
+one tenant's rows. Outside the switch, a query returns no rows. The
+[API reference](/rails/api/#maskstesting) lists each method.
 
-## Contributing
+## Manual testing
+
+The generator seeds one account for development into `db/seeds.rb`, with the password it printed:
+
+```ruby
+actor "ada", email: "ada@example.com", password: "shop-development" if Rails.env.development?
+```
+
+Sign in at `/auth/login` as `ada` with that password. Signup is open on a fresh tenant, so a second
+account is a signup away, and `bin/rails db:reset` drops every database in `database.yml`, masks'
+included, and seeds again.
+
+| To try                        |                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| A second factor               | Add `otp_secret: "<base32>"` to the actor, or enroll one on the account page at `/auth`. A code for a seeded secret comes from an authenticator app, or from the command below. |
+| `/manage`                     | Run the generator again with `--manager you@example.com`. The seed then names a manager, and `config.masks.manage` comes out of the initializer. |
+| An emailed link or code       | masks sends through your app's Action Mailer, as [mail](/rails/deployment/#mail) describes. In development, set `config.action_mailer.delivery_method` to `:letter_opener` with that gem, or read the log. |
+| A sign-in policy              | Change `policy` in the seed and run `bin/rails db:seed`. A second run updates what the block names. |
+| A client                      | Seed it, then connect an [SDK](/build/connecting-via-sdk/) or `curl` the [discovery document](/rails/deployment/#discovery). |
+| Production settings           | `config.masks.public_origin_template` and the `_env` keys of the seed read the environment, so a `.env` for development mirrors production. |
+
+```sh
+bin/rails runner 'puts ROTP::TOTP.new("JBSWY3DPEHPK3PXP").now'
+```
+
+## Offline mode
+
+In [Client mode](/rails/client-mode/), your app signs people in against a masks that runs
+somewhere else. Offline mode runs a fake one inside your app's process instead, so development
+needs no masks server, no handshake, and no `config/masks.json`:
+
+```ruby
+Rails.application.configure do
+  Masks::Rails.config.offline = true
+end
+```
+
+`MASKS_OFFLINE=1` sets it too. With it on, `/auth` sends the browser to the fake and straight back,
+signed in as `ada`. `/auth?login_hint=bob` signs in as `bob`, and any other `login_hint` signs in as
+a person of that name with no other claims. The fake knows two people:
+
+| Person | Claims                                                                                      |
+| ------ | ------------------------------------------------------------------------------------------- |
+| `ada`  | Ada Lovelace, `ada@example.com`, verified. Owner of the organization `acme`, member of `globex`. |
+| `bob`  | Bob, `bob@example.com`, not verified. Member of `acme`.                                    |
+
+`Masks::Rails.config.fake` is the fake, a `Masks::Client::Fake`, so a runner or an initializer can
+add a person to its `people` or change their claims. Tokens for your own API come from the same
+fake, and `masked!`, privileges, and organizations behave as they do against a real masks.
+
+Offline mode refuses to start outside development and test. The fake lives in one process, so run
+one server process while it is on, with as many threads as you like.
+
+## Issues and pull requests
 
 masks is open source at [github.com/masksrb/masks](https://github.com/masksrb/masks). The `engine/`
-directory is the gem, `server/` is the Rails app the container image runs, `client/` is the
-`masks-client` gem, and `docs/` is this site. Issues and pull requests are welcome, and the README
-there says how to run the engine's own tests. Report a security problem through
-[SECURITY.md](https://github.com/masksrb/masks/blob/main/SECURITY.md), not an issue. Prose in the
-repo follows the [style guide](/reference/style-guide/).
+directory is the gem, `client/` is the `masks-client` gem, `server/` is the Rails app the container
+image runs, and `docs/` is this site.
+
+- **An issue** for a bug, a gap, or a question. Say what you ran, what happened, and what you
+  expected. For a bug in sign-in, the sign-in policy and the client's settings help.
+- **A pull request** for a change. The README in the repository says how to run the suites, and
+  CI runs them with the conformance suite and the parity grid on every push. Prose follows the
+  [style guide](/reference/style-guide/), and reference pages are generated, so change the code
+  they read.
+- **A security problem** goes through [SECURITY.md](https://github.com/masksrb/masks/blob/main/SECURITY.md),
+  not an issue.

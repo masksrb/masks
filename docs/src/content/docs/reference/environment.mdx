@@ -283,15 +283,16 @@ List only the ranges you mean to allow.
 
 ### Ruby
 
-`Masks::Rails` and `Masks::Client` read no environment variables. `Masks::Rails` takes its settings
-in an initializer, a Ruby file your app runs when it starts. The initializer that
-`bin/rails generate masks:client:install` writes reads one variable:
+`Masks::Rails` takes its settings in an initializer, a Ruby file your app runs when it starts, and
+reads one variable itself. The initializer that `bin/rails generate masks:client:install` writes
+reads one more:
 
 | Variable | Default | |
 | --- | --- | --- |
+| `MASKS_OFFLINE` | `false` | `1` or `true` turns on [offline mode](/rails/developers/#offline-mode): a fake masks inside the app's process signs anyone in. Development and test only. `Masks::Rails.config.offline` sets the same thing. |
 | `MASKS_ISSUER` | `https://auth.example.com` | The issuer, which is the masks address your app signs people in through, such as `https://demo.auth.example.com`. |
 
-The initializer is your code, so you can rename this variable or remove it. The handshake writes the
+The initializer is your code, so you can rename `MASKS_ISSUER` or remove it. The handshake writes the
 client's ID and secret to `config/masks.json`. See [Masks::Rails](/reference/ruby/rails/).
 
 ### JavaScript

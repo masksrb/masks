@@ -40,6 +40,19 @@ class FakeTest < ClientTest
     assert_equal "app", claims["client_id"]
   end
 
+  def test_a_browser_sent_to_authorize_comes_back_as_ada_or_as_the_login_hint
+    back = Net::HTTP.get_response(URI("#{issuer.url}/authorize?client_id=app&redirect_uri=https://app.test/cb&state=s1"))
+    code = URI.decode_www_form(URI.parse(back["Location"]).query).to_h["code"]
+
+    assert_equal "302", back.code
+    assert_equal "ada", issuer.codes.fetch(code)["subject"]
+
+    back = Net::HTTP.get_response(URI("#{issuer.url}/authorize?client_id=app&redirect_uri=https://app.test/cb&state=s2&login_hint=bob"))
+    code = URI.decode_www_form(URI.parse(back["Location"]).query).to_h["code"]
+
+    assert_equal "bob", issuer.codes.fetch(code)["subject"]
+  end
+
   def test_a_sign_in_the_person_declines_comes_back_as_an_error
     answer = returned(issuer.authorize(session.start[:url], error: "access_denied"))
 

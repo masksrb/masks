@@ -18,7 +18,11 @@ module Masks
     end
 
     def self.included(base)
-      base.teardown { Masks::Testing.actor = nil } if base.respond_to?(:teardown)
+      if base.respond_to?(:teardown)
+        base.teardown { Masks::Testing.actor = nil }
+      elsif base.respond_to?(:after)
+        base.after { Masks::Testing.actor = nil }
+      end
     end
 
     def sign_in(who = "ada", **attributes)

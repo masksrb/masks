@@ -272,6 +272,7 @@ than that many seconds; an older one is refused at the callback.
 | --- | --- |
 | `Privilege` | `Struct.new(:name, :scopes, :roles, :organization, keyword_init: true)` |
 | `PRIVILEGE_KEYS` | `%w[scope role organization].freeze` |
+| `OFFLINE_CLIENT` | `"offline".freeze` |
 
 | Attribute | Access |
 | --- | --- |
@@ -283,12 +284,14 @@ than that many seconds; an older one is refused at the callback.
 | `credentials_path` | RW |
 | `delegates` | RW |
 | `delegation_redirect_uri` | W |
+| `fake` | R |
 | `forget` | W |
 | `issuer` | W |
 | `logged_out` | W |
 | `manages` | W |
 | `name` | W |
 | `namespace` | RW |
+| `offline` | RW |
 | `organization` | W |
 | `parent_controller` | RW |
 | `privileges` | R |
@@ -400,6 +403,18 @@ than that many seconds; an older one is refused at the callback.
 
 ```ruby
 #name_for(request)
+```
+
+### #offline!
+
+```ruby
+#offline!(env = ::Rails.env)
+```
+
+### #offline?
+
+```ruby
+#offline?()
 ```
 
 ### #organization_for

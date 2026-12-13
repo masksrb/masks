@@ -9,11 +9,12 @@ module Masks
 
       Privilege = Struct.new(:name, :scopes, :roles, :organization, keyword_init: true)
       PRIVILEGE_KEYS = %w[scope role organization].freeze
+      OFFLINE_CLIENT = "offline".freeze
 
-      attr_reader :privileges
+      attr_reader :privileges, :fake
       attr_accessor :scope, :namespace, :resource, :resource_scopes, :after_sign_in,
                     :after_sign_out, :session_key, :sign_out_of_issuer, :parent_controller,
-                    :credentials_path, :authenticate_everything, :delegates
+                    :credentials_path, :authenticate_everything, :delegates, :offline
       attr_writer :issuer, :redirect_uri, :name, :credentials, :store, :forget, :logged_out,
                   :delegation_redirect_uri, :organization, :manages, :cache
 
@@ -28,6 +29,28 @@ module Masks
         @parent_controller = "ActionController::Base"
         @authenticate_everything = false
         @delegates = false
+        @offline = %w[1 true].include?(ENV["MASKS_OFFLINE"].to_s.downcase)
+      end
+
+      def offline!(env = ::Rails.env)
+        unless env.development? || env.test?
+          raise Unconfigured, "offline mode signs anyone in as whoever they say they are, so it runs in " \
+                              "development and test only, and this is #{env}"
+        end
+
+        return @fake if @fake
+
+        require "masks/client/fake"
+
+        @fake = Masks::Client::Fake.start(scope: Array(@scope).join(" "))
+        @fake.add(OFFLINE_CLIENT, secret: OFFLINE_CLIENT)
+        @issuer = @fake.url
+        @credentials = { "client_id" => OFFLINE_CLIENT, "client_secret" => OFFLINE_CLIENT }
+        @fake
+      end
+
+      def offline?
+        !@fake.nil?
       end
 
       def default_credentials
