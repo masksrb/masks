@@ -513,6 +513,10 @@ policy:
   signup: false
   password_minimum: 12
 
+policies:
+  staff:
+    second_factor_required: true
+
 captcha:
   service: turnstile
   site_key: 0x4AAAAAAA
@@ -540,6 +544,7 @@ apps:
     url: https://grafana.example.com
     client_secret_env: GRAFANA_CLIENT_SECRET
     allowed_groups: [admins]
+    sign_in_policy: staff
   dash:
     preset: proxy
     url: https://dash.example.com
@@ -566,6 +571,7 @@ apps:
 | `client_secret_env`                                                                                                 | The variable that holds the app's secret. Without it, masks makes a secret the first time and prints it to the logs once.                                         |
 | `allowed_groups`, `access_token_lifetime`, `refresh_token_lifetime`, `refresh_token_absolute_lifetime`              | As on a client's **Access** and **General** tabs in `/manage`. Lifetimes are in seconds.                                                                          |
 | `policy`                                                                                                            | The tenant's sign-in policy, with the fields of the manage API's `updateSignInPolicy`, such as `signup: true`.                                                     |
+| `policies`                                                                                                          | Named sign-in policies, by key, with the same fields. An app's `sign_in_policy` names one, and that app asks for it in place of the tenant's.                     |
 | `actors`                                                                                                            | People by nickname, each with `email`, `scopes`, and the same credential keys as a manager.                                                                        |
 | `managers`                                                                                                          | The tenant's managers, by email. A new one gets the manage scope. `password_env` and `otp_secret_env` name the variables that hold their first password and a base32 authenticator secret, so they sign in at once. Without a password, the invitation link is printed to the logs once, in place of the setup token. `nickname` names the nickname; without it, the part before the `@`. A list of emails alone invites each one. |
 | `groups`                                                                                                            | Each group's name, and the nicknames or emails of its members. A member must already have an account.                                                             |

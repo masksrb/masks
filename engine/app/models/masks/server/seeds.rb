@@ -63,8 +63,11 @@ module Masks
                                             otp_secret: otp_secret, otp_secret_env: otp_secret_env }.compact)
       end
 
-      def policy(**values)
-        @document["policy"] = stringify(values)
+      def policy(key = nil, **values)
+        return @document["policy"] = stringify(values) if key.nil?
+
+        policies = @document["policies"] ||= {}
+        policies[key.to_s] = stringify(values)
       end
 
       def group(key, name: nil, members: [])

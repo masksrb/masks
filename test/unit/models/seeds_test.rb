@@ -289,6 +289,29 @@ module Masks
         assert_equal 1, within { SignInPolicy.count }
       end
 
+      test "a named policy is seeded, a client takes it, and a client cannot name one the seed does not" do
+        seed do
+          policy "staff", second_factor_required: true, password_minimum: 16
+          client "back-office", redirect_uris: [ "https://office.example.com/callback" ], sign_in_policy: "staff"
+        end
+
+        within do
+          staff = SignInPolicy.find_by!(key: "staff")
+          assert_equal "Staff", staff.name
+          assert staff.second_factor_required
+          assert_equal 16, staff.password_minimum
+          assert_equal staff, Client.find_by!(client_id: "back-office").sign_in_policy
+        end
+
+        seed { client "back-office", redirect_uris: [ "https://office.example.com/callback" ], sign_in_policy: nil }
+        within { assert_nil Client.find_by!(client_id: "back-office").sign_in_policy }
+
+        error = assert_raises(Declared::Invalid) do
+          seed { client "back-office", redirect_uris: [ "https://office.example.com/callback" ], sign_in_policy: "contractors" }
+        end
+        assert_match "contractors", error.message
+      end
+
       test "a policy key masks does not read stops the seed" do
         error = assert_raises(Declared::Invalid) { seed { policy colour: "red" } }
 

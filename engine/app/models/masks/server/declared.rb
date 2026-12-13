@@ -7,7 +7,7 @@ module Masks
                             pkce_required browsers_only blocked_agents suspend_after delete_after event_retention_days
                             risky_networks key_rotation_days ldap_enabled ldap_password_only] +
                          Tenant::LINK_LIFETIMES.keys.map(&:to_s)).freeze
-      TENANT_KEYS = (TENANT_SETTINGS + %w[logo captcha policy mail_templates senders providers managers actors groups apps]).freeze
+      TENANT_KEYS = (TENANT_SETTINGS + %w[logo captcha policy policies mail_templates senders providers managers actors groups apps]).freeze
       PINS = {
         "named_by" => [ :names_pinned?, "MASKS_NAMED_BY" ],
         "dynamic_registration" => [ :registration_pinned?, "MASKS_DYNAMIC_REGISTRATION" ],
@@ -32,7 +32,7 @@ module Masks
                        second_factor_required apps_require_second_factor proof_of_work captcha risk_step_up_at
                        risk_refuse_at session_lifetime session_idle_timeout email_domains providers confirmation
                        hidden signup_scopes].freeze
-      APP_KEYS = %w[preset url slug name client_id client_secret_env redirect_uris scopes allowed_groups
+      APP_KEYS = %w[preset url slug name client_id client_secret_env redirect_uris scopes allowed_groups sign_in_policy
                     access_token_lifetime refresh_token_lifetime refresh_token_absolute_lifetime].freeze
 
       def self.apply!(path = ::Rails.configuration.masks.config_path)
@@ -84,6 +84,7 @@ module Masks
           apply_logo(tenant, declared["logo"]) if declared["logo"].present?
           apply_captcha(tenant, declared["captcha"]) if declared.key?("captcha")
           apply_policy(tenant, declared["policy"]) if declared.key?("policy")
+          Array(declared["policies"]).each { |key, policy| apply_named_policy(key, policy || {}) }
           Array(declared["mail_templates"]).each { |kind, template| apply_mail_template(kind, template || {}) }
           Array(declared["senders"]).each { |key, sender| apply_sender(key, sender || {}) }
           Array(declared["providers"]).each { |key, provider| apply_provider(key, provider || {}) }
@@ -105,6 +106,17 @@ module Masks
           tenant.update!(sign_in_policy: policy) if tenant.sign_in_policy != policy
         rescue ActiveRecord::RecordInvalid => e
           raise Invalid, "policy: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def apply_named_policy(key, declared)
+          known!(declared, POLICY_KEYS, "policy #{key}")
+
+          policy = SignInPolicy.find_or_initialize_by(key: key.to_s)
+          policy.assign_attributes(declared)
+          policy.name ||= key.to_s.humanize
+          policy.save!
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "policy #{key}: #{e.record.errors.full_messages.to_sentence}"
         end
 
         def managers(declared)
@@ -381,6 +393,12 @@ module Masks
           created = client.new_record?
 
           client.assign_attributes(described(preset, key, declared).merge(dynamic: false, approved_at: client.approved_at || Time.current))
+
+          if declared.key?("sign_in_policy")
+            policy = declared["sign_in_policy"]
+            client.sign_in_policy = policy.blank? ? nil : SignInPolicy.find_by(key: policy.to_s) ||
+                                                          raise(Invalid, "app #{key} names the policy #{policy}, which the file does not declare")
+          end
           secret = secret_for(client, declared)
           client.save!
 

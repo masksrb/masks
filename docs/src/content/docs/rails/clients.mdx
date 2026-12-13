@@ -25,6 +25,7 @@ generator writes the first block.
 Masks.seed do
   settings name: "Shop", accent_color: "#3355aa"
   policy signup: true
+  policy "staff", second_factor_required: true
 
   actor "ada", email: "ada@example.com", password: "shop-development" if Rails.env.development?
 
@@ -35,15 +36,19 @@ Masks.seed do
          scopes: %w[openid profile email orders]
 
   client "grafana", preset: "grafana", url: "https://grafana.example.com",
-         client_secret_env: "GRAFANA_CLIENT_SECRET", allowed_groups: ["staff"]
+         client_secret_env: "GRAFANA_CLIENT_SECRET", allowed_groups: ["staff"], sign_in_policy: "staff"
 end
 ```
 
 A client's key is its `client_id`. `client` takes the keys of an app in a
 [declared file](/build/self-hosting/#declaring-apps-in-a-file): `preset`, `url`, `slug`, `name`,
-`client_id`, `client_secret_env`, `redirect_uris`, `scopes`, `allowed_groups`, and the token
-lifetimes. Without `client_secret_env`, masks makes a secret the first time and prints it once. A
-seeded client is approved, and actors are not asked to consent to it.
+`client_id`, `client_secret_env`, `redirect_uris`, `scopes`, `allowed_groups`, `sign_in_policy`,
+and the token lifetimes. Without `client_secret_env`, masks makes a secret the first time and
+prints it once. A seeded client is approved, and actors are not asked to consent to it.
+
+`policy` with no key sets the tenant's sign-in policy. `policy "staff", ...` makes a named one, and
+a client with `sign_in_policy: "staff"` asks for it instead: here, a second factor at every sign-in
+to Grafana. Both take the fields of the manage API's `updateSignInPolicy`.
 
 `policy` sets the tenant's sign-in policy, with the fields of the manage API's
 `updateSignInPolicy`. `actor` creates a person by nickname, with `email`, `scopes`, and a first

@@ -146,7 +146,51 @@ value only: a later run never changes a credential the person has. Without a pas
 prints an invitation link once. Without `client_secret_env`, it prints a client secret once. A key
 masks does not read stops the seed with an error that names it.
 
-### Rails API
+### Clients and policies
+
+The tenant's policy applies to every sign-in. A client can ask for more, or less, with a named
+policy of its own:
+
+```ruby
+Masks.seed do
+  policy signup: true, password_minimum: 12
+
+  policy "staff", second_factor_required: true, session_lifetime: 8.hours.to_i, captcha: "always"
+  policy "kiosk", signup: false, first_factors: %w[passkey], session_idle_timeout: 15.minutes.to_i
+
+  client "back-office", redirect_uris: ["https://office.example.com/callback"], sign_in_policy: "staff"
+  client "kiosk", redirect_uris: ["https://kiosk.example.com/callback"], sign_in_policy: "kiosk"
+end
+```
+
+`policy` with a key makes a named policy, and `sign_in_policy` on a client picks it. A sign-in to
+that client then follows the client's policy in place of the tenant's: here, a second factor and a
+captcha at every sign-in to the back office, and passkeys only at the kiosk. A client with no
+`sign_in_policy`, or `sign_in_policy: nil`, follows the tenant's.
+
+| Field                                                          | What a client's policy can change                          |
+| -------------------------------------------------------------- | ---------------------------------------------------------- |
+| `signup`, `hidden`, `email_domains`                            | Who can sign up through this client, if anyone.            |
+| `first_factors`, `second_factors`, `second_factor_required`    | What a sign-in asks for.                                   |
+| `password_minimum`, `password_required`, `refuse_breached_passwords` | What a password must be.                             |
+| `session_lifetime`, `session_idle_timeout`                     | How long a session to this client lasts.                   |
+| `captcha`, `proof_of_work`, `risk_step_up_at`, `risk_refuse_at` | When a sign-in is checked harder or refused.              |
+| `signup_scopes`                                                | The scopes a new account made here starts with.            |
+
+An organization's policy comes before a client's, and a client's before the tenant's.
+[Sign-in policies](/build/features/#sign-in-policies) describes each field.
+
+### Ruby/Rails API
+
+Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature set.
+
+| In a              | Use                                                              |
+| ----------------- | ---------------------------------------------------------------- |
+| Controller        | `mask`, then `masks_actor`.                                      |
+| Route             | `mask "/admin"`, or `with: :token` for an API.                   |
+| View              | `masks_actor.display_name` and `masks_server.login_path`.        |
+| API               | `request.env["masks.token"]`, the token that passed.             |
+| Test              | `get dashboard_path, env: { "masks.actor" => ada }`.             |
 
 ```ruby
 class ApplicationController < ActionController::Base
@@ -171,14 +215,6 @@ Rails.application.routes.draw do
 end
 ```
 
-| In a              | Use                                                              |
-| ----------------- | ---------------------------------------------------------------- |
-| Controller        | `mask`, then `masks_actor`.                                      |
-| Route             | `mask "/admin"`, or `with: :token` for an API.                   |
-| View              | `masks_actor.display_name` and `masks_server.login_path`.        |
-| API               | `request.env["masks.token"]`, the token that passed.             |
-| Test              | `get dashboard_path, env: { "masks.actor" => ada }`.             |
-
 Each page of this section takes one part further:
 
 - [Protecting controllers and routes](/rails/protecting/): what `mask` covers, and how masks stack.
@@ -187,9 +223,7 @@ Each page of this section takes one part further:
 - [APIs and tokens](/rails/apis/): guarding an API with `with: :token`.
 - [Testing](/rails/testing/): signing an actor in from a test.
 
-The [Ruby API docs](/api/ruby/) list every class and method in the gem.
-
-### Operations
+### Deployment
 
 masks needs Ruby 3.4, Rails 8.1, and Postgres. Its database role must hold neither `SUPERUSER`
 nor `BYPASSRLS`, because [row-level security](/build/security/#tenant-isolation) keeps one
