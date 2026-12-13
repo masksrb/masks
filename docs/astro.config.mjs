@@ -127,7 +127,7 @@ export default defineConfig({
     { label: "API Reference", slug: "rails/api" },
     { label: "Deployment", slug: "rails/deployment" },
     { label: "Developers", slug: "rails/developers" },
-    { label: "Against another masks", slug: "rails/client-mode" },
+    { label: "Client mode", slug: "rails/client-mode" },
   ],
 },
       {
