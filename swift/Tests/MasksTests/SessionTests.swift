@@ -225,6 +225,21 @@ import Testing
         #expect(try Account.stored(in: vault)?.person?.nickname == "ada")
     }
 
+    @Test func aStoredBarePersonIsIntroducedOnRequest() async throws {
+        let fake = Fake()
+        fake.on("GET", "/userinfo") { _ in (200, ["sub": "ada", "name": "Ada King", "preferred_username": "ada"]) }
+        let vault = MemoryVault()
+        let held = bare(as: "ada", userinfo: true)
+        let session = Session(account: Account(issuer: held.issuer, client: held.client, scopes: held.scopes, resource: held.resource,
+                                               tokens: Tokens(accessToken: "access-1", refreshToken: "refresh-1", expiresAt: Date(timeIntervalSinceNow: 3600)),
+                                               person: held.person), transport: fake, vault: vault)
+
+        #expect(await session.introduce()?.shown == "Ada King")
+        #expect(await session.introduce()?.nickname == "ada")
+        #expect(fake.requests(to: "/userinfo").count == 1)
+        #expect(try Account.stored(in: vault)?.person?.name == "Ada King")
+    }
+
     @Test func userinfoAboutAnotherSubjectIsIgnored() async throws {
         let fake = Fake()
         fake.on("POST", "/token") { _ in

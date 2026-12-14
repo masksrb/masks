@@ -53,6 +53,18 @@ public actor Session {
         return (data, response)
     }
 
+    public func introduce() async -> Person? {
+        guard let known = account.person, known.bare, let token = try? await accessToken() else { return account.person }
+
+        let person = await Userinfo.filled(known, issuer: account.issuer, accessToken: token, transport: transport)
+        if person != known {
+            account.person = person
+            try? account.store(in: vault)
+        }
+
+        return person
+    }
+
     public func transferSession() async throws -> String {
         guard let refreshToken = account.tokens.refreshToken else { throw signedOut() }
 
