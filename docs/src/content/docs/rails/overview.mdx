@@ -182,8 +182,10 @@ them there.
 account page shows on your next request. A table of your own that copies the name or the email
 refreshes it from the actor when it reads. In Client mode, the claims are read again from the masks
 at every sign-in and every token refresh, so a change reaches your app within the access token's
-lifetime, an hour unless the client sets another. A sync job for managers polls `events` on the
-manage API with `since` and acts on `actor.updated`. masks sends no webhooks.
+lifetime, an hour unless the client sets another, and
+[`config.signed_in`](/rails/client-mode/#signing-in) runs each time they change. A sync job for
+managers polls `events` on the manage API with `since` and acts on `actor.updated`. masks sends no
+webhooks.
 
 ## The generator
 

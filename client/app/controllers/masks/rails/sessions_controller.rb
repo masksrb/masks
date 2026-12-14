@@ -72,6 +72,7 @@ module Masks
 
         renew_session
         masks_store(tokens, identity: identity)
+        masks_config.signed_in!(request, masked)
 
         redirect_to pending[:return_to] || masks_config.after_sign_in
       rescue Masks::Client::Unregistered => e

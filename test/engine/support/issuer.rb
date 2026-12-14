@@ -31,9 +31,11 @@ class TestIssuer
   end
 
   attr_reader :port, :registrations, :deletions, :revocations, :refreshes
-  attr_accessor :id_tokens, :forgotten, :role, :backchannel, :refresh_outage, :refresh_delay, :padding, :auth_time
+  attr_accessor :id_tokens, :forgotten, :role, :backchannel, :refresh_outage, :refresh_delay, :padding, :auth_time,
+                :owner_name
 
   def initialize
+    @owner_name = "Test Owner"
     @keys = {}
     @codes = {}
     @approvals = {}
@@ -289,7 +291,7 @@ class TestIssuer
       end
 
       mint(subdomain: subdomain, audience: pending[:client_id], scopes: [], typ: "JWT",
-           nonce: nonce, sid: "session-1", name: "Test Owner", auth_time: auth_time,
+           nonce: nonce, sid: "session-1", name: owner_name, auth_time: auth_time,
            preferred_username: "owner", email: "owner@example.invalid",
            email_verified: true, "masks:avatars" => avatars(subdomain), "org" => organization_claim)
     end
@@ -343,7 +345,7 @@ class TestIssuer
 
       {
         "sub" => "actor-1",
-        "name" => "Test Owner",
+        "name" => owner_name,
         "preferred_username" => "owner",
         "email" => "owner@example.invalid",
         "email_verified" => true,

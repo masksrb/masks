@@ -301,6 +301,7 @@ than that many seconds; an older one is refused at the callback.
 | `scope` | RW |
 | `session_key` | RW |
 | `sign_out_of_issuer` | RW |
+| `signed_in` | W |
 | `store` | W |
 
 ### ::new
@@ -475,6 +476,12 @@ than that many seconds; an older one is refused at the callback.
 
 ```ruby
 #session_for(request)
+```
+
+### #signed_in!
+
+```ruby
+#signed_in!(request, masked)
 ```
 
 ### #store!

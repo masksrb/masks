@@ -16,7 +16,7 @@ module Masks
                     :after_sign_out, :session_key, :sign_out_of_issuer, :parent_controller,
                     :credentials_path, :authenticate_everything, :delegates, :offline
       attr_writer :issuer, :redirect_uri, :name, :credentials, :store, :forget, :logged_out,
-                  :delegation_redirect_uri, :organization, :manages, :cache
+                  :signed_in, :delegation_redirect_uri, :organization, :manages, :cache
 
       def initialize
         @scope = Masks::Client::Session::DEFAULT_SCOPE
@@ -114,6 +114,12 @@ module Masks
         return unless @logged_out.respond_to?(:call)
 
         @logged_out.arity == 1 ? @logged_out.call(logout) : @logged_out.call(request, logout)
+      end
+
+      def signed_in!(request, masked)
+        return unless @signed_in.respond_to?(:call)
+
+        @signed_in.arity == 1 ? @signed_in.call(masked) : @signed_in.call(request, masked)
       end
 
       def manages?(request, masked = nil)

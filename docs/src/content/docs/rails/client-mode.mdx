@@ -134,6 +134,17 @@ The engine keeps the tokens and the person's claims in their own cookies:
 | `masked["groups"]`                                        | Any other claim.                                                                                       |
 | `to_h`                                                    | What `GET /auth/session` returns as JSON, for a single-page app.                                       |
 
+An app that keeps a users table of its own fills it from `config.signed_in`. It is a callable that
+takes `masked`, or the request and `masked`, and runs after each sign-in and after a token refresh
+that changed the claims:
+
+```ruby
+Masks::Rails.config.signed_in = lambda do |masked|
+  User.upsert({ masks_subject: masked.subject, name: masked.name, email: masked.email },
+              unique_by: :masks_subject)
+end
+```
+
 ## Signing out
 
 To sign out, send `DELETE /auth/logout`. This revokes the refresh token and clears the session.

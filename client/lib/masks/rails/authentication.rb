@@ -169,7 +169,9 @@ module Masks
 
         case renewal.outcome
         when :renewed
+          before = masks_held["identity"]
           masks_store(renewal.tokens, identity: renewal.identity)
+          masks_config.signed_in!(request, masked) if masks_held["identity"] != before
           true
         when :unregistered
           masks_disconnect!
