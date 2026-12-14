@@ -40,6 +40,111 @@ applications.
 [Examples](/rails/examples/) shows what to write next, and the [API reference](/rails/api/) lists
 every method.
 
+## Actors
+
+An actor is an account on your masks: a person who signed up, or one your seed or a manager made.
+Your app never stores a password, a passkey, or a second factor. masks keeps them, and hands your
+app the actor.
+
+Include `Masks::Controller` in `ApplicationController`, and every controller and view has
+`masks_actor`: the actor who signed in, or `nil` for a visitor. `mask` sends a visitor to the
+sign-in page, and brings them back to the page they asked for:
+
+```ruby
+class OrdersController < ApplicationController
+  mask
+
+  def index
+    @orders = Order.where(actor_id: masks_actor.id)
+  end
+end
+```
+
+Key your own tables on the actor's `id` or `uuid`. A nickname or email can change, and tokens
+carry the `uuid` as `sub`, so an API that takes tokens finds the same row.
+
+| On the actor     |                                                                                |
+| ---------------- | ------------------------------------------------------------------------------ |
+| `nickname`       | The handle the person signs in with. Unique on the tenant.                     |
+| `email`          | The address, and `email_verified_at` says when it was confirmed.               |
+| `display_name`   | The name, or the nickname when there is no name.                               |
+| `picture_url`    | The photo they uploaded, or an identicon.                                      |
+| `holds?("orders")` | Whether a manager, the seed, or signup gave them that scope.                 |
+| `group_labels`   | The keys of the groups they are in.                                            |
+| `organizations`  | The [organizations](/build/organizations/) they have joined.                   |
+
+Scopes and groups are how your app tells people apart. A scope is a word on the actor, such as
+`orders` or `admin`, and `mask scope: "admin"` lets only those who hold it in. A group is a named
+set of actors, and a client's `allowed_groups` lets only its members sign in to that client. Both
+are set in the seed, in `/manage`, or through the [manage API](/reference/manage/).
+
+masks keeps its session in a cookie of its own, so signing in never touches your app's session.
+`masks_server.login_path`, `masks_server.logout_path`, and `masks_server.root_path` are the
+sign-in page, sign-out, and the account page, where a person manages their passkeys, second
+factors, and sessions. [Masks::Server::Actor](/rails/api/#masksserveractor) lists every column.
+
+### Editing a profile
+
+A person's profile lives on the actor, and there is more than one way to let them edit it. Pick by
+what your app needs:
+
+| Setup                          | When                                                                        |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| Link to masks' account page    | The fields masks has are enough. No code.                                   |
+| A profile table of your own    | Your app has fields masks has no column for.                                |
+| Edit the actor from your app   | You want the name or locale on your own settings page, in Engine mode.      |
+| Client mode                    | Your app holds claims, not the actor. Link to the account page on the masks. |
+
+**masks' account page** is at `masks_server.root_path`. Its profile section edits the name and the
+nickname, and the rest of the page handles email addresses, the phone number, the photo, passkeys,
+second factors, and sessions. masks proves a new address with a code and asks for the password
+again before a nickname changes, so a link is the safe choice for those fields:
+
+```erb
+<%= link_to "Edit profile", masks_server.root_path(anchor: "profile") %>
+```
+
+**A profile table of your own** holds what masks does not: a bio, a company, a plan, settings.
+Key it on `actor_id`, and read the name and the photo from the actor:
+
+```ruby
+class Profile < ApplicationRecord
+  belongs_to :actor, class_name: "Masks::Server::Actor"
+end
+
+class ProfilesController < ApplicationController
+  mask
+
+  def update
+    profile = Profile.find_or_initialize_by(actor_id: masks_actor.id)
+    profile.update!(params.expect(profile: [:bio, :company]))
+    redirect_to profile_path
+  end
+end
+```
+
+**Editing the actor from your app** works in Engine mode, where the actor is a record in your
+process. Every query on masks' tables runs inside the tenant, so wrap the save:
+
+```ruby
+Masks::Server::Tenancy.switch(masks_actor.tenant) do
+  masks_actor.update!(params.expect(actor: [:name, :given_name, :family_name, :locale, :zoneinfo]))
+end
+```
+
+The columns that are safe to set this way are `name`, `given_name`, `family_name`, `middle_name`,
+`locale`, `zoneinfo`, `birthdate`, `gender`, `website_url`, and `profile_url`. Leave `nickname`,
+`email`, `phone`, the password, and the factors to masks: it checks them before a change, and a
+form of your own would skip that.
+
+**In Client mode**, your app has the claims a sign-in returned, such as `masked.name`, `email`,
+and `picture`, and no actor to save. `masked.account_url` is the account page on the masks the
+person signed in through, so link there for the fields masks owns, and keep a table of your own
+keyed on `masked.subject` for the rest. A tool for managers changes any actor through the
+[manage API](/reference/manage/) with `updateActor`.
+
+## The generator
+
 The generator takes these options:
 
 | Option                | Default  |                                                           |
