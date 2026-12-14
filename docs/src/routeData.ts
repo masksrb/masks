@@ -4,7 +4,7 @@ const RAILS = [
   { label: "Overview", href: "/rails/overview/" },
   { label: "Client mode", href: "/rails/client-mode/" },
   { label: "Frontend", href: "/rails/frontend/" },
-  { label: "API Reference", href: "/rails/api/" },
+  { label: "Backend", href: "/rails/backend/" },
   { label: "Deployment", href: "/rails/deployment/" },
   { label: "Developers", href: "/rails/developers/" },
   { label: "Examples", href: "/rails/examples/" },

@@ -1,5 +1,5 @@
 ---
-title: API Reference
+title: Backend
 description: Every method, route helper, and request key the masks gem gives a Rails app.
 ---
 
@@ -111,13 +111,13 @@ set `MASKS_ISSUER` to that subdomain.
 An API under `with: :token` accepts the access tokens your masks issues to the
 [clients](/rails/overview/#clients-and-policies) you registered.
 
-| Request                                                     | Answer                                                     |
-| ----------------------------------------------------------- | ---------------------------------------------------------- |
-| No token, an expired or revoked one, or one another masks issued | 401 with a `WWW-Authenticate: Bearer` challenge, `error="invalid_token"`. |
-| A token without every scope in `scope:`                     | 403, `error="insufficient_scope"`.                         |
-| A token whose audience names other resources and leaves this app out | 401, `invalid_token`.                             |
-| A token [bound to a key with DPoP](/build/security/#dpop) | 401. Route masks accept bearer tokens only. |
-| A token of a suspended actor                                | 401.                                                       |
+| Answer                                | When                                                                    |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| `401`, `error="invalid_token"`        | There is no token, or it is expired, revoked, or issued by another masks. The answer carries a `WWW-Authenticate: Bearer` challenge. |
+| `401`, `error="invalid_token"`        | The token's audience names other resources and leaves this app out.     |
+| `401`                                 | The token is [bound to a key with DPoP](/build/security/#dpop). Route masks accept bearer tokens only. |
+| `401`                                 | The actor is suspended.                                                 |
+| `403`, `error="insufficient_scope"`   | The token lacks a scope named in `scope:`.                              |
 
 masks puts a scope in a token only for a person who holds it, so a client asking for a scope never
 gives anyone more access. A client is given the issuer, such as `https://app.example.com/auth`,
