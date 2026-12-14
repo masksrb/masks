@@ -24,8 +24,8 @@ export const onRequest = defineRouteMiddleware((context) => {
   if (at < 0) return;
 
   const route = context.locals.starlightRoute;
+  route.siteTitleHref = "/rails/";
   route.sidebar = [
-    { type: "link", label: "masks for Rails", href: "/rails/", isCurrent: false, badge: undefined, attrs: {} },
     { type: "group", label: "Rails", entries: RAILS.map((entry) => link(entry, path)), collapsed: false, badge: undefined },
     { type: "link", label: "All docs", href: "/", isCurrent: false, badge: undefined, attrs: {} },
   ];
