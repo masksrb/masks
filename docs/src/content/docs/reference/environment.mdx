@@ -25,7 +25,7 @@ text, so a true or false setting is the text `true` or `false`.
 | Variable | Default | |
 | --- | --- | --- |
 | `MASKS_MODE` | `server` | `server` runs masks as its own app. `engine` runs it mounted inside another Rails app, with its own database, session, and secrets. `config.masks.mode` sets the same thing. See [engine mode](/rails/overview/). |
-| `MASKS_MANAGE` | `true` | `false` serves no `/manage`, no manage API, and no setup screen: each tenant counts as set up as soon as it exists, and is run from a [declared file](/build/self-hosting/#declaring-apps-in-a-file) or, in engine mode, `db/seeds.rb`. Production then needs `MASKS_PUBLIC_ORIGIN_TEMPLATE`, since no setup screen keeps the address. `config.masks.manage` sets the same thing. |
+| `MASKS_MANAGE` | `true` | `false` serves no `/manage`, no manage API, and no setup screen: each tenant counts as set up as soon as it exists, and is run from a [declared file](/build/self-hosting/#declared-apps) or, in engine mode, `db/seeds.rb`. Production then needs `MASKS_PUBLIC_ORIGIN_TEMPLATE`, since no setup screen keeps the address. `config.masks.manage` sets the same thing. |
 
 ### Required in production
 
@@ -64,8 +64,8 @@ A tenant is one separate set of actors, clients, and settings. Each tenant has i
 | --- | --- | --- |
 | `MASKS_TENANTS` | none | Declares Multi tenants. Lists the subdomains this server serves, separated by commas or spaces, such as `demo,acme`. The image's entrypoint creates any that do not exist before the server starts. |
 | `MASKS_TENANT` | none | Declares a Single tenant, the only one this server serves. You cannot set it together with `MASKS_TENANTS`. The image's entrypoint sets it to `masks` when `MASKS_TENANTS` is unset and `MASKS_PUBLIC_ORIGIN_TEMPLATE` has no `%{subdomain}`. |
-| `MASKS_PUBLIC_ORIGIN_TEMPLATE` | none | The public origin (the scheme and host) of each tenant. `%{subdomain}` stands for the tenant's subdomain, as in `https://%{subdomain}.auth.example.com`. A template without `%{subdomain}` serves every tenant from one host. masks builds the issuer, the registration endpoint, and every link in an email from it. The server answers only hosts that match it and tenants' [custom domains](/build/self-hosting/#custom-domains). Every other host gets a 404. Without it, each tenant keeps the origin its **Set up** screen was opened at, and answers only there. See [the public address](/build/self-hosting/#the-public-address). |
-| `MASKS_CONFIG` | none | A YAML file of apps, groups, and tenant settings. masks applies it on every boot. See [declaring apps in a file](/build/self-hosting/#declaring-apps-in-a-file). |
+| `MASKS_PUBLIC_ORIGIN_TEMPLATE` | none | The public origin (the scheme and host) of each tenant. `%{subdomain}` stands for the tenant's subdomain, as in `https://%{subdomain}.auth.example.com`. A template without `%{subdomain}` serves every tenant from one host. masks builds the issuer, the registration endpoint, and every link in an email from it. The server answers only hosts that match it and tenants' [custom domains](/build/self-hosting/#custom-domains). Every other host gets a 404. Without it, each tenant keeps the origin its **Set up** screen was opened at, and answers only there. See [the public address](/build/self-hosting/#public-address). |
+| `MASKS_CONFIG` | none | A YAML file of apps, groups, and tenant settings. masks applies it on every boot. See [declaring apps in a file](/build/self-hosting/#declared-apps). |
 | `MASKS_METRICS_TOKEN` | none | Turns on `/metrics` for Prometheus. `/metrics` then answers only a request that carries this token. See [metrics](/build/self-hosting/#metrics). |
 | `MASKS_ON_DEMAND_TLS` | `false` | `true` opens `/tls/allowed`, which a proxy asks before it issues a certificate for a tenant's custom host. It answers from the server's own address, outside the hosts `MASKS_PUBLIC_ORIGIN_TEMPLATE` allows. See [certificates on demand](/build/self-hosting/#certificates-on-demand). |
 | `MASKS_RECOVER` | none | Gets someone back into an account when nobody else can. For example, the only manager has lost their second factor. Name the account by nickname or email address. To pick one tenant, write `tenant/nickname`. At boot, masks removes the account's second factors and signs it out everywhere. It records both in the activity, and prints a link that sets a new password once. Unset it after use, because masks does this again on every boot. |
@@ -187,7 +187,7 @@ reason, the production server refuses to serve requests as a role that is either
 ### Processes
 
 The image runs the Puma web server in front of Rails, on `PORT`. See
-[self-hosting](/build/self-hosting/#what-it-runs).
+[self-hosting](/build/self-hosting/#the-image).
 
 | Variable | Default | |
 | --- | --- | --- |
@@ -271,7 +271,7 @@ List only the ranges you mean to allow.
 
 | Variable | Default | |
 | --- | --- | --- |
-| `MASKS_GEOIP_PATH` | none | A MaxMind-format database file, such as `GeoLite2-City.mmdb`. With it, the account page, `/manage`, and the security emails name the city and country an IP address resolves to. masks reads the file on this server and sends nothing out. See [where a sign-in came from](/build/security/#where-a-sign-in-came-from). |
+| `MASKS_GEOIP_PATH` | none | A MaxMind-format database file, such as `GeoLite2-City.mmdb`. With it, the account page, `/manage`, and the security emails name the city and country an IP address resolves to. masks reads the file on this server and sends nothing out. See [where a sign-in came from](/build/security/#sign-in-location). |
 
 ### Links
 

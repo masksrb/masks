@@ -36,7 +36,7 @@ them to **Allow** it.
 
 </div>
 
-## What each app needs
+## App settings
 
 | App                                                                                                                                                                                              | Needs beyond its address                                                                    |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
@@ -46,7 +46,7 @@ them to **Allow** it.
 | Tailscale                                                                                                                                                                                        | Nothing. Its address is `https://login.tailscale.com`. See [Tailscale](#tailscale).          |
 | Any app behind Caddy, Traefik, or nginx                                                                                                                                                          | Nothing. This one is for operators. See [forward authentication](/build/forward-auth/).      |
 
-## Who gets to be an administrator
+## Administrators
 
 Many of these apps read the groups a person is in. In Grafana, Gitea, Jellyfin, Mealie, Open WebUI,
 Headscale, Home Assistant, and Argo CD, the settings masks shows make the members of a group called
@@ -58,7 +58,7 @@ To put people in a group:
 1. Open **Settings**, then **General**, then **Groups**, and add a group called `admins`.
 2. Open each person under **Actors**, open their **Access** tab, and tick the group.
 
-## Who may sign in
+## Access
 
 By default, everyone with an account can sign in to the app. To limit it:
 
@@ -84,7 +84,7 @@ server has to answer at that domain. A person whose address is `ada@id.example.c
 Headscale, the self-hosted control server, does not need this. Add it as a known product with its
 own address.
 
-## Apps that are not on the list
+## Other apps
 
 An app that is not on the list can still use masks, as long as it supports the same open standard.
 Setting one up by hand is for developers and operators. See

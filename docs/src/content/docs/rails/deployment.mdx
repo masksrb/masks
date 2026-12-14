@@ -19,7 +19,7 @@ When several replicas start together, the first one does each task and the other
 `--manager`, the first manager signs in at once when `MASKS_MANAGER_PASSWORD` and
 `MASKS_MANAGER_OTP_SECRET` are set. Otherwise the first deploy prints the invitation link.
 
-## The public address
+## Public address
 
 In production, masks builds the issuer and every emailed link from
 `config.masks.public_origin_template`, including the path masks is mounted at:
@@ -70,7 +70,7 @@ GET /.well-known/openid-configuration/auth
 GET /.well-known/oauth-authorization-server/auth
 ```
 
-## A database of its own
+## Database
 
 masks keeps its tables in a database of its own. The generator adds it to `config/database.yml` in
 each environment, merged from that environment's primary database, so it connects the same way the
@@ -123,7 +123,7 @@ default: &default
 A Solid Queue worker on `*` serves them all. Another job backend schedules what
 `Masks::Server::Recurring.tasks` lists.
 
-## A cache every process shares
+## Cache
 
 masks holds one-time sign-in state in `Rails.cache`: a provider's callback on its way back to the
 browser, the steps of a SAML logout, rate limits, and health findings. Every process that serves
@@ -142,7 +142,7 @@ The install generator says so when the app it runs in uses one of the last two.
 masks' own database decides whether a one-time value has been redeemed, so a cache that two
 requests read at the same moment still lets only one of them through.
 
-## What stays apart
+## Kept apart
 
 |                   | masks uses                                                                                                                                 |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -152,7 +152,7 @@ requests read at the same moment still lets only one of them through.
 | Encrypted columns | Its own key, derived the same way. From that key, one key for each tenant.                                                                 |
 | Jobs              | Its own job and mail classes carry a tenant. Your app's jobs are left alone.                                                               |
 
-## The secret
+## Secret
 
 Everything masks signs and encrypts comes from `config.masks.secret`, or from your app's
 `secret_key_base` when it is not set. Changing either one signs everyone out of masks, and masks
@@ -184,7 +184,7 @@ passkey authenticator list among them. [Environment variables](/reference/enviro
 lists every one. Variables that belong to the container image, such as `POSTGRES_HOST` and
 `MASKS_MASTER_KEY`, are not read by the gem: your app sets up its database, keys, and SSL itself.
 
-## A server and nothing else
+## Server mode
 
 In Server mode, your app is a masks server and nothing else, with masks mounted at the root.
 

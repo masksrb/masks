@@ -81,7 +81,7 @@ How masks checks a role:
 Taking a role away takes effect on the actor's next request. When they hold no manage role at all,
 masks refuses their token.
 
-### Limits on the narrower roles
+### Role limits
 
 A role below `masks:manage` has these limits:
 
@@ -189,7 +189,7 @@ masks emails an actor when something changes on their account.
 | Sessions | A new device signs in. A sign-in gets a risk score above zero. A session is signed out. A device is blocked. |
 | Apps and connected accounts | An app is allowed in. A connected account is connected or removed. A device sign-in is approved. |
 | Account | The phone number is changed or removed. A manager changes the actor's scopes. The actor downloads their account. |
-| Organizations | Someone else changes the actor's role in an organization, or removes them. Someone archives an organization the actor is signed in to an app for. See [what members are told](/build/organizations/#what-members-are-told). |
+| Organizations | Someone else changes the actor's role in an organization, or removes them. Someone archives an organization the actor is signed in to an app for. See [what members are told](/build/organizations/#member-notifications). |
 
 - masks reports a new sign-in once per device.
 - Emails go only to a confirmed address. An account with no confirmed address gets none, and the
@@ -201,7 +201,7 @@ masks emails an actor when something changes on their account.
 - When the email address changes, masks also warns the previous address. This warning goes out
   even if the old address was not confirmed or the actor turned the group off.
 - Each email names the device and the IP address the change came from, in the actor's time zone.
-  With a [location database](#where-a-sign-in-came-from), it names the city and country too.
+  With a [location database](#sign-in-location), it names the city and country too.
 - An email about an approved app, such as one sent while someone signs in to it, is headed by that
   app's logo and name. Every other email is headed by the tenant. An app nobody approved never heads
   an email, so a self-registered app cannot use the tenant's mail to pass as someone else.
@@ -209,7 +209,7 @@ masks emails an actor when something changes on their account.
 To preview every email masks sends, open **Settings**, then **Messages**, then **Templates** in
 `/manage`. Each preview uses sample actors and the tenant's own name and links.
 
-### Where a sign-in came from
+### Sign-in location
 
 Every device, session, and security email carries the IP address a request came from. To name the
 place as well, give the server a MaxMind-format database with `MASKS_GEOIP_PATH`:
@@ -265,7 +265,7 @@ They can also add **Closing lines on every email**.
 - A template applies in every language the tenant serves.
 - masks records each change as `mail_template.updated`.
 
-## Keeping and exporting activity
+## Activity retention
 
 masks keeps each event for 180 days by default. A manager holding `masks:manage` changes this under
 **Settings**, then **General**, then **Activity**, from 30 days to seven years. Older events are
@@ -280,7 +280,7 @@ To download a copy:
 About the file:
 
 - It has one event per line, as JSON, in the same shape that
-  [event streams](/build/event-streams/#what-is-sent) send.
+  [event streams](/build/event-streams/#events-sent) send.
 - It follows the filter on the page.
 - Any manage role may download it. masks records each download as `events.exported`.
 - The link lasts ten minutes. It works only in a browser signed in as the manager who asked for it.
@@ -288,7 +288,7 @@ About the file:
 
 For a copy that keeps up to date on its own, use an [event stream](/build/event-streams/).
 
-## Calls to other servers
+## Outbound calls
 
 masks calls addresses that apps and managers supply. A bad address could make masks call a server
 on a private network, so masks checks each one. The calls are:
@@ -339,7 +339,7 @@ Managers holding `masks:manage:security` or `masks:manage` rotate keys under **S
 SAML applications must read masks' metadata again after a key is staged, and before it is
 activated.
 
-### Rotating on a schedule
+### Scheduled rotation
 
 A new tenant rotates its keys every 90 days. A manager holding `masks:manage` changes **Rotation**
 to every 30, 180, or 365 days, or to **By hand**. A tenant set up before masks-server 0.13 is still
@@ -354,7 +354,7 @@ records each step in the activity.
 New RSA keys are 4096 bits. While a tenant's active RSA key is shorter, the health panel shows a
 warning under **Signing keys**. The warning clears when the key rotates.
 
-## Where a sign-in error goes
+## Error redirects
 
 A bad `/authorize` link ends with an error. Where masks sends that error depends on who registered
 the client.
@@ -483,7 +483,7 @@ Send it as `request`, next to `client_id`, to `/authorize` or `/par`.
   read the set again, at most once in those five minutes, so a stranger cannot make masks fetch an
   app's keys over and over.
 
-## Binding a token with DPoP
+## DPoP
 
 A bearer token works for anyone who holds it. DPoP ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449))
 binds a token to a key the client keeps. A copied token is then useless without the key. masks binds
@@ -521,7 +521,7 @@ Authorization: DPoP eyJhbGciOiJSUzI1NiIs...
 DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
 ```
 
-### What masks refuses
+### Refused requests
 
 - a bound token sent as `Bearer`
 - a proof whose `htm` or `htu` names another request
@@ -554,7 +554,7 @@ masks sends no nonce.
 - **Refresh token.** A bound grant's refresh token is bound too. masks refuses a proof that does not
   match before it uses up the refresh token.
 
-### Requiring a bound token
+### Requiring DPoP
 
 masks refuses a token without a proof to a client with `dpop_bound_access_tokens` set.
 

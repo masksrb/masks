@@ -313,7 +313,7 @@ claims.
 Each challenge's `resource_metadata` points at `/.well-known/oauth-protected-resource`, which the
 routes serve.
 
-A token can be [bound to a key with DPoP](/build/security/#binding-a-token-with-dpop). DPoP lets
+A token can be [bound to a key with DPoP](/build/security/#dpop). DPoP lets
 only the holder of a private key use the token. A bound token is accepted only as
 `Authorization: DPoP`, with a `DPoP` proof that:
 

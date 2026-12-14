@@ -14,7 +14,7 @@ one of three modes:
 | ------ | ----------------------------------------------------------------------------------------------- |
 | Engine | Mounts masks at a path or on a subdomain. People sign in through it, and your controllers and routes read who signed in. This section. |
 | Client | Signs people in against a masks that runs somewhere else, with the `masks-client` gem. See [Client mode](/rails/client-mode/). |
-| Server | Is a masks server and nothing else, with masks mounted at the root. See [deployment](/rails/deployment/#a-server-and-nothing-else). |
+| Server | Is a masks server and nothing else, with masks mounted at the root. See [deployment](/rails/deployment/#server-mode). |
 
 In Engine mode, masks keeps its own database, session, and secrets. Your app is in charge.
 
@@ -239,7 +239,7 @@ The generator takes these options:
 | `--database`          | `masks`  | The `database.yml` entry masks keeps its tables in.       |
 | `--tenant`            | `app`    | The tenant your app's accounts belong to.                 |
 | `--manager`           |          | Serve `/auth/manage`, with this email as its first manager. |
-| `--mode`              | `engine` | `server` makes the app [a server and nothing else](/rails/deployment/#a-server-and-nothing-else). |
+| `--mode`              | `engine` | `server` makes the app [a server and nothing else](/rails/deployment/#server-mode). |
 | `--ldap`              |          | Serve [LDAP](/build/ldap/) from Puma too.                 |
 | `--no-database-tasks` |          | Stop after the files are written.                         |
 
@@ -252,7 +252,7 @@ The generator writes these files, then runs `bin/rails db:prepare` and `bin/rail
 | `config/initializers/masks.rb` | The settings below.                                                |
 | `db/seeds.rb`                  | A `Masks.seed` block. See [seeds](#seeds).                         |
 | `config/routes.rb`             | `mount Masks::Server::Engine, at: "/auth"`.                        |
-| `config/database.yml`          | A `masks` entry in each environment. See [deployment](/rails/deployment/#a-database-of-its-own). |
+| `config/database.yml`          | A `masks` entry in each environment. See [deployment](/rails/deployment/#database). |
 | `config/recurring.yml`         | masks' maintenance jobs. See [jobs](/rails/deployment/#jobs).        |
 
 ### Configuration
@@ -289,8 +289,8 @@ things from the environment. Everything else is off until a variable turns it on
 | `MASKS_LDAP_PORT`                                             | The port [LDAP](/build/ldap/) is served on, after `--ldap`. |
 | `MASKS_LDAP_CERT`                                             | The certificate LDAP is served with.                |
 | `MASKS_LDAP_KEY`                                              | That certificate's private key.                     |
-| `MASKS_CONFIG`                                                | A [declared file](/build/self-hosting/#declaring-apps-in-a-file), applied by `bin/rails masks:tenants`. |
-| `MASKS_RECOVER`                                               | Get back into a [locked account](/build/self-hosting/#getting-back-into-a-locked-account). |
+| `MASKS_CONFIG`                                                | A [declared file](/build/self-hosting/#declared-apps), applied by `bin/rails masks:tenants`. |
+| `MASKS_RECOVER`                                               | Get back into a [locked account](/build/self-hosting/#account-recovery). |
 | `MASKS_THEMES_PATH`                                           | Style the sign-in pages with [themes](/build/themes/). |
 
 [Environment variables](/reference/environment/#server) lists every one. Variables that belong to
@@ -330,14 +330,14 @@ end
 
 | Entry           |                                                                                   |
 | --------------- | --------------------------------------------------------------------------------- |
-| `settings`      | The tenant's name, color, link lifetimes, and security settings. [Self-hosting](/build/self-hosting/#declaring-apps-in-a-file) lists each one. |
+| `settings`      | The tenant's name, color, link lifetimes, and security settings. [Self-hosting](/build/self-hosting/#declared-apps) lists each one. |
 | `policy`        | The sign-in policy: signup, password minimum, factors, sessions, as `updateSignInPolicy` takes them. |
 | `captcha`       | A [captcha service](/build/features/#captcha), its `site_key`, and a `secret` or `secret_env`. `nil` removes it. |
 | `actor`         | A person by nickname, with `email`, `scopes`, and a first `password` or `otp_secret`. |
 | `manager`       | An actor with the manage scope, by email. Only with `/manage` on.                 |
 | `group`         | A name and the nicknames or emails of its members.                                |
 | `provider`      | A way to sign in through another service, as `createProvider` takes it, with `client_secret_env`. |
-| `client`        | The keys of an app in a [declared file](/build/self-hosting/#declaring-apps-in-a-file). |
+| `client`        | The keys of an app in a [declared file](/build/self-hosting/#declared-apps). |
 | `sender`        | A mail or text message service, with its `config`. A `_env` key in the config reads a variable. |
 | `mail_template` | The `subject` and `message` of one of masks' emails, by kind.                     |
 | `logo`          | The path of an image file in your app.                                            |
@@ -413,7 +413,7 @@ An organization's policy comes before a client's, and a client's before the tena
 | `name`                                  | The name shown at sign-in and consent.                                               |
 | `client_id`                             | The id the client sends. The entry's key, unless set.                                |
 | `client_secret_env`                     | The variable that holds the client's secret. Without it, masks prints one once.      |
-| `preset`                                | A [known app](/build/features/#adding-a-known-app), which fills in the rest.         |
+| `preset`                                | A [known app](/build/features/#known-apps), which fills in the rest.         |
 | `url`                                   | Where a preset's app lives. Its redirect URIs are built from it.                     |
 | `slug`                                  | A preset's name in a path, when the app asks for one.                                |
 | `redirect_uris`                         | Where masks may send a person back after sign-in.                                    |

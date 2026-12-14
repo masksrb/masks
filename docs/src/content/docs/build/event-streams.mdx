@@ -42,7 +42,7 @@ Other mutations act on a stream once it exists:
 - `archiveEventStream` stops delivery. Deliveries already waiting are dropped.
 - `restoreEventStream` starts delivery again.
 
-## What is sent
+## Events sent
 
 Each event is a `POST` request with a JSON body.
 
@@ -94,7 +94,7 @@ grows each time. Each try waits 5 seconds to connect and 10 seconds for an answe
 - The stream's `lastFailure` shows the latest error.
 - The stream's `lastDeliveredAt` shows the latest success.
 
-## What masks refuses
+## Refused requests
 
 - An address that does not use HTTPS.
 - An address that includes a username or password.

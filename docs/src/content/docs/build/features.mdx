@@ -14,11 +14,11 @@ out, and what happens to their accounts over time.
 | --- | --- | --- |
 | Added | A manager, in `/manage`. `/manage` shows the secret once. | Yes |
 | [Handshake](/build/connecting-via-sdk/#connecting-an-app) | A person approves the app at `/handshake`. The app's server then trades a one-time token at `/register` for its credentials. | Yes |
-| [Declared in a file](/build/self-hosting/#declaring-apps-in-a-file) | The operator, in the file named by `MASKS_CONFIG`. | Yes |
+| [Declared in a file](/build/self-hosting/#declared-apps) | The operator, in the file named by `MASKS_CONFIG`. | Yes |
 | [SAML application](/build/sso-saml/#saml-applications) | A manager, in `/manage`. | Yes |
 | [Enrolled](#enrolling-a-machine) | An approved app, for a machine of its own. | Yes |
 | Self-registered | The app, over dynamic registration, within the tenant's [ceiling](/build/core-concepts/#the-ceiling). | No |
-| [Metadata document](#a-client-named-by-its-metadata-document) | The app. It uses the URL of a document that describes it as its `client_id`. | No |
+| [Metadata document](#client-metadata-documents) | The app. It uses the URL of a document that describes it as its `client_id`. | No |
 
 Only an approved client may:
 
@@ -48,7 +48,7 @@ A client's **General** tab sets its own lifetimes:
 - Refresh tokens from 1 day to 400 days after the sign-in. The manage API accepts as little as 5
   minutes.
 
-### Adding a known app
+### Known apps
 
 masks knows how to set up some apps. To add one:
 
@@ -67,7 +67,7 @@ masks then:
 | Grafana, Nextcloud, Immich, Outline, Audiobookshelf, Portainer, Vaultwarden, Mealie, Open WebUI, Headscale, Home Assistant (OIDC integration), BookStack, MinIO, Argo CD, Synology DSM | Nothing |
 | Gitea, Forgejo, Paperless-ngx, Proxmox VE, Jellyfin (SSO plugin), Matrix (Synapse) | **Name it uses for masks**. This is `masks` unless you change it. |
 | Wiki.js | **Name it uses for masks**. Wiki.js shows it in the strategy's callback URL. Copy it from there. |
-| Tailscale | Nothing. Its address is `https://login.tailscale.com`. See [signing in to a tailnet](#signing-in-to-a-tailnet). |
+| Tailscale | Nothing. Its address is `https://login.tailscale.com`. See [signing in to a tailnet](#tailnets). |
 | Any app behind Caddy, Traefik, or nginx | Nothing. See [forward authentication](/build/forward-auth/). Its [rules](/build/forward-auth/#rules) can treat paths, methods, networks, and groups differently. |
 
 Grafana, Nextcloud, Gitea, Forgejo, Paperless-ngx, Proxmox VE, Jellyfin, Mealie, Open WebUI,
@@ -77,7 +77,7 @@ settings make the members of a group called `admins` the app's administrators. I
 group after the MinIO policy it should hold. In every other app, choose the administrators in the
 app.
 
-### Signing in to a tailnet
+### Tailnets
 
 Tailscale finds an identity provider through WebFinger, a lookup on the domain of a person's email
 address. masks answers it at `/.well-known/webfinger` for every account on the tenant's host, so
@@ -94,7 +94,7 @@ email is `ada@id.example.com` needs masks at `https://id.example.com`.
 Headscale, the self-hosted control server, does not need WebFinger. Add it as a known app with its
 own address.
 
-### A client named by its metadata document
+### Client metadata documents
 
 An app that has never registered can use a URL as its `client_id`. The URL points to a JSON document
 the app publishes about itself. MCP clients work this way. masks fetches the document the first time
@@ -132,7 +132,7 @@ masks keeps a copy of the document:
 
 When masks cannot fetch the document, or refuses it, the client cannot sign anyone in. masks tries
 again after five minutes. A private address is refused, as for every
-[call to another server](/build/security/#calls-to-other-servers).
+[call to another server](/build/security/#outbound-calls).
 
 A manager can archive the client to refuse it.
 
@@ -141,7 +141,7 @@ supports. It sets `client_id_metadata_document_supported` to `true` while the te
 registration. With registration off, masks fetches no new documents. A copy it already holds works
 until the copy expires.
 
-### Pages on other sites
+### Other origins
 
 A page on another site can read discovery, the signing keys, and the answers from `/token`,
 `/revoke`, `/userinfo`, and `/avatars`. Browsers send no cookies with these requests. A site with no
@@ -197,7 +197,7 @@ The `sub` claim is the identifier a client sees for an actor.
 - A `pairwise` client with redirect URIs on more than one host must register a
   `sector_identifier_uri` that lists them all.
 
-### Signing in as itself
+### Service sign-in
 
 A service that acts for no person, such as a nightly job, uses the `client_credentials` grant:
 
@@ -255,7 +255,7 @@ new client:
 - authenticates only with `private_key_jwt`, against those keys
 - uses only the `client_credentials` grant
 - gets access tokens that last 10 minutes
-- binds every access token to a key with [DPoP](/build/security/#binding-a-token-with-dpop), so a
+- binds every access token to a key with [DPoP](/build/security/#dpop), so a
   token works only for whoever holds that key
 
 The answer holds a registration access token and no secret. The private key never leaves the
@@ -302,7 +302,7 @@ these parts:
 | **Second factor** | The second factors an actor can set up. **Required for everyone, not just managers**. **Asked again at a sign-in to a client when the session did not use one**. | **Authenticator app**, **Passkey**, and **Backup codes**. Both switches off. |
 | **Captcha** | When the tenant's captcha is asked for: **Never**, **At signup**, or **At every sign-in and signup**. See [captcha](#captcha). | **Never** |
 | **Risk** | The scores that ask for a second factor or refuse a sign-in, and **Refuse passwords found in known breaches**. See [risky sign-ins](/build/security/#risky-sign-ins). | **Never**, and breached passwords allowed |
-| **Sessions** | See [how long a session lasts](#how-long-a-session-lasts). | 14 days, no idle limit |
+| **Sessions** | See [how long a session lasts](#session-length). | 14 days, no idle limit |
 
 - **Emailed code** and **Emailed link** confirmation, and **Hide who has an account**, need
   **Email** to be **Required**.
@@ -318,7 +318,7 @@ up. A second factor an actor already has works under any policy.
 The tenant's default policy always keeps a password or a passkey, so managers are never locked out.
 Whatever the policy says, a manager must set up an authenticator app or a passkey as a second factor.
 
-### Browser check at signup
+### Browser check
 
 The **Browser check** makes the browser solve a hashing puzzle before it can sign up. This makes
 creating accounts in bulk slow and costly.
@@ -372,7 +372,7 @@ To add one:
 - The sign-in pages let in scripts and frames from the chosen service, and from no other.
 - The widget loads from the service, so the service sees each visitor's address.
 
-The [browser check](#browser-check-at-signup) sends nothing to another service, and works alongside
+The [browser check](#browser-check) sends nothing to another service, and works alongside
 a captcha.
 
 ### First factors
@@ -384,7 +384,7 @@ A first factor is how an actor first proves who they are.
 | **Password** | Checked against the policy's minimum length and the common passwords. |
 | **Passkey** | WebAuthn. It also counts as a second factor when the authenticator verified the person. masks asks for a P-384 or P-521 key first, and takes a P-256 or RSA key from an authenticator that makes nothing else. |
 | **Provider** | An account at Google, Okta, a SAML provider, and others. See [single sign-on and SAML](/build/sso-saml/). |
-| **Emailed code** | A six-digit code sent to the account's email address, with no password. See [signing in with an emailed code](#signing-in-with-an-emailed-code). |
+| **Emailed code** | A six-digit code sent to the account's email address, with no password. See [signing in with an emailed code](#emailed-codes). |
 
 When the policy offers passkeys at signup and the browser can make one:
 
@@ -402,7 +402,7 @@ masks names each passkey after its authenticator, using the
 [FIDO Metadata Service](https://fidoalliance.org/metadata/). It marks a passkey whose model the
 service reports as compromised. It refuses a sign-in from a passkey that looks copied.
 
-### Signing in with an emailed code
+### Emailed codes
 
 A policy that offers **Emailed code** shows **Email me a code instead** on the password step. When
 the policy offers no password, it shows only **Email me a code**.
@@ -509,7 +509,7 @@ Dates and times follow the same language.
 
 ## Signing out
 
-### Signing out from an app
+### App sign-out
 
 An app sends the browser to `/logout`. Discovery lists this as the `end_session_endpoint`.
 
@@ -538,7 +538,7 @@ logout.
 - masks tries each delivery five times. It records a delivery that still fails in the actor's
   activity.
 - masks never posts to a private address unless the operator allows it. See
-  [calls to other servers](/build/security/#calls-to-other-servers).
+  [calls to other servers](/build/security/#outbound-calls).
 - SAML applications hear through [single logout](/build/sso-saml/#single-logout).
 
 ### Sessions and devices
@@ -560,7 +560,7 @@ Signing an actor out everywhere is also what a password reset, a second-factor r
 and a session-revoked signal from a provider do. Access tokens already issued stop working at once,
 so an app that checks a token with masks is refused on its next request.
 
-### How long a session lasts
+### Session length
 
 A session lasts 14 days by default. A sign-in policy changes this under **Sessions**.
 
@@ -610,7 +610,7 @@ scopes = openid profile email groups
 role_attribute_path = contains(groups[*], 'admins') && 'Admin' || 'Viewer'
 ```
 
-### Groups that fill themselves
+### Automatic groups
 
 A group can fill itself. Open the group under **Settings**, then **General**, then **Groups**, and
 choose **Fills from**:
@@ -640,12 +640,12 @@ On an actor's **Access** tab, a person a source put in a group shows what put th
 box cannot be cleared. The source decides when they leave. A person a manager adds by hand stays in
 the group even when the source would leave them out.
 
-The `groups` claim, [who may sign in to an app](#who-may-sign-in-to-an-app), and
+The `groups` claim, [who may sign in to an app](#app-access), and
 [forward auth](/build/forward-auth/) treat every member the same, however they joined.
 
 A nested group cannot sit inside itself, directly or through its parents. masks refuses that change.
 
-### Who may sign in to an app
+### App access
 
 On a client's **Access** tab, **Who may sign in** limits the client to some actors. Tick groups, or
 type **Organization roles** written as `key:role`, separated by commas or spaces.
@@ -727,7 +727,7 @@ lifetime it was sent with, and the email that carries it says how long it lasts.
 
 An invitation to an organization counts from when it was last sent, so a change applies to open
 invitations too. masks removes an invitation nobody accepted once twice its lifetime has passed.
-Each tenant on a server keeps its own four values, and [`MASKS_CONFIG`](/build/self-hosting/#declaring-apps-in-a-file)
+Each tenant on a server keeps its own four values, and [`MASKS_CONFIG`](/build/self-hosting/#declared-apps)
 can declare them.
 
 ### Your apps
@@ -761,7 +761,7 @@ entered.
 What it does:
 
 - It signs in over [LDAP](/build/ldap/#password-binds) and
-  [forward auth](/build/forward-auth/#scripts-and-apps-without-a-browser), for the app it was made
+  [forward auth](/build/forward-auth/#without-a-browser), for the app it was made
   for and no other.
 - It stands in for the password and the second factor together. That is the point: the app never
   sees the account password, and the second factor stays on for everything else.
@@ -777,7 +777,7 @@ masks records **App password made**, **Signed in with an app password** once a d
 password, and **App password revoked**. The first and last are mailed under the
 [security emails](/build/security/#security-emails) for second factors.
 
-### Changing your own details
+### Your details
 
 A person changes their name and nickname under **Name** on their account page.
 
@@ -809,7 +809,7 @@ Accounts a directory provisions over SCIM keep the name and addresses the direct
 When a manager changes someone's confirmed email address in `/manage`, masks mails the old address
 as well.
 
-### Downloading your own account
+### Account export
 
 A person downloads everything masks holds about them as a JSON file. They choose **Download** under
 **Download your account** on their account page.
@@ -832,7 +832,7 @@ It holds no password hash, authenticator secret, backup code, token, or key.
   [**Emails we send you**](/build/security/#security-emails).
 - A person can download their account five times an hour.
 
-### Deleting your own account
+### Account deletion
 
 A person deletes their own account at the bottom of their account page. To confirm, they type its
 nickname, or its email address when it has no nickname.

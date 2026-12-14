@@ -39,7 +39,7 @@ is an error.
   the tenants' [custom domains](/build/self-hosting/#custom-domains). Any other hostname gets a 404
   with the body `no tenant is served at this hostname`.
 - Without the template, each tenant answers only at the address its **Set up** screen was opened
-  at. See [the public address](/build/self-hosting/#the-public-address).
+  at. See [the public address](/build/self-hosting/#public-address).
 
 With Dynamic, the template decides how many tenants masks creates:
 
@@ -48,7 +48,7 @@ With Dynamic, the template decides how many tenants masks creates:
 | Has `%{subdomain}`, such as `https://%{subdomain}.auth.example.com` | Creates a tenant for every new subdomain. The [rate limits](/build/security/#rate-limits) cap how many it creates each hour. |
 | Has no `%{subdomain}`, such as `https://auth.example.com`           | Creates one tenant, on the first request to an empty database.                                                                |
 
-### Setting a tenant up
+### Tenant setup
 
 Each new tenant has a setup token. masks prints it in the server's logs when it creates the tenant.
 `bin/rails masks:tenants` prints it again each time it runs, until the tenant is set up:
@@ -61,7 +61,7 @@ masks: demo is not set up. Its setup token is 7Hq2…
   exists.
 - `MASKS_SETUP_TOKEN` replaces every generated token with one token. Outside development, it must be
   at least 24 characters long.
-- A tenant whose [declared file](/build/self-hosting/#declaring-apps-in-a-file) or Rails
+- A tenant whose [declared file](/build/self-hosting/#declared-apps) or Rails
   [seed](/rails/overview/#seeds) names a manager has no screen to set up. The
   manager signs in with the seeded password, or opens the invitation link masks printed and sets one.
 - With `MASKS_MANAGE=false`, there is no screen either, and no manager: the tenant counts as set up
@@ -94,7 +94,7 @@ none of them, a manager passes each invitation and password reset link along by 
 An actor is an account. It has a nickname, an email address, or both, and a list of scopes. An
 empty list means the standard scopes.
 
-### What names an account
+### Primary identifier
 
 The tenant's **Primary identifier** decides which field every account needs. `MASKS_NAMED_BY` pins
 it.
@@ -128,7 +128,7 @@ See [clients](/build/features/#clients) to register and set up a client.
 A scope is a string that names something a token may do. masks reserves the `masks:` prefix.
 
 Seven scopes are standard: `openid`, `profile`, `email`, `offline_access`, `identities`,
-[`organization`](/build/organizations/#signing-in-as-a-member), and
+[`organization`](/build/organizations/#member-sign-in), and
 [`groups`](/build/features/#groups).
 
 The `masks:` scopes are:

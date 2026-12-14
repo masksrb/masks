@@ -26,7 +26,7 @@ masks registers the app and shows the proxy settings for that address. It also l
 To limit the app to some [groups](/build/features/#groups), use **Who may sign in** on its
 **Access** tab, as for any other client.
 
-## What happens
+## The flow
 
 1. The proxy asks masks' `/forward-auth` about each request. If the request carries a live cookie
    for the app, masks answers 200 with these headers, and the proxy hands them to the app:
@@ -123,7 +123,7 @@ can claim to be on the home network.
 ### Scripts
 
 A script signs in as its own client with the `client_credentials` grant and asks for a token for the
-app's address as its `resource`. See [signing in as itself](/build/features/#signing-in-as-itself).
+app's address as its `resource`. See [signing in as itself](/build/features/#service-sign-in).
 The script's client needs the app's address, such as `https://dash.example.com`, in its
 **Resources**.
 
@@ -212,7 +212,7 @@ that says to open the app.
 To pass `Remote-Email`, `Remote-Name`, or `Remote-Groups` too, add an `auth_request_set` and a
 `proxy_set_header` line for each one, as for `Remote-User`.
 
-## Scripts and apps without a browser
+## Without a browser
 
 A request that carries an `Authorization: Basic` header is answered from that header alone, with no
 cookie and no redirect. The name is the person's nickname or email address, and the password is an
@@ -227,7 +227,7 @@ The account password is never accepted here, and neither is an app password made
 client. The client's **Accept app passwords** has to be on. A wrong app password counts against
 the account's sign-in limits, and masks answers 429 once they are reached.
 
-## Headers the app can trust
+## Trusted headers
 
 The app can trust `Remote-User` only because the proxy sets it. Set up two things:
 

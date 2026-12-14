@@ -71,7 +71,7 @@ masks emails the person. The email names the organization, the role, and who inv
 When neither the tenant nor the server has a way to send mail, `/manage` shows the account
 invitation's link so the manager can send it. The link works once.
 
-### Who an owner can invite
+### Invitations
 
 A manager can invite any address. An owner can invite an address in these cases:
 
@@ -101,7 +101,7 @@ Only an account that holds the address, confirmed, can accept an invitation sent
 
 Declining removes the invitation. An owner has to invite the person again.
 
-### Sending an invitation again
+### Resending an invitation
 
 An organization invitation expires two weeks after it was last sent. An owner changes this under
 **Links** in `/manage`. See [Link lifetimes](/build/features/#link-lifetimes).
@@ -122,7 +122,7 @@ An expired invitation cannot be accepted. The nightly sweep removes it and recor
 invitation expired*. The sweep waits until the invitation has been expired for as long as it was
 open. By default, that is four weeks after it was last sent.
 
-## Changing roles and removing members
+## Roles and removal
 
 | Change | What happens |
 | --- | --- |
@@ -141,7 +141,7 @@ An organization always keeps an owner.
 An app that receives [shared signals](/build/shared-signals/), and holds a token for the
 organization, hears about role changes and removals as they happen.
 
-### What members are told
+### Member notifications
 
 masks emails a member when someone else changes their place in an organization.
 
@@ -156,7 +156,7 @@ masks emails a member when someone else changes their place in an organization.
 - Each person can turn them off on the account page, under **Emails we send you**, in the
   **Organizations** group. See [security emails](/build/security/#security-emails).
 
-## Signing in as a member
+## Member sign-in
 
 An app asks for the `organization` scope. Its tokens then carry an `org` claim for one organization.
 A claim is a named value inside a token.
@@ -195,7 +195,7 @@ on `/device_authorization`. Or the person chooses one when they approve it.
 - Its tokens carry that organization.
 - Redeeming the device code is refused once the membership has ended.
 
-## An organization's own sign-in
+## Organization sign-in
 
 An organization can have its own sign-in policy, provider, and directory. Set all three on the
 organization's **Sign-in** tab in `/manage`.
@@ -238,9 +238,9 @@ Everyone who signs in through it becomes a member, in the role their groups map 
 
 A provisioning token for one organization reaches only that organization's members. It manages their
 roles through SCIM groups. See
-[a directory for one organization](/build/sso-saml/#a-directory-for-one-organization).
+[a directory for one organization](/build/sso-saml/#per-organization-directories).
 
-## What apps read
+## Claims
 
 | Where | `org` | `orgs` |
 | --- | --- | --- |

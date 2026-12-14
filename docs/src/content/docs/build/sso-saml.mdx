@@ -79,7 +79,7 @@ masks tells apps `email_verified: true` for a confirmed address. So masks trusts
 provider only when one of these is true:
 
 - The address is in the provider's **Email domains**, and the tenant has
-  [proven that domain](#sending-a-domain-to-its-provider).
+  [proven that domain](#domain-routing).
 - **Trust the addresses it confirms** is on, and the provider reports the address as confirmed.
 
 Turn on **Trust the addresses it confirms** only for a provider that checks the person holds the
@@ -99,7 +99,7 @@ change an actor's address.
 
 With neither list set, a provider that adds actors can add someone who has no email address.
 
-### Where a provider is offered
+### Where providers appear
 
 The [sign-in policy](/build/features/#sign-in-policies) decides where a provider is offered:
 
@@ -112,7 +112,7 @@ A signed-in actor can connect any provider their policy offers under **Connected
 account page. They must have signed in within the last 15 minutes. masks refuses an account at the
 provider that is already connected to someone else.
 
-### Sending a domain to its provider
+### Domain routing
 
 An actor who types an email address at a company's domain can go straight to that company's
 provider, with no password prompt. masks does this only for a domain the tenant has proven it
@@ -200,7 +200,7 @@ masks is the identity provider for apps that sign actors in only over SAML 2.0.
 2. masks signs the actor in under their [sign-in policy](/build/features/#sign-in-policies).
 3. masks posts a signed assertion back to the app.
 
-### What to give the application
+### Application settings
 
 | | |
 | --- | --- |
@@ -241,7 +241,7 @@ The **SAML** section of the client's **General** tab holds its settings:
 The client's **Endpoints** tab holds its **Assertion consumer services**, the only URLs masks posts
 to.
 
-### What is checked
+### Checks
 
 masks shows an error and posts nothing when a request:
 
@@ -258,7 +258,7 @@ masks shows an error and posts nothing when a request:
 `ForceAuthn` makes the actor sign in again. `IsPassive` gets `NoPassive`, with no page shown. An
 actor who is suspended, declines, or is stopped by the policy gets `RequestDenied`.
 
-### What is asserted
+### Assertions
 
 The response and the assertion are both signed with RSA-SHA256. The assertion is valid for five
 minutes, names the session in `SessionIndex`, and names `https://refeds.org/profile/mfa` when a
@@ -278,7 +278,7 @@ Single logout means that signing out in one place signs the actor out of every a
 An app takes part when it has a **Single logout URL**. masks posts every logout message to that URL
 over HTTP-POST, signed with RSA-SHA256.
 
-#### When the app signs a person out
+#### App-initiated logout
 
 The app sends a signed `LogoutRequest` to `/saml/slo`, over HTTP-Redirect or HTTP-POST. masks
 refuses it, and ends nothing, when:
@@ -296,7 +296,7 @@ An ended session ends as it does at `/logout`. OpenID Connect clients get their
 [back-channel logout](/build/features/#telling-other-apps) tokens, and the session's other SAML
 apps are signed out as the next section describes.
 
-#### When a person signs out of masks
+#### masks-initiated logout
 
 Each app with a single logout URL that the session signed in to gets one `LogoutRequest`. It names
 the NameID and `SessionIndex` from that app's assertion.
@@ -327,7 +327,7 @@ https://demo.masks.example/scim/v2
 1. In `/manage`, open **Settings**, then **Directory**.
 2. Under **Provisioning**, enter a label, such as the directory's name.
 3. If the tenant has organizations, choose **Every actor**, or **Only members of** one
-   [organization](#a-directory-for-one-organization).
+   [organization](#per-organization-directories).
 4. Choose how long the token lives: **30 days**, **90 days**, or **A year**. The default is 90 days.
 5. Choose **Issue a token**, and copy it. masks shows it once.
 6. In the directory, enter the **SCIM base URL**, and enter the token as a bearer token. A bearer
@@ -337,7 +337,7 @@ Issuing a token needs `masks:manage:security` or `masks:manage`. Only `masks:man
 for every actor, because that token reaches managers too: it can suspend, rename, or delete every
 manager but the last, so whoever holds it holds the tenant. Treat the directory that holds it as
 you treat an owner's account. See
-[limits on the narrower roles](/build/security/#limits-on-the-narrower-roles).
+[limits on the narrower roles](/build/security/#role-limits).
 
 Each token shows who issued it, when it was last used, and when it expires. **Revoke** refuses it
 from then on.
@@ -345,10 +345,10 @@ from then on.
 A client can also provision. The client must:
 
 - be allowed `masks:scim`
-- request its own token with [`client_credentials`](/build/features/#signing-in-as-itself)
+- request its own token with [`client_credentials`](/build/features/#service-sign-in)
 - name the base URL as its `resource`
 
-### What is provisioned
+### Provisioned fields
 
 `/Users` supports reads, filters, creation, `PUT`, `PATCH`, and deletion.
 
@@ -356,7 +356,7 @@ A client can also provision. The client must:
 | --- | --- |
 | `id` | The actor's `uuid`. |
 | `userName` | The nickname, or the email address when it is an email address. |
-| `externalId` | Stored and filterable. It is unique in the tenant, or in the organization for a [directory for one organization](#a-directory-for-one-organization). |
+| `externalId` | Stored and filterable. It is unique in the tenant, or in the organization for a [directory for one organization](#per-organization-directories). |
 | `name` | The `given_name` and `family_name` claims. |
 | `displayName` | The `name` claim. |
 | `emails` | The primary email address, treated as confirmed. |
@@ -391,7 +391,7 @@ A provisioning token changes many accounts. So it cannot:
 
 Every change is recorded in the actor's activity, marked as SCIM.
 
-### A directory for one organization
+### Per-organization directories
 
 A provisioning token can belong to one [organization](/build/organizations/). Then a customer's
 directory manages that customer's actors and nobody else.

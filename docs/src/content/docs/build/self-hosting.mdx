@@ -49,9 +49,9 @@ volumes:
 ```
 
 Open `https://auth.example.com` first. masks keeps the address the **Set up** screen was opened at.
-See [the public address](#the-public-address).
+See [the public address](#public-address).
 
-## What it runs
+## The image
 
 The image runs Puma, the web server, in front of Rails, on port 3000. It needs one Postgres
 database, named by `POSTGRES_DATABASE`, which holds the accounts, the cache, and the job queue.
@@ -140,7 +140,7 @@ volumes:
 - The `logging` options cap the masks container's log, so a repeating fault cannot fill the disk.
 - Every variable the server reads is in [ENV vars](/reference/environment/).
 
-## The public address
+## Public address
 
 The public address, or origin, is the scheme and host that apps and browsers use to reach masks. It
 is the issuer, and every link in an email starts with it.
@@ -294,7 +294,7 @@ permanently.
 Each tenant's encrypted columns use a key made from the master key and that tenant's own ID, so
 nothing else needs backing up. See [tenant isolation](/build/security/#tenant-isolation).
 
-### Running more than one replica
+### Replicas
 
 A replica is one of several copies of the server that share a database. Every replica needs the
 same master key. Do one of these:
@@ -312,7 +312,7 @@ takes a database lock and does the task. The others wait for it, see it was done
 replica's log says which one did the task, so a recovery link is printed by one replica only. The
 record lasts 10 minutes, so a replica that starts later runs the task again.
 
-### Rotating the master key
+### Master key rotation
 
 1. Set `MASKS_PREVIOUS_MASTER_KEY` to the key in use now.
 2. Put the new key in `MASKS_MASTER_KEY` or its file, and restart. At boot, masks re-encrypts every
@@ -452,7 +452,7 @@ To serve more tenants:
    challenge, and a Caddy build with your DNS provider's module.
 
 See [declaring tenants](/build/core-concepts/#declaring-tenants) for each mode, and
-[setting a tenant up](/build/core-concepts/#setting-a-tenant-up) for the setup token.
+[setting a tenant up](/build/core-concepts/#tenant-setup) for the setup token.
 
 ## Custom domains
 
@@ -498,7 +498,7 @@ https:// {
 }
 ```
 
-## Declaring apps in a file
+## Declared apps
 
 When a server's apps and groups live in a file, a rebuilt server comes back the same way. Mount the
 file into the container and set `MASKS_CONFIG` to its path. Every boot applies it.
@@ -582,7 +582,7 @@ apps:
 | `senders`                          | Mail and text message services, by key: `service`, `name`, `config`, and `primary`. A `_env` key inside `config` reads a variable. |
 | `mail_templates`                   | The `subject` and `message` of each of masks' emails, by kind.                                                    |
 | An app's key                       | Its `client_id`, unless `client_id` names another. The app's own settings never have to change.                   |
-| `preset`                           | A [known product](/build/features/#adding-a-known-app), as **Add client** registers it.                           |
+| `preset`                           | A [known product](/build/features/#known-apps), as **Add client** registers it.                           |
 | `url`                              | Where a preset's app lives. Its redirect URIs are built from it.                                                  |
 | `slug`                             | A preset's name in a path, when the app asks for one.                                                             |
 | `redirect_uris`                    | Where masks may send a person back, for an app no preset covers.                                                  |
@@ -609,7 +609,7 @@ apps:
 - A server with several tenants nests each one under `tenants:` by subdomain.
 - A mistake stops the boot with an error that names the app or group it is in.
 
-## Getting back into a locked account
+## Account recovery
 
 Use this when nobody can sign in to reset an account. For example, the only manager lost their phone
 and backup codes.
@@ -646,7 +646,7 @@ See [processes](/reference/environment/#processes).
 ## Next steps
 
 1. Read the tenant's setup token in the server's logs, open the tenant's address, and create the
-   first account. See [setting a tenant up](/build/core-concepts/#setting-a-tenant-up).
+   first account. See [setting a tenant up](/build/core-concepts/#tenant-setup).
 2. Fetch the tenant's discovery document:
 
    ```sh

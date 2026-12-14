@@ -116,7 +116,7 @@ An API under `with: :token` accepts the access tokens your masks issues to the
 | No token, an expired or revoked one, or one another masks issued | 401 with a `WWW-Authenticate: Bearer` challenge, `error="invalid_token"`. |
 | A token without every scope in `scope:`                     | 403, `error="insufficient_scope"`.                         |
 | A token whose audience names other resources and leaves this app out | 401, `invalid_token`.                             |
-| A token [bound to a key with DPoP](/build/security/#binding-a-token-with-dpop) | 401. Route masks accept bearer tokens only. |
+| A token [bound to a key with DPoP](/build/security/#dpop) | 401. Route masks accept bearer tokens only. |
 | A token of a suspended actor                                | 401.                                                       |
 
 masks puts a scope in a token only for a person who holds it, so a client asking for a scope never

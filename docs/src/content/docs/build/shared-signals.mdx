@@ -10,7 +10,7 @@ standard for passing security events between systems.
   revoked, a credential changes, or an account is suspended. The receiver can then act before the
   affected tokens expire.
 - **As a receiver**, masks signs an actor out when the provider they sign in with says so. See
-  [receiving signals from a provider](#receiving-signals-from-a-provider).
+  [receiving signals from a provider](#receiving-signals).
 
 A receiver is the system that gets the events. A stream is the receiver's subscription: where to
 send events, and which ones. To send every event a tenant records to a security tool, use an
@@ -98,7 +98,7 @@ disabled stream sends nothing, and `/ssf/verify` refuses it with `400`.
 An error has `error` set to `invalid_request` and an `error_description`. A `stream_id` that is
 not the receiver's stream gets `404`.
 
-## What is sent
+## Events sent
 
 masks sends events from two sets. CAEP (Continuous Access Evaluation Profile) covers sessions and
 credentials. RISC (Risk Incident Sharing and Coordination) covers accounts.
@@ -148,7 +148,7 @@ masks tries a delivery up to eight times, with growing delays, until it gets a r
 
 Delivery stops when you remove `masks:signals` from the client, or archive the client.
 
-## Receiving signals from a provider
+## Receiving signals
 
 masks also receives security events from an OpenID Connect provider that actors sign in with.
 
@@ -172,7 +172,7 @@ Otherwise masks answers `400`. The body has `err` set to `invalid_issuer`, `inva
 `invalid_audience`, or `invalid_request`, and a `description`. More than 600 requests in a minute
 from one IP address get `429`.
 
-### What the events do
+### Event effects
 
 These events sign the account out everywhere. That revokes every session and refresh token, and
 forgets every trusted device. masks records each one as a `signal.received` event on the account.

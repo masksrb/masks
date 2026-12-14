@@ -9,7 +9,7 @@ repository.
 
 <a href="https://cloud.digitalocean.com/apps/new?repo=https://github.com/masksrb/masks/tree/main"><img src="https://www.deploytodo.com/do-btn-blue.svg" alt="Deploy to DigitalOcean" /></a>
 
-## What the button makes
+## Resources
 
 The button reads `.do/deploy.template.yaml` from the repository:
 
@@ -71,7 +71,7 @@ spec:
 - `PGSSLMODE=require`, because the platform's Postgres accepts TLS connections only. The Postgres
   client library reads it on its own.
 - `MASKS_PUBLIC_ORIGIN_TEMPLATE` set to the app's address, so masks answers there from its first
-  start. See [the public address](/build/self-hosting/#the-public-address).
+  start. See [the public address](/build/self-hosting/#public-address).
 - A health check on `/up`, after a minute for the first start.
 
 App Platform has no disks, so the container cannot keep a master key between deploys. The template
@@ -102,7 +102,7 @@ when you are done.
    ```
 
 5. Open the app's address, such as `https://masks-abc12.ondigitalocean.app`, enter the token, and
-   follow the **Set up** screen. See [setting a tenant up](/build/core-concepts/#setting-a-tenant-up).
+   follow the **Set up** screen. See [setting a tenant up](/build/core-concepts/#tenant-setup).
 
 ## After
 

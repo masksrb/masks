@@ -38,7 +38,7 @@ export default defineConfig({
   redirects: {
     "/reference/explorer": "/reference/manage/#explorer",
     "/reference/ruby/engine-mode": "/rails/overview/",
-    "/reference/ruby/server-mode": "/rails/deployment/#a-server-and-nothing-else",
+    "/reference/ruby/server-mode": "/rails/deployment/#server-mode",
     "/rails/installing": "/rails/overview/",
     "/rails/protecting": "/rails/api/",
     "/rails/actors": "/rails/api/",
@@ -47,7 +47,7 @@ export default defineConfig({
     "/rails/database": "/rails/deployment/",
     "/rails/testing": "/rails/developers/",
     "/rails/deploying": "/rails/deployment/",
-    "/rails/server-mode": "/rails/deployment/#a-server-and-nothing-else",
+    "/rails/server-mode": "/rails/deployment/#server-mode",
     "/quickstart": "/build/quickstart/",
     "/demo": "/build/demo/",
     "/guides/connecting-via-sdk": "/build/connecting-via-sdk/",

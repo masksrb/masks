@@ -11,7 +11,7 @@ command sets it up.
 fly launch --from https://github.com/masksrb/masks
 ```
 
-## What the command makes
+## Resources
 
 `fly launch` reads `fly.toml` from the repository:
 
@@ -73,7 +73,7 @@ machine and the volume by the hour.
    ```
 
 5. Open the app's address, such as `https://masks-cool-sky-1234.fly.dev`, enter the token, and
-   follow the **Set up** screen. See [setting a tenant up](/build/core-concepts/#setting-a-tenant-up).
+   follow the **Set up** screen. See [setting a tenant up](/build/core-concepts/#tenant-setup).
 
 masks keeps the address the **Set up** screen was opened at, and answers only there. Open the app
 at its `fly.dev` address and nowhere else until setup is done.
@@ -82,7 +82,7 @@ at its `fly.dev` address and nowhere else until setup is done.
 
 - **Your own name.** Add a certificate for your name with `fly certs add`, point your DNS at the
   app, then set `MASKS_PUBLIC_ORIGIN_TEMPLATE` to `https://` and that name with `fly secrets set`.
-  See [the public address](/build/self-hosting/#the-public-address).
+  See [the public address](/build/self-hosting/#public-address).
 - **Updates.** The app runs `:latest`, which moves on each release. Run `fly deploy` from the
   folder to pull it, after reading
   [CHANGELOG.md](https://github.com/masksrb/masks/blob/main/server/CHANGELOG.md). Pin a version in

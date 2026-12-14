@@ -28,7 +28,7 @@ sign-in, and checking tokens.
 
 The `masks-client` gem holds both Ruby SDKs. `Masks::Rails` loads only when Rails does.
 
-### What each SDK covers
+### SDK coverage
 
 Each check mark is a link to the test that proves it. A number points to a note under the table. `./dev reference` builds the grid from `docs/parity.json`, and CI fails when a test it names is gone.
 
@@ -180,7 +180,7 @@ sign-in redirect URI, `/login/provider/<key>/callback`.
 Changing **What clients may do** asks everybody to connect again the next time an app sends them
 to `/authorize`.
 
-### Let the app ask
+### Client requirements
 
 Only an approved client can receive a delegation. Besides `openid` and `offline_access`, it needs:
 
@@ -315,7 +315,7 @@ repeat these steps.
 | `400 insufficient_scope`      | The token lacks `masks:delegate:<provider>`. A refresh that sent a narrower `scope` drops it from every later secret. | Ask them to connect again.     |
 | `503 temporarily_unavailable` | The provider did not respond.                                                                                         | Retry later. Nothing was lost. |
 
-### Rules for the secret
+### Secret rules
 
 1. Keep every new secret. Each refresh replaces it, even when the exchange after it fails.
 2. Refresh each secret from one place at a time. Using a secret twice revokes every secret in its
@@ -360,7 +360,7 @@ upstream.access_token
 
 `Delegations::Fake` stands in for masks in tests. See [Masks::Client](/reference/ruby/client/).
 
-## Calling a provider while the person is present
+## While the person is present
 
 An app that calls a provider only while the person uses it can run its own OAuth flow there. The
 `identities` scope adds the person's connected accounts to the claims, with an email address only
@@ -419,7 +419,7 @@ Each SDK sends the same request:
 
 A client that holds its tokens to a DPoP key proves it on the exchange too.
 
-### What can be exchanged
+### Exchangeable tokens
 
 | `subject_token_type`                                                  | At most                                                                | Expires no later than | Refused when                                                                 |
 | --------------------------------------------------------------------- | ---------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------- |
@@ -446,7 +446,7 @@ exchanged again, the earlier `act` is nested inside the new one, so every holder
 A client acting as a more specific party sends that party's token as `actor_token`, with
 `actor_token_type`. The actor token must be live and issued to this client.
 
-An agent that [signs in as itself](/build/features/#signing-in-as-itself) and acts for a person
+An agent that [signs in as itself](/build/features/#service-sign-in) and acts for a person
 sends:
 
 - its own token as the actor
@@ -458,7 +458,7 @@ token was sent.
 masks does not exchange refresh tokens, SAML assertions, or other issuers' tokens. It does not read
 `may_act`.
 
-## Opening a web app from a native app
+## Native to web
 
 A native app that signs in with a browser sheet can open a web app signed in as
 the same person. The app trades its refresh token for a session transfer token,
