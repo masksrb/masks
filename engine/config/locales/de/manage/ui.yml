@@ -14,6 +14,9 @@ de:
         previous: "Zurück"
         next: "Weiter"
       bar_chart:
+        total:
+          one: "%{count} Anmeldung"
+          other: "%{count} Anmeldungen"
         peak: "%{peak} am aktivsten Tag"
         summary: "%{label}: %{total} Anmeldungen über %{days} Tage, Spitze bei %{peak}."
         unit:

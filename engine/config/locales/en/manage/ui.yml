@@ -14,6 +14,9 @@ en:
         previous: "Previous"
         next: "Next"
       bar_chart:
+        total:
+          one: "%{count} sign-in"
+          other: "%{count} sign-ins"
         peak: "%{peak} on the busiest day"
         summary: "%{label}: %{total} sign-ins across %{days} days, peaking at %{peak}."
         unit:

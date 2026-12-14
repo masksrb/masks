@@ -14,6 +14,9 @@ fr:
         previous: "Précédent"
         next: "Suivant"
       bar_chart:
+        total:
+          one: "%{count} connexion"
+          other: "%{count} connexions"
         peak: "%{peak} le jour le plus chargé"
         summary: "%{label} : %{total} connexions sur %{days} jours, avec un pic à %{peak}."
         unit:

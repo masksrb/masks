@@ -263,6 +263,14 @@
             </Loader>
           {/key}
         </Section>
+
+        <Section title={t("settings.recent.title")}>
+          {#snippet actions()}
+            <Link to="/activity" class="btn btn-ghost btn-sm">{t("settings.recent.all")}</Link>
+          {/snippet}
+
+          <Events events={data.latest} empty={t("settings.recent.empty")} limit={8} collapse />
+        </Section>
       </div>
 
       <div class="dash-side">
@@ -329,12 +337,5 @@
       </div>
     </div>
 
-    <Section title={t("settings.recent.title")}>
-      {#snippet actions()}
-        <Link to="/activity" class="btn btn-ghost btn-sm">{t("settings.recent.all")}</Link>
-      {/snippet}
-
-      <Events events={data.latest} empty={t("settings.recent.empty")} limit={8} collapse />
-    </Section>
   </Page>
 {/if}

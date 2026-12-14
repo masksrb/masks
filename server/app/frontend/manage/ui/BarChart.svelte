@@ -3,8 +3,8 @@
   let { points, label } = $props();
 
   const W = 720;
-  const H = 168;
-  const FOOT = 22;
+  const H = 96;
+  const FOOT = 4;
   const PLOT = H - FOOT;
   const GAP = 2;
   const CAP = 2;
@@ -48,7 +48,10 @@
 <figure class="chart">
   <figcaption class="chart-head">
     <span class="sr-only">{label}</span>
-    <span class="chart-peak">{t("ui.bar_chart.peak", { peak })}</span>
+    <span class="chart-total">{t("ui.bar_chart.total", { count: total })}</span>
+    {#if total > 0}
+      <span class="chart-peak">{t("ui.bar_chart.peak", { peak })}</span>
+    {/if}
   </figcaption>
 
   <div class="chart-plot tray">
