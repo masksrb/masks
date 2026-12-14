@@ -873,18 +873,11 @@
   filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.35));
 }
 
-.marks-gem polygon {
-  stroke: var(--sl-color-bg);
-  stroke-width: 1.5;
-  stroke-linejoin: round;
+.lander .credit {
+  margin-top: 2.5rem;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
 }
-
-.gem-table { fill: #f4a0a8; }
-.gem-crown-left { fill: #e85a68; }
-.gem-crown-right { fill: #b8203a; }
-.gem-pavilion-left { fill: #961a2f; }
-.gem-pavilion { fill: #d9283f; }
-.gem-pavilion-right { fill: #701222; }
 
 .hero .hero-html {
   justify-content: center;
