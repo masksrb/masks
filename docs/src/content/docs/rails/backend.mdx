@@ -139,7 +139,10 @@ list every key of each.
 
 `Masks.import` creates accounts from another table once, with the passwords they have. Inside its
 block, `actor` takes an `email`, a bcrypt `password_digest`, and any other column of an actor, and
-returns the account it created or found. [Moving from Devise](/rails/devise/) walks through it.
+returns the account it created or found. An account that already has the address is kept as it is,
+and a nickname is made from the address when none is given. Devise and `has_secure_password` both
+keep bcrypt digests, so `encrypted_password` and `password_digest` carry over. A digest that is not
+bcrypt stops the import and names the address.
 
 ```ruby
 Masks.import do
