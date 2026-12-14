@@ -111,16 +111,17 @@ For the look of it, your app's views win over masks' views of the same name, pro
 `app/views/masks/server/logins/_signup.html.erb` replaces the signup prompt and the flow stays
 masks'. [Replace a sign-in view](/rails/examples/#views) shows one.
 
-When your app decides who may join, invite them instead:
+A form of your own works too. In Client mode, [custom signup](/rails/client-mode/#custom-signup)
+posts the fields to masks and hands the browser over signed in. The policy still decides who may
+join. When your app decides, invite them instead:
 
-|                                                |                              |
-| ---------------------------------------------- | ---------------------------- |
-| `actor` in the seed, without a password        | Prints an invitation link.   |
-| `inviteActors` on the [manage API](/reference/manage/) | Emails one.          |
+|                                                        |                            |
+| ------------------------------------------------------ | -------------------------- |
+| `actor` in the seed, without a password                | Prints an invitation link. |
+| `inviteActors` on the [manage API](/reference/manage/) | Emails one.                |
 
 Anything else your app wants from a new person, such as a company or a plan, is a page of your own
-after their first sign-in, keyed on the actor. A form of your own cannot make an actor and start
-their masks session: the session is masks' to start.
+after their first sign-in, keyed on the actor.
 
 ### Editing a profile
 

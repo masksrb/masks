@@ -20,8 +20,8 @@ Gem::Specification.new do |spec|
   }
   spec.required_ruby_version = ">= 3.2"
 
-  spec.files = Dir["lib/**/*.rb", "lib/**/*.tt", "app/**/*.rb", "app/**/*.erb",
-                   "config/**/*.rb", "README.md", "CHANGELOG.md", "LICENSE"]
+  spec.files = Dir["lib/**/*.rb", "lib/**/*.tt", "app/**/*.rb", "app/**/*.erb", "app/**/*.js",
+                   "config/**/*.rb", "config/**/*.yml", "README.md", "CHANGELOG.md", "LICENSE"]
   spec.require_paths = [ "lib" ]
 
   spec.add_dependency "jwt", "~> 3.1"

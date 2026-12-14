@@ -147,6 +147,23 @@ Your app's views win over masks' views of the same name. [Themes](/build/themes/
 colors and stylesheet without a view, and the [API reference](/rails/api/#the-sign-in-pages) says
 which files a view can replace.
 
+## Signup
+
+```ruby
+class SignupsController < ApplicationController
+  def create
+    @signup = Masks::Rails::Signup.new(params.expect(signup: %i[email password]))
+
+    masks_sign_up(@signup, return_to: welcome_path) ||
+      render(:new, status: :unprocessable_entity)
+  end
+end
+```
+
+Client mode only. The client holds `masks:signup`, and the person lands on
+`welcome_path` signed in. [Custom signup](/rails/client-mode/#custom-signup) has
+the form object and the Stimulus controller.
+
 ## Tests
 
 ```ruby

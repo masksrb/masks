@@ -1493,10 +1493,26 @@ seconds to once a minute.
 
 Inherits `Masks::Client::Error`.
 
+| Attribute | Access |
+| --- | --- |
+| `refusals` | R |
+
+### ::new
+
+```ruby
+::new(code, description = nil, status: nil, uri: nil, refusals: nil)
+```
+
 ### ::of
 
 ```ruby
 ::of(key, *values)
+```
+
+### #refused?
+
+```ruby
+#refused?(reason, field: nil)
 ```
 
 ## Masks::Client::Registration
@@ -1791,6 +1807,12 @@ the access token's does too.
 #revoke(token, hint: nil)
 ```
 
+### #sign_up
+
+```ruby
+#sign_up(email: nil, nickname: nil, name: nil, phone: nil, password: nil, sign_in: true)
+```
+
 ### #start
 
 ```ruby
@@ -1813,6 +1835,65 @@ the access token's does too.
 
 ```ruby
 #userinfo(tokens)
+```
+
+## Masks::Client::Signup
+
+| Constant | Value |
+| --- | --- |
+| `ACTIVE` | `"active".freeze` |
+| `INVITED` | `"invited".freeze` |
+| `PENDING_CONFIRMATION` | `"pending_confirmation".freeze` |
+| `PENDING_APPROVAL` | `"pending_approval".freeze` |
+
+| Attribute | Access |
+| --- | --- |
+| `actor` | R |
+| `expires_in` | R |
+| `invitation_url` | R |
+| `session_transfer_token` | R |
+| `status` | R |
+
+### ::created
+
+```ruby
+::created(body)
+```
+
+### ::new
+
+```ruby
+::new(body)
+```
+
+### #active?
+
+```ruby
+#active?()
+```
+
+### #invited?
+
+```ruby
+#invited?()
+```
+
+### #pending?
+
+```ruby
+#pending?()
+```
+
+### #subject
+
+```ruby
+#subject()
+```
+
+### #to_h
+
+```ruby
+#to_h()
 ```
 
 ## Masks::Client::Stores

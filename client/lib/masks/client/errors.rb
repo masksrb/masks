@@ -28,8 +28,20 @@ module Masks
     end
 
     class Refused < Error
+      attr_reader :refusals
+
       def self.of(key, *values)
         new(*Masks::Client.failure(key, *values))
+      end
+
+      def initialize(code, description = nil, status: nil, uri: nil, refusals: nil)
+        @refusals = Array(refusals).select { |held| held.is_a?(Hash) && !held["reason"].to_s.empty? }
+
+        super(code, description, status: status, uri: uri)
+      end
+
+      def refused?(reason, field: nil)
+        refusals.any? { |held| held["reason"] == reason.to_s && (field.nil? || held["field"] == field.to_s) }
       end
     end
 

@@ -198,6 +198,35 @@ module Masks
 
       # Where to send someone to sign in. +max_age+ asks masks for a sign-in no
       # older than that many seconds; an older one is refused at the callback.
+      def masks_sign_up(signup, return_to: nil, sign_in: true)
+        if signup.sign_up(masks_session, sign_in: sign_in)
+          url = masks_signed_up_url(signup, return_to: return_to)
+
+          if request.format.json?
+            render json: { "redirect" => url, "status" => signup.status, "subject" => signup.subject }
+          else
+            redirect_to url
+          end
+
+          return true
+        end
+
+        return false unless request.format.json?
+
+        render json: { "errors" => signup.errors.to_hash, "refusals" => signup.refusals }, status: :unprocessable_entity
+        true
+      end
+
+      def masks_signed_up_url(signup, return_to: nil)
+        path = Masks::Rails::Engine.routes.url_helpers.start_path
+        query = {
+          "session_transfer_token" => signup.session_transfer_token,
+          "return_to" => masks_local_path(return_to)
+        }.compact
+
+        query.empty? ? path : "#{path}?#{URI.encode_www_form(query)}"
+      end
+
       def masks_login_url(return_to: nil, organization: nil, privilege: nil, max_age: nil)
         path = Masks::Rails::Engine.routes.url_helpers.start_path
         query = {

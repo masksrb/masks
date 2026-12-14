@@ -1,0 +1,20 @@
+en:
+  masks:
+    signup:
+      missing-nickname: "Enter a nickname."
+      missing-email: "Enter an email address."
+      missing-phone: "Enter a phone number."
+      missing-identifier: "Enter an email address or a nickname."
+      invalid-nickname: "Use letters, numbers, dots, underscores, and dashes."
+      invalid-email: "Enter a valid email address."
+      invalid-phone: "Enter a phone number with its country code, like +1 555 555 0100."
+      invalid-name: "Enter a shorter name."
+      invalid-account: "That account could not be created."
+      taken-nickname: "That nickname is taken."
+      taken-email: "An account already uses that email address."
+      taken-phone: "An account already uses that phone number."
+      signup-domain-refused: "Sign up with an email address from an allowed domain."
+      short-password: "Use a longer password."
+      common-password: "That password is too common. Choose another."
+      breached-password: "That password appeared in a data breach. Choose another."
+      factor-not-offered: "Passwords are not used here."

@@ -121,7 +121,7 @@ module Masks
           refusal = Unregistered.raised_by?(body) ? Unregistered : Refused
           code, description = refused_with(body, response)
 
-          raise refusal.new(code, description, status: response.code.to_i)
+          raise refusal.new(code, description, status: response.code.to_i, refusals: body["refusals"])
         end
 
         body

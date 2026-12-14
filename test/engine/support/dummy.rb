@@ -130,6 +130,17 @@ class AskedController < ActionController::Base
   end
 end
 
+class SignupsController < ActionController::Base
+  include Masks::Rails::Authentication
+
+  def create
+    @signup = Masks::Rails::Signup.new(params.expect(signup: Masks::Rails::Signup::FIELDS))
+
+    masks_sign_up(@signup, return_to: params[:return_to]) ||
+      render(plain: @signup.errors.full_messages.join("; "), status: :unprocessable_entity)
+  end
+end
+
 Dummy::Application.initialize!
 
 Rails.application.routes.draw do
@@ -142,5 +153,6 @@ Rails.application.routes.draw do
   get "/dashboard", to: "pages#dashboard"
   get "/owners", to: "owners#show"
   get "/settings", to: "settings#show"
+  post "/signups", to: "signups#create"
   root to: "pages#home"
 end

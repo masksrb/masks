@@ -70,6 +70,7 @@ module Masks
         @assertions = {}
         @revoked = []
         @handshakes = []
+        @transfers = {}
         @exchanges = []
         @lock = Monitor.new
         @server = TCPServer.new("127.0.0.1", 0)
@@ -140,6 +141,7 @@ module Masks
           "handshake_endpoint" => "#{url}/handshake",
           "revocation_endpoint" => "#{url}/revoke",
           "introspection_endpoint" => "#{url}/introspect",
+          "signup_endpoint" => "#{url}/signup",
           "end_session_endpoint" => "#{url}/logout",
           "authorization_response_iss_parameter_supported" => true,
           "backchannel_logout_supported" => backchannel
@@ -309,6 +311,7 @@ module Masks
           when [ "POST", "/introspect" ] then introspect(request)
           when [ "POST", "/register" ] then register(request)
           when [ "POST", "/enrollments" ] then enroll(request)
+          when [ "POST", "/signup" ] then signup(request)
           when [ "GET", "/userinfo" ] then userinfo(request)
           when [ "GET", "/authorize" ] then [ 302, nil, { "Location" => authorize("#{url}#{request[:path]}", subject: hinted(query)) } ]
           when [ "GET", "/handshake" ] then [ 302, nil, { "Location" => handshake("#{url}#{request[:path]}") } ]
@@ -318,9 +321,52 @@ module Masks
         end
 
         def hinted(query)
-          hint = URI.decode_www_form(query.to_s).to_h["login_hint"].to_s
+          asked = URI.decode_www_form(query.to_s).to_h
+          transferred = @transfers.delete(asked["session_transfer_token"].to_s)
+
+          return transferred if transferred
+
+          hint = asked["login_hint"].to_s
 
           hint.empty? ? "ada" : hint
+        end
+
+        def signup(request)
+          _, _, allowed = authenticated(request)
+
+          return refused(401, "invalid_client") unless allowed
+
+          body = request[:body]
+          email = body["email"].to_s.strip.downcase
+          nickname = body["nickname"].to_s.strip
+          refusals = []
+
+          refusals << { "reason" => "missing-identifier" } if email.empty? && nickname.empty?
+          refusals << { "field" => "password", "reason" => "short-password" } if body.key?("password") && body["password"].to_s.length < 8
+          refusals << { "field" => "email", "reason" => "taken-email" } if !email.empty? && @people.values.any? { |person| person["email"] == email }
+          refusals << { "field" => "nickname", "reason" => "taken-nickname" } if !nickname.empty? && @people.key?(nickname)
+
+          if refusals.any?
+            return [ 400, { "error" => "invalid_request",
+                            "error_description" => "signup refused: #{refusals.map { |held| held['reason'] }.join(', ')}",
+                            "refusals" => refusals } ]
+          end
+
+          subject = nickname.empty? ? email.split("@").first : nickname
+          @people[subject] = {
+            "name" => body["name"], "preferred_username" => (nickname unless nickname.empty?),
+            "email" => (email unless email.empty?), "email_verified" => false
+          }.compact
+
+          answer = { "actor" => person(subject), "status" => body.key?("password") ? "active" : "invited" }
+
+          if body["sign_in"].to_s == "true"
+            token = SecureRandom.urlsafe_base64(24)
+            @transfers[token] = subject
+            answer.merge!("session_transfer_token" => token, "expires_in" => 60)
+          end
+
+          [ 201, answer ]
         end
 
         def routed(request, path)

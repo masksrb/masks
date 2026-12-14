@@ -145,6 +145,64 @@ Masks::Rails.config.signed_in = lambda do |masked|
 end
 ```
 
+## Custom signup
+
+A form of your own can create the account. The controller posts the fields to
+masks with the app's credentials and hands the browser to masks with a session
+transfer token. The client needs the `masks:signup` scope.
+
+```ruby
+class SignupsController < ApplicationController
+  def new
+    @signup = Masks::Rails::Signup.new
+  end
+
+  def create
+    @signup = Masks::Rails::Signup.new(params.expect(signup: %i[email name password]))
+
+    masks_sign_up(@signup, return_to: welcome_path) ||
+      render(:new, status: :unprocessable_entity)
+  end
+end
+```
+
+| Method                                     |                                                                                                                                                      |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Masks::Rails::Signup.new(fields)`         | A form object with `email`, `nickname`, `name`, `phone`, and `password`. A refusal lands on `errors`, field by field, in plain words.                 |
+| `masks_sign_up(signup, return_to:)`        | Creates the account and redirects to masks with the transfer token. Returns `false` on a refusal so the form renders again. Answers JSON when asked. |
+| `masks_signed_up_url(signup, return_to:)`  | The sign-in path with the transfer token, for a redirect of your own.                                                                                |
+| `masks_session.sign_up(email:, password:)` | The call itself, for a job or a script. Raises `Masks::Client::Refused` with `refusals`.                                                             |
+
+`signup.status` says what masks did: `active`, `invited`, `pending_confirmation`,
+or `pending_approval`. masks finishes whatever is pending after the handoff.
+[Custom signup](/build/connecting-via-sdk/#custom-signup) lists the fields and
+the refusals.
+
+With `Accept: application/json`, `masks_sign_up` answers `{ "redirect": "…" }`
+on success and `{ "errors": { "email": ["…"] }, "refusals": [...] }` with `422` on
+a refusal. The gem ships a Stimulus controller for that:
+
+```js
+// app/javascript/controllers/index.js
+import SignupController from "masks/rails/signup_controller"
+application.register("masks--signup", SignupController)
+```
+
+```erb
+<%= form_with model: @signup, url: signups_path,
+              data: { controller: "masks--signup", action: "submit->masks--signup#submit" } do |form| %>
+  <%= form.email_field :email %>
+  <span data-masks--signup-target="error" data-field="email"></span>
+  <%= form.password_field :password %>
+  <span data-masks--signup-target="error" data-field="password"></span>
+  <%= form.submit "Sign up" %>
+<% end %>
+```
+
+The controller posts the form, writes each refusal into the `error` target for
+its field, and follows the redirect. The pin comes with the gem's importmap.
+Offline mode answers `/signup` too, so the form works without a server.
+
 ## Signing out
 
 To sign out, send `DELETE /auth/logout`. This revokes the refresh token and clears the session.

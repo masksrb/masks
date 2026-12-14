@@ -116,9 +116,6 @@ prose is the RDoc in the source.
 #masks_login_url(return_to: nil, organization: nil, privilege: nil, max_age: nil)
 ```
 
-Where to send someone to sign in. `max_age` asks masks for a sign-in no older
-than that many seconds; an older one is refused at the callback.
-
 ### #masks_reconnect!
 
 ```ruby
@@ -167,10 +164,25 @@ than that many seconds; an older one is refused at the callback.
 #masks_session_cookies()
 ```
 
+### #masks_sign_up
+
+```ruby
+#masks_sign_up(signup, return_to: nil, sign_in: true)
+```
+
+Where to send someone to sign in. `max_age` asks masks for a sign-in no older
+than that many seconds; an older one is refused at the callback.
+
 ### #masks_signed_in?
 
 ```ruby
 #masks_signed_in?()
+```
+
+### #masks_signed_up_url
+
+```ruby
+#masks_signed_up_url(signup, return_to: nil)
 ```
 
 ### #masks_store
@@ -856,3 +868,61 @@ Inherits `Rails::Engine`.
 ## Masks::Rails::SessionCookies::Overflow
 
 Inherits `Masks::Client::Error`.
+
+## Masks::Rails::Signup
+
+| Constant | Value |
+| --- | --- |
+| `FIELDS` | `%w[email nickname name phone password].freeze` |
+
+| Attribute | Access |
+| --- | --- |
+| `result` | R |
+
+### #fields
+
+```ruby
+#fields()
+```
+
+### #refusals
+
+```ruby
+#refusals()
+```
+
+### #refused!
+
+```ruby
+#refused!(refusals)
+```
+
+### #session_transfer_token
+
+```ruby
+#session_transfer_token()
+```
+
+### #sign_up
+
+```ruby
+#sign_up(session, sign_in: true)
+```
+
+### #signed_up?
+
+```ruby
+#signed_up?()
+```
+
+### #status
+
+```ruby
+#status()
+```
+
+### #subject
+
+```ruby
+#subject()
+```

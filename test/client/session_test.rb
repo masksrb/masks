@@ -263,3 +263,74 @@ class SessionTest < ClientTest
     assert_match(/introspection_endpoint/, error.message)
   end
 end
+
+class SignupSessionTest < ClientTest
+  def session
+    issuer.add("app", secret: "s3cret")
+
+    Masks::Client::Session.new(
+      issuer: issuer.url, client_id: "app", client_secret: "s3cret",
+      redirect_uri: "https://app.test/callback", scope: %w[openid profile email]
+    )
+  end
+
+  def test_sign_up_posts_the_fields_with_the_client_credentials_and_reads_the_answer
+    signup = session.sign_up(email: "grace@example.com", name: "Grace", password: "a-long-enough-password")
+
+    sent = issuer.last("/signup")
+    assert_equal "app", sent[:body]["client_id"]
+    assert_equal "grace@example.com", sent[:body]["email"]
+    assert_equal "Grace", sent[:body]["name"]
+    assert_equal "true", sent[:body]["sign_in"]
+    refute sent[:body].key?("nickname")
+    assert_match(/\ABasic /, sent[:headers]["authorization"])
+
+    assert signup.active?
+    assert_equal "grace", signup.subject
+    assert_equal "grace@example.com", signup.actor["email"]
+    refute_nil signup.session_transfer_token
+    assert_equal 60, signup.expires_in
+  end
+
+  def test_the_transfer_token_signs_that_person_in_at_the_fake
+    signup = session.sign_up(email: "grace@example.com", password: "a-long-enough-password")
+    started = session.start(session_transfer_token: signup.session_transfer_token)
+
+    landed = Net::HTTP.get_response(URI(started[:url]))
+    code = URI.decode_www_form(URI.parse(landed["Location"]).query).to_h["code"]
+    tokens = session.complete(code: code, verifier: started[:verifier])
+
+    assert_equal "grace", JWT.decode(tokens.access_token, nil, false).first["sub"]
+  end
+
+  def test_without_a_password_the_person_is_invited_and_without_sign_in_no_token_comes_back
+    signup = session.sign_up(email: "grace@example.com", sign_in: false)
+
+    assert signup.invited?
+    assert_nil signup.session_transfer_token
+    refute issuer.last("/signup")[:body].key?("sign_in")
+  end
+
+  def test_a_refusal_names_each_field
+    session.sign_up(email: "grace@example.com", password: "a-long-enough-password")
+
+    refused = assert_raises(Masks::Client::Refused) do
+      session.sign_up(email: "grace@example.com", password: "short")
+    end
+
+    assert_equal "invalid_request", refused.code
+    assert_equal 400, refused.status
+    assert refused.refused?("taken-email", field: :email)
+    assert refused.refused?("short-password", field: :password)
+    refute refused.refused?("missing-identifier")
+    assert_equal 2, refused.refusals.size
+  end
+
+  def test_an_answer_without_an_actor_is_refused
+    issuer.override("/signup", { "status" => "active" })
+
+    refused = assert_raises(Masks::Client::Refused) { session.sign_up(email: "grace@example.com") }
+
+    assert_equal "invalid_signup_response", refused.code
+  end
+end

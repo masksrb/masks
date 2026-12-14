@@ -30,7 +30,7 @@ class TestIssuer
     }
   end
 
-  attr_reader :port, :registrations, :deletions, :revocations, :refreshes
+  attr_reader :port, :registrations, :deletions, :revocations, :refreshes, :signups
   attr_accessor :id_tokens, :forgotten, :role, :backchannel, :refresh_outage, :refresh_delay, :padding, :auth_time,
                 :owner_name
 
@@ -42,6 +42,7 @@ class TestIssuer
     @registrations = []
     @deletions = []
     @revocations = []
+    @signups = []
     @refreshes = []
     @backchannel = true
     @refresh_outage = false
@@ -236,6 +237,7 @@ class TestIssuer
 
     def post_for(path, payload, bearer)
       return registered($1, payload, bearer) if path =~ %r{\A/([^/]+)/register\z}
+      return signed_up($1, payload) if path =~ %r{\A/([^/]+)/signup\z}
       return revoked(payload) if path =~ %r{\A/([^/]+)/revoke\z}
       return nil unless path =~ %r{\A/([^/]+)/token\z}
       return unknown_client if forgotten
@@ -251,6 +253,34 @@ class TestIssuer
       return { "error" => "invalid_grant" } unless verifies?(pending, form["code_verifier"])
 
       granted(subdomain, pending)
+    end
+
+    def signed_up(subdomain, payload)
+      form = URI.decode_www_form(payload).to_h
+
+      return unknown_client unless form["client_secret"] == "test-secret" || form["client_id"] == "test-client"
+
+      if form["password"].to_s.length.between?(1, 7)
+        return Refusal.new(400, { "error" => "invalid_request", "error_description" => "signup refused: short-password",
+                                  "refusals" => [ { "field" => "password", "reason" => "short-password" } ] })
+      end
+
+      taken = @lock.synchronize { @signups.any? { |held| held["email"] == form["email"] } }
+
+      if taken
+        return Refusal.new(400, { "error" => "invalid_request", "error_description" => "signup refused: taken-email",
+                                  "refusals" => [ { "field" => "email", "reason" => "taken-email" } ] })
+      end
+
+      @lock.synchronize { @signups << form.merge("subdomain" => subdomain) }
+
+      answer = {
+        "actor" => { "sub" => "actor-#{@signups.size + 1}", "email" => form["email"], "name" => form["name"],
+                     "email_verified" => false }.compact,
+        "status" => form.key?("password") ? "active" : "invited"
+      }
+      answer.merge!("session_transfer_token" => "transfer-#{SecureRandom.hex(8)}", "expires_in" => 60) if form["sign_in"] == "true"
+      answer
     end
 
     def revoked(payload)
@@ -376,6 +406,7 @@ class TestIssuer
         "backchannel_logout_supported" => backchannel,
         "backchannel_logout_session_supported" => backchannel,
         "introspection_endpoint" => "#{url}/introspect",
+        "signup_endpoint" => "#{url}/signup",
         "avatar_endpoint" => "#{url}/avatars",
         "avatar_styles_supported" => %w[photo identicon initials],
         "avatar_sizes_supported" => [ 32, 64, 128, 256, 512 ],

@@ -100,6 +100,16 @@ module Masks
         Enrollment.issued(post("enrollment_endpoint", form))
       end
 
+      def sign_up(email: nil, nickname: nil, name: nil, phone: nil, password: nil, sign_in: true)
+        form = [ [ "client_id", client_id ] ]
+
+        { "email" => email, "nickname" => nickname, "name" => name, "phone" => phone, "password" => password }
+          .each { |field, value| form << [ field, value.to_s ] unless value.nil? }
+        form << [ "sign_in", "true" ] if sign_in
+
+        Signup.created(post("signup_endpoint", form))
+      end
+
       def unenroll(machine_id)
         url = "#{issuer.endpoint('enrollment_endpoint')}/#{URI.encode_www_form_component(machine_id)}"
 
