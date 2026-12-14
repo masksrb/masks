@@ -3,10 +3,10 @@ import { defineRouteMiddleware } from "@astrojs/starlight/route-data";
 const RAILS = [
   { label: "Overview", href: "/rails/overview/" },
   { label: "Client mode", href: "/rails/client-mode/" },
-  { label: "Examples", href: "/rails/examples/" },
   { label: "API Reference", href: "/rails/api/" },
   { label: "Deployment", href: "/rails/deployment/" },
   { label: "Developers", href: "/rails/developers/" },
+  { label: "Examples", href: "/rails/examples/" },
 ];
 
 const link = (entry: { label: string; href: string }, current: string) => ({
