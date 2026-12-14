@@ -148,12 +148,15 @@ Each kind has its own placeholders:
 | `signature`               | `{{tenant}}`                                                   |
 
 A template with a placeholder its kind does not have fails to save, and the error names it. The
-HTML around the message is a view. [Views](#views) says how to replace it.
+HTML and text around the message are views. `bin/rails generate masks:mailer` copies the email
+layouts and each email's template into `app/views`, and [views](#views) says how a copy wins.
 
 ## Views
 
-Your app's views win over the gem's views of the same name, as in any Rails engine. Copy the file
-from the gem, keep its name, and change it:
+Your app's views win over the gem's views of the same name, as in any Rails engine.
+`bin/rails generate masks:views` copies them into your app with their names kept, and
+`--only logins` copies one group of `layout`, `logins`, `account`, and `refusals`. Change the
+copy:
 
 | File in your app                                          | Replaces                                           |
 | --------------------------------------------------------- | -------------------------------------------------- |
