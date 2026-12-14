@@ -27,6 +27,7 @@ action and view.
 | `mask except: :index`       | Every action but those.                                                           |
 | `masks_actor`               | The actor who signed in, a `Masks::Server::Actor`, or `nil`.                      |
 | `masks_server`              | The engine's route helpers.                                                       |
+| `Masks::Server.actor_for(request)` | The same actor from any request, such as an Action Cable connection, or `nil`. |
 
 A signed-out visitor is sent to the sign-in page and comes back to where they were. masks follows
 a return path only when it is on your own app.

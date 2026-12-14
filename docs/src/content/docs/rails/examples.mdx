@@ -87,6 +87,23 @@ the person the token was issued to, and the token must carry the `orders` scope.
 `masks_actor` is `nil` for a visitor. The sign-in page comes back to `return_to` when it is on your
 own app.
 
+## Action Cable
+
+```ruby
+module ApplicationCable
+  class Connection < ActionCable::Connection::Base
+    identified_by :masks_actor
+
+    def connect
+      self.masks_actor = Masks::Server.actor_for(request) || reject_unauthorized_connection
+    end
+  end
+end
+```
+
+`Masks::Server.actor_for` reads masks' session cookie from any request, so a channel streams for
+the person who signed in. It returns `nil` for a visitor.
+
 ## Groups and scopes
 
 ```ruby
