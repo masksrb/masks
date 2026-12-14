@@ -1,5 +1,10 @@
 import { organizationKey } from "../claims.js";
-import { type Client, scopes as scopesOf, type Token } from "../client.js";
+import {
+  type Client,
+  type SignUp,
+  scopes as scopesOf,
+  type Token,
+} from "../client.js";
 import { DELEGATION_SCOPE } from "../delegations.js";
 import { Handshake } from "../handshake.js";
 import type { IdTokenClaims, LogoutToken } from "../idtoken.js";
@@ -148,6 +153,20 @@ export class Core {
     if (returnTo) query.set("return_to", returnTo);
     if (organization) query.set("organization", organization);
     if (privileges.length > 0) query.set("privilege", privileges.join(" "));
+
+    const held = query.toString();
+
+    return held ? `${this.basePath}?${held}` : this.basePath;
+  }
+
+  signedUpURL(signup: SignUp, asked: { returnTo?: string } = {}): string {
+    const query = new URLSearchParams();
+    const returnTo = localPath(asked.returnTo);
+
+    if (signup.session_transfer_token) {
+      query.set("session_transfer_token", signup.session_transfer_token);
+    }
+    if (returnTo) query.set("return_to", returnTo);
 
     const held = query.toString();
 

@@ -16,6 +16,7 @@ export {
   type Refusal,
   type RefusalKind,
   type SessionData,
+  type SignedUp,
 } from "./app/masks.js";
 export {
   type Privilege,
@@ -65,6 +66,9 @@ export {
   reuse,
   type SignedFetchOptions,
   type SignIn,
+  type SignUp,
+  type SignUpRequest,
+  type SignUpStatus,
   scopes,
   signedFetch,
   type Token,
@@ -98,6 +102,7 @@ export {
   Refused,
   type RefusedOptions,
   rejected,
+  type SignUpRefusal,
   saying,
   Unavailable,
 } from "./errors.js";

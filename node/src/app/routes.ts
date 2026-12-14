@@ -138,6 +138,8 @@ async function start(core: Core, visit: Visit): Promise<Response> {
     scope,
     resource,
     organization,
+    loginHint: params.get("login_hint") ?? undefined,
+    sessionTransferToken: params.get("session_transfer_token") ?? undefined,
   });
   const flow = await core.sessions.readFlow(visit);
 

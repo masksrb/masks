@@ -1177,3 +1177,106 @@ test("resource discovery finds the issuer", async () => {
 
   assert.deepEqual(found.authorization_servers, ["https://id.example"]);
 });
+
+async function secretClient(held) {
+  held.add("app", { secret: "s3cret", method: "client_secret_basic" });
+
+  const issuer = await Issuer.discover(held.url);
+
+  return new Client({ issuer, id: "app", secret: "s3cret" });
+}
+
+test("signUp posts the fields with the client's credentials and reads the answer", async () => {
+  const held = await fake();
+  const client = await secretClient(held);
+
+  const signup = await client.signUp({
+    email: "grace@example.com",
+    name: "Grace",
+    password: "a-long-enough-password",
+  });
+
+  const sent = held.signups.at(-1);
+  assert.equal(sent.get("email"), "grace@example.com");
+  assert.equal(sent.get("name"), "Grace");
+  assert.equal(sent.get("sign_in"), "true");
+  assert.equal(sent.has("nickname"), false);
+
+  assert.equal(signup.status, "active");
+  assert.equal(signup.actor.sub, "grace");
+  assert.equal(signup.actor.email, "grace@example.com");
+  assert.equal(typeof signup.session_transfer_token, "string");
+  assert.equal(signup.expires_in, 60);
+});
+
+test("the transfer token signs that person in, and signIn false asks for none", async () => {
+  const held = await fake();
+  const client = await secretClient(held);
+
+  const signup = await client.signUp({
+    email: "grace@example.com",
+    password: "a-long-enough-password",
+  });
+  const started = await client.start({
+    redirectURI: "https://app.test/callback",
+    sessionTransferToken: signup.session_transfer_token,
+    loginHint: "grace@example.com",
+  });
+  const url = new URL(started.url);
+
+  assert.equal(
+    url.searchParams.get("session_transfer_token"),
+    signup.session_transfer_token,
+  );
+  assert.equal(url.searchParams.get("login_hint"), "grace@example.com");
+
+  const back = held.authorize(started.url);
+  const signedIn = await client.complete(new URL(back).searchParams, started);
+  assert.equal(signedIn.claims.sub, "grace");
+
+  const invited = await client.signUp({
+    email: "ada2@example.com",
+    signIn: false,
+  });
+  assert.equal(invited.status, "invited");
+  assert.equal(invited.session_transfer_token, undefined);
+  assert.equal(held.signups.at(-1).has("sign_in"), false);
+});
+
+test("a signup refusal names each field", async () => {
+  const held = await fake();
+  const client = await secretClient(held);
+
+  await client.signUp({
+    email: "grace@example.com",
+    password: "a-long-enough-password",
+  });
+
+  await assert.rejects(
+    client.signUp({ email: "grace@example.com", password: "short" }),
+    (error) => {
+      assert.equal(error.code, "invalid_request");
+      assert.equal(error.status, 400);
+      assert.equal(error.refused("taken-email", "email"), true);
+      assert.equal(error.refused("short-password", "password"), true);
+      assert.equal(error.refused("missing-identifier"), false);
+      assert.deepEqual(error.refusals, [
+        { field: "password", reason: "short-password" },
+        { field: "email", reason: "taken-email" },
+      ]);
+      return true;
+    },
+  );
+});
+
+test("a public client cannot sign people up", async () => {
+  const held = await fake();
+  held.add("tv", { method: "none" });
+  const issuer = await Issuer.discover(held.url);
+  const tv = new Client({ issuer, id: "tv" });
+
+  await assert.rejects(
+    tv.signUp({ email: "x@example.com" }),
+    /client secret or key/,
+  );
+});

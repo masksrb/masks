@@ -1,4 +1,4 @@
-import type { Client } from "../client.js";
+import type { Client, SignUp, SignUpRequest } from "../client.js";
 import {
   type Connection as DelegatedConnection,
   DelegationRefused,
@@ -22,6 +22,10 @@ export interface Connection {
   connected: boolean;
   client_id?: string;
   issuer?: string;
+}
+
+export interface SignedUp extends SignUp {
+  redirect: string;
 }
 
 export class Masks {
@@ -70,6 +74,29 @@ export class Masks {
     } = {},
   ): string {
     return this.#core.loginURL(asked);
+  }
+
+  async signUp(
+    request: Request,
+    asked: SignUpRequest,
+    options: { returnTo?: string } = {},
+  ): Promise<SignedUp> {
+    const visit = await this.#core.visit(request);
+    const client = await this.#core.client(visit);
+
+    if (!client) {
+      throw new Refused(
+        "unregistered_client",
+        "this app has not shaken hands with masks yet",
+      );
+    }
+
+    const signup = await client.signUp(asked);
+
+    return {
+      ...signup,
+      redirect: this.#core.signedUpURL(signup, options),
+    };
   }
 
   owns(pathname: string): boolean {

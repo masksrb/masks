@@ -1264,3 +1264,76 @@ test("sign-ins a minute apart check that masks still knows the app once", async 
   assert.ok(second.headers.get("location").startsWith(held.fake.url));
   assert.equal(held.fake.registrationReads - before, 1);
 });
+
+test("signUp creates the account through the app's client and hands the browser to masks", async () => {
+  const held = await setup({}, closers);
+  const { fake, browser, masks } = held;
+
+  const signedUp = await masks.signUp(
+    new Request(`${APP}/signups`, { method: "POST" }),
+    {
+      email: "grace@example.com",
+      name: "Grace",
+      password: "a-long-enough-password",
+    },
+    { returnTo: "/welcome" },
+  );
+
+  assert.equal(signedUp.status, "active");
+  assert.equal(signedUp.actor.sub, "grace");
+  assert.equal(fake.signups.at(-1).get("email"), "grace@example.com");
+
+  const redirect = new URL(signedUp.redirect, APP);
+  assert.equal(redirect.pathname, "/auth");
+  assert.equal(
+    redirect.searchParams.get("session_transfer_token"),
+    signedUp.session_transfer_token,
+  );
+  assert.equal(redirect.searchParams.get("return_to"), "/welcome");
+
+  const started = await browser.fetch(signedUp.redirect);
+  const location = new URL(started.headers.get("location"));
+  assert.equal(
+    location.searchParams.get("session_transfer_token"),
+    signedUp.session_transfer_token,
+  );
+
+  const done = await signIn(held, {}, signedUp.redirect);
+  assert.deepEqual(await done.json(), { path: "/welcome", signed_in: true });
+
+  const masked = await masks.peek(
+    new Request(`${APP}/`, { headers: { cookie: browser.cookieHeader() } }),
+  );
+  assert.equal(masked.subject, "grace");
+});
+
+test("signUp without a connection is refused, and a refusal keeps its fields", async () => {
+  const held = await setup({ connected: false }, closers);
+
+  await assert.rejects(
+    held.masks.signUp(new Request(`${APP}/signups`, { method: "POST" }), {
+      email: "x@example.com",
+    }),
+    (error) => {
+      assert.equal(error.code, "unregistered_client");
+      return true;
+    },
+  );
+
+  const connected = await setup({}, closers);
+  await connected.masks.signUp(
+    new Request(`${APP}/signups`, { method: "POST" }),
+    { email: "grace@example.com", password: "a-long-enough-password" },
+  );
+
+  await assert.rejects(
+    connected.masks.signUp(new Request(`${APP}/signups`, { method: "POST" }), {
+      email: "grace@example.com",
+      password: "a-long-enough-password",
+    }),
+    (error) => {
+      assert.equal(error.refused("taken-email", "email"), true);
+      return true;
+    },
+  );
+});

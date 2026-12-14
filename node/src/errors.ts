@@ -5,10 +5,16 @@ export interface Described {
   description: string;
 }
 
+export interface SignUpRefusal {
+  field?: string;
+  reason: string;
+}
+
 export interface RefusedOptions {
   uri?: string;
   status?: number;
   cause?: unknown;
+  refusals?: SignUpRefusal[];
 }
 
 export function failure(key: Failure, ...values: unknown[]): Described {
@@ -52,6 +58,8 @@ export class MasksError extends Error {
 }
 
 export class Refused extends MasksError {
+  readonly refusals: SignUpRefusal[];
+
   constructor(
     code: string,
     description?: string,
@@ -59,6 +67,14 @@ export class Refused extends MasksError {
   ) {
     super(code, description, options);
     this.name = "Refused";
+    this.refusals = options.refusals ?? [];
+  }
+
+  refused(reason: string, field?: string): boolean {
+    return this.refusals.some(
+      (held) =>
+        held.reason === reason && (field === undefined || held.field === field),
+    );
   }
 
   static of(key: Failure, ...values: unknown[]): Refused {
@@ -297,8 +313,27 @@ export async function refused(response: Response): Promise<Refused> {
     {
       uri: typeof body.error_uri === "string" ? body.error_uri : undefined,
       status: response.status,
+      refusals: refusalsIn(body.refusals),
     },
   );
+}
+
+function refusalsIn(value: unknown): SignUpRefusal[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((held) => {
+    if (typeof held !== "object" || held === null) return [];
+
+    const { field, reason } = held as Record<string, unknown>;
+
+    if (typeof reason !== "string" || reason === "") return [];
+
+    return [
+      typeof field === "string" && field !== ""
+        ? { field, reason }
+        : { reason },
+    ];
+  });
 }
 
 export async function decoded<T>(response: Response): Promise<T> {

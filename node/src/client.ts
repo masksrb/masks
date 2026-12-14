@@ -86,6 +86,31 @@ export interface AuthorizationRequest {
   organization?: string;
   state?: string;
   nonce?: string;
+  loginHint?: string;
+  sessionTransferToken?: string;
+}
+
+export interface SignUpRequest {
+  email?: string;
+  nickname?: string;
+  name?: string;
+  phone?: string;
+  password?: string;
+  signIn?: boolean;
+}
+
+export type SignUpStatus =
+  | "active"
+  | "invited"
+  | "pending_confirmation"
+  | "pending_approval";
+
+export interface SignUp {
+  actor: Record<string, unknown> & { sub: string };
+  status: SignUpStatus;
+  session_transfer_token?: string;
+  expires_in?: number;
+  invitation_url?: string;
 }
 
 export interface PendingAuthorization {
@@ -246,6 +271,10 @@ export class Client {
 
     const organization = organizationKey(asked.organization);
     if (organization) query.set("organization", organization);
+    if (asked.loginHint) query.set("login_hint", asked.loginHint);
+    if (asked.sessionTransferToken) {
+      query.set("session_transfer_token", asked.sessionTransferToken);
+    }
 
     const endpoint = new URL(this.issuer.endpoint("authorization_endpoint"));
     for (const [name, value] of query)
@@ -500,6 +529,38 @@ export class Client {
       throw new Refused(
         "server_error",
         "the token endpoint answered an upstream exchange with another kind of token",
+      );
+    }
+
+    return held;
+  }
+
+  async signUp(asked: SignUpRequest): Promise<SignUp> {
+    if (this.method === "none") {
+      throw new Error("masks: signing people up takes a client secret or key");
+    }
+
+    const form = new URLSearchParams();
+    const fields = ["email", "nickname", "name", "phone", "password"] as const;
+
+    for (const field of fields) {
+      const value = asked[field];
+
+      if (value !== undefined && value !== null) form.set(field, String(value));
+    }
+
+    if (asked.signIn !== false) form.set("sign_in", "true");
+
+    const held = await this.#post<SignUp>(
+      this.issuer.endpoint("signup_endpoint"),
+      form,
+      true,
+    );
+
+    if (typeof held?.actor?.sub !== "string" || held.actor.sub === "") {
+      throw new Refused(
+        "invalid_signup_response",
+        "the signup endpoint answered without an actor",
       );
     }
 

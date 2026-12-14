@@ -189,6 +189,8 @@ export class Fake {
   codes = new Map<string, Held>();
   grants = new Map<string, Held>();
   users = new Map<string, Person>();
+  transfers = new Map<string, string>();
+  signups: URLSearchParams[] = [];
   handshakes: URLSearchParams[] = [];
   enrollments: Claims[] = [];
   tokenRequests: (string | null)[] = [];
@@ -328,7 +330,10 @@ export class Fake {
     }
 
     const code = random();
-    const sub = options.sub ?? "ada";
+    const transferred = this.transfers.get(
+      asked.get("session_transfer_token") ?? "",
+    );
+    const sub = options.sub ?? transferred ?? "ada";
     const scope = options.scope ?? asked.get("scope") ?? "";
 
     this.codes.set(code, {
@@ -414,6 +419,7 @@ export class Fake {
         device_authorization_endpoint: `${this.url}/device_authorization`,
         revocation_endpoint: `${this.url}/revoke`,
         introspection_endpoint: `${this.url}/introspect`,
+        signup_endpoint: `${this.url}/signup`,
         registration_endpoint: `${this.url}/register`,
         enrollment_endpoint: `${this.url}/enrollments`,
         authorization_endpoint: `${this.url}/authorize`,
@@ -485,6 +491,66 @@ export class Fake {
       });
       response.end(this.avatarBody ?? Buffer.from("png-bytes"));
       return;
+    }
+
+    if (request.method === "POST" && path === "/signup") {
+      const { ok, client } = await this.authenticated(request, form);
+      if (!ok || client?.method === "none") {
+        return oauthError(response, 401, "invalid_client");
+      }
+
+      this.signups.push(form);
+
+      const email = (form.get("email") ?? "").trim().toLowerCase();
+      const nickname = (form.get("nickname") ?? "").trim();
+      const refusals: { field?: string; reason: string }[] = [];
+
+      if (!email && !nickname) refusals.push({ reason: "missing-identifier" });
+      if (form.has("password") && (form.get("password") ?? "").length < 8) {
+        refusals.push({ field: "password", reason: "short-password" });
+      }
+      for (const person of this.users.values()) {
+        if (email && person.email === email) {
+          refusals.push({ field: "email", reason: "taken-email" });
+        }
+        if (nickname && person.preferred_username === nickname) {
+          refusals.push({ field: "nickname", reason: "taken-nickname" });
+        }
+      }
+
+      if (refusals.length > 0) {
+        return json(response, 400, {
+          error: "invalid_request",
+          error_description: `signup refused: ${refusals.map((held) => held.reason).join(", ")}`,
+          refusals,
+        });
+      }
+
+      const sub = nickname || email.split("@")[0];
+
+      this.users.set(sub, {
+        name: form.get("name") ?? undefined,
+        preferred_username: nickname || undefined,
+        email: email || undefined,
+        email_verified: false,
+        orgs: [],
+        org: undefined,
+      } as Person);
+
+      const answer: Record<string, unknown> = {
+        actor: { sub, ...this.actor(sub) },
+        status: form.has("password") ? "active" : "invited",
+      };
+
+      if (form.get("sign_in") === "true") {
+        const token = random();
+
+        this.transfers.set(token, sub);
+        answer.session_transfer_token = token;
+        answer.expires_in = 60;
+      }
+
+      return json(response, 201, answer);
     }
 
     if (request.method === "POST" && path === "/introspect") {

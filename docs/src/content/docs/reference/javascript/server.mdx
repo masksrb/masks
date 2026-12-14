@@ -108,6 +108,7 @@ the response.
 | `masks.delegations(request)`                                   | `Delegations` for the app's client. Needs `delegations`.                                                                                                                                                              |
 | `masks.startDelegation(request, provider, { prompt, maxAge })` | Sends a signed-in person to connect a provider.                                                                                                                                                                       |
 | `masks.finishDelegation(request)`                              | The `connection` and its `secret`, and the `cookies` to set.                                                                                                                                                          |
+| `masks.signUp(request, fields, { returnTo })`                  | Creates an account through the app's client and returns it with a `redirect` that signs the browser in. See [custom signup](/build/connecting-via-sdk/#custom-signup).                                                 |
 
 ### Refusals
 
@@ -247,6 +248,7 @@ const token = await client.clientCredentials({
 | `introspect(token, hint)`                                  | Asks masks whether a token is active. masks describes a token only to the client it was issued to, or to an approved client named in its audience that is not an enrolled machine. Any other token comes back as `{ active: false }`. |
 | `enroll({ scope, name, expiresIn })`, `unenroll(clientId)` | Gives out an initial access token for one machine, and archives a machine. See [machines and enrollment](/reference/javascript/#machines-and-enrollment).                                                                             |
 | `fetch(source, origins)`                                   | A `fetch` that gets tokens from `source` and sends them only to `origins`. With `dpop`, it signs a proof for each request. `credentialsSource` and `refreshSource` make a source.                                                     |
+| `signUp({ email, nickname, name, phone, password, signIn })` | Creates an account. Needs `masks:signup`. Answers the `actor`, its `status`, and a `session_transfer_token` unless `signIn` is `false`. A refusal is a `Refused` whose `refusals` name each field.                   |
 
 `start` takes `maxAge` in seconds. When it did, `complete` refuses an ID token whose `auth_time`
 is missing or older than that, plus 30 seconds of leeway, with an `InvalidToken`.
@@ -302,3 +304,6 @@ Every error the package throws is a `MasksError` and one of the kinds in
 and its message reads `masks: code: description`. `hasCode(error, "invalid_grant")` asks for the
 code, and `isRefused(error)` says whether masks answered with an OAuth error. The description for a
 failure that page lists is the same in every SDK.
+
+A `Refused` from a signup carries `refusals`, a list of `{ field, reason }`, and
+`error.refused("taken-email", "email")` asks for one.
