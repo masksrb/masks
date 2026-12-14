@@ -8,6 +8,7 @@ const RAILS = [
   { label: "Deployment", href: "/rails/deployment/" },
   { label: "Developers", href: "/rails/developers/" },
   { label: "Examples", href: "/rails/examples/" },
+  { label: "Moving from Devise", href: "/rails/devise/" },
 ];
 
 const link = (entry: { label: string; href: string }, current: string) => ({

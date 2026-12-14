@@ -13,6 +13,7 @@ Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature se
 | API        | `request.env["masks.token"]`, the token that passed.             |
 | Test       | `sign_in "ada"`, with `Masks::Testing` included.                 |
 | Seed       | `Masks.seed`. See [seeds](/rails/overview/#seeds).               |
+| Import     | `Masks.import`, once, to bring accounts over from Devise.        |
 
 ## `Masks::Controller`
 
@@ -131,6 +132,24 @@ and reads [discovery](/rails/deployment/#discovery) from it. It can also
 `provider`, `client`, `sender`, `mail_template`, `logo`, and `tenant`.
 [Seeds](/rails/overview/#seeds) and [clients and policies](/rails/overview/#clients-and-policies)
 list every key of each.
+
+## `Masks.import`
+
+`Masks.import` creates accounts from another table once, with the passwords they have. Inside its
+block, `actor` takes an `email`, a bcrypt `password_digest`, and any other column of an actor, and
+returns the account it created or found. [Moving from Devise](/rails/devise/) walks through it.
+
+```ruby
+Masks.import do
+  User.find_each do |user|
+    actor email: user.email, password_digest: user.encrypted_password, name: user.name
+  end
+end
+```
+
+| Argument         |                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `tenant:`        | The tenant's subdomain, when the server serves more than one. Left out, the import uses the one tenant. |
 
 ## `Masks::Testing`
 

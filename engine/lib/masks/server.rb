@@ -20,6 +20,10 @@ module Masks
     Server::Seeds.apply!(&block).each { |line| puts "masks: #{line}" }
   end
 
+  def self.import(tenant: nil, &block)
+    Server::Import.apply!(tenant: tenant, &block).tap { |import| puts "masks: #{import.summary}" }
+  end
+
   def self.to_bool(val, default: false)
     return default if val.nil?
 
