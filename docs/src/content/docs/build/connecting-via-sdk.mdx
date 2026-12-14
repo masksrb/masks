@@ -573,12 +573,12 @@ refusal names a `reason` and, for most, the `field` it belongs to.
 | `breached-password`     | `password` |
 | `factor-not-offered`    | `password` |
 
-A policy with `signup` off answers `403` with `access_denied`. A client without
-the scope answers `403` with `unauthorized_client`. The captcha and the proof of
-work on masks' own page do not apply here, and a hidden policy is open to the
-client without the inbox proof the page asks for: the client vouches for the
-person. `MASKS_SIGNUP_LIMIT` bounds how many accounts one client creates a
-minute.
+A policy with `signup` off, or with `hidden` on, answers `403` with
+`access_denied`: a hidden policy offers signup only to an address an emailed
+code has proven, and the endpoint has no such proof. A client without the scope
+answers `403` with `unauthorized_client`. The captcha and the proof of work on
+masks' own page do not apply here: the client vouches for the person.
+`MASKS_SIGNUP_LIMIT` bounds how many accounts one client creates a minute.
 
 ### From an SDK
 

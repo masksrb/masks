@@ -207,6 +207,16 @@ module Masks
         assert_equal "access_denied", body["error"]
       end
 
+      test "a hidden policy refuses" do
+        policy!(key: "hidden", hidden: true, email: SignInPolicy::REQUIRED)
+
+        body = sign_up(email: "ada@example.com", password: PASSWORD)
+
+        assert_response :forbidden
+        assert_equal "access_denied", body["error"]
+        assert_equal 0, within(@tenant) { Actor.where(email: "ada@example.com").count }
+      end
+
       test "refusals name the field and the reason" do
         policy!(key: "strict", email: SignInPolicy::REQUIRED, nickname: SignInPolicy::REQUIRED,
                 phone: SignInPolicy::OPTIONAL, email_domains: [ "example.com" ])

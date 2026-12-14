@@ -83,6 +83,7 @@ module Masks
         def closed!
           denied!("this sign-in policy does not allow signup") unless policy.signup
           denied!("this sign-in policy signs people in through a provider only") unless policy.local?
+          denied!("this sign-in policy offers signup only to a proven email address") if policy.hidden
           denied!("set up this masks server in the browser first") if Tenant.manage? && !Actor.exists?
         end
 
