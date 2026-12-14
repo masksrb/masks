@@ -83,6 +83,24 @@ masks keeps its session in a cookie of its own, so signing in never touches your
 sign-in page, sign-out, and the account page, where a person manages their passkeys, second
 factors, and sessions. [Masks::Server::Actor](/rails/api/#masksserveractor) lists every column.
 
+### Signup
+
+Signup is masks' page too, and a link to `masks_server.login_path` is all your app needs. The
+tenant's [sign-in policy](#clients-and-policies) decides what signup is: whether it is open or
+hidden behind a proven email, which domains may join, whether it asks for a nickname, an email, or
+a phone, how it finishes, when a captcha appears, and the scopes a new account starts with. A
+client can follow a policy of its own.
+
+For the look of it, your app's views win over masks' views of the same name, prompt by prompt, so
+`app/views/masks/server/logins/_signup.html.erb` replaces the signup prompt and the flow stays
+masks'. [Replace a sign-in view](/rails/examples/#replace-a-sign-in-view) shows one.
+
+When your app decides who may join, invite them instead: `actor` in the seed without a password
+prints an invitation link, and `inviteActors` on the [manage API](/reference/manage/) emails one.
+Anything else your app wants from a new person, such as a company or a plan, is a page of your own
+after their first sign-in, keyed on the actor. There is no way to make an actor and start their
+masks session from a form of your own, on purpose: the session is masks' to start.
+
 ### Editing a profile
 
 A person's profile lives on the actor, and there is more than one way to let them edit it. Pick by
