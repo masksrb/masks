@@ -4,7 +4,7 @@ module Masks
       rate_limit to: 30, within: 1.minute, by: -> { request.remote_ip }, with: -> { head :too_many_requests }
 
       def show
-        expected = ENV["MASKS_METRICS_TOKEN"].to_s
+        expected = Configuration.setting("MASKS_METRICS_TOKEN").to_s
         return head(:not_found) if expected.empty?
 
         scheme, given = request.authorization.to_s.split(" ", 2)

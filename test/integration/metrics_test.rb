@@ -28,6 +28,18 @@ module Masks
         assert_response :unauthorized
       end
 
+      test "the token can live in the app's credentials instead" do
+        ENV.delete("MASKS_METRICS_TOKEN")
+        credentials = Struct.new(:config).new({ masks: { metrics_token: "a-token-kept-in-credentials" } })
+        ::Rails.application.define_singleton_method(:credentials) { credentials }
+
+        get "/metrics", headers: { "HTTP_AUTHORIZATION" => "Bearer a-token-kept-in-credentials" }
+
+        assert_response :ok
+      ensure
+        ::Rails.application.singleton_class.remove_method(:credentials)
+      end
+
       test "without the variable there is no endpoint" do
         ENV.delete("MASKS_METRICS_TOKEN")
 

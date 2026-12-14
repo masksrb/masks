@@ -4,7 +4,7 @@ module Masks
       isolate_namespace Masks::Server
 
       config.before_configuration do |app|
-        app.config.masks = Configuration.defaults
+        app.config.masks = Configuration.defaults(credentials: Configuration.credentials(app))
 
         ViteRuby.reload_with(**Server.vite_options) unless app.root.join("config/vite.json").exist?
       end

@@ -6,45 +6,74 @@ module Masks
       MODES = %i[server engine].freeze
       UNSHARED_CACHE_STORES = %i[memory_store null_store].freeze
 
+      class Settings
+        def initialize(credentials)
+          @credentials = (credentials || {}).to_h.transform_keys(&:to_sym)
+        end
+
+        def [](variable)
+          ENV[variable].presence || credential(variable)
+        end
+
+        def fetch(variable, default)
+          self[variable] || default
+        end
+
+        private
+
+          def credential(variable)
+            @credentials[variable.delete_prefix("MASKS_").downcase.to_sym]&.to_s
+          end
+      end
+
       module_function
 
-      def defaults
+      def credentials(app)
+        app.encrypted(app.config.credentials.content_path, key_path: app.config.credentials.key_path).config[:masks]
+      end
+
+      def setting(variable)
+        Settings.new(::Rails.application.credentials.config[:masks])[variable]
+      end
+
+      def defaults(credentials: nil)
+        setting = Settings.new(credentials)
         config = ActiveSupport::OrderedOptions.new
-        config.mode = ENV.fetch("MASKS_MODE", "server").to_sym
-        config.manage = %w[1 true].include?(ENV.fetch("MASKS_MANAGE", "true").downcase)
+        config.mode = setting.fetch("MASKS_MODE", "server").to_sym
+        config.manage = %w[1 true].include?(setting.fetch("MASKS_MANAGE", "true").downcase)
         config.database = nil
         config.secret = nil
-        config.setup_token = ENV["MASKS_SETUP_TOKEN"].presence
-        config.recover = ENV["MASKS_RECOVER"].presence
-        config.config_path = ENV["MASKS_CONFIG"].presence
-        config.themes_path = ENV["MASKS_THEMES_PATH"].presence
-        config.geoip_path = ENV["MASKS_GEOIP_PATH"].presence
-        config.docs_url = ENV.fetch("MASKS_DOCS_URL", "https://masks.pages.dev")
-        config.public_origin_template = ENV["MASKS_PUBLIC_ORIGIN_TEMPLATE"].presence
+        config.setup_token = setting["MASKS_SETUP_TOKEN"]
+        config.recover = setting["MASKS_RECOVER"]
+        config.config_path = setting["MASKS_CONFIG"]
+        config.themes_path = setting["MASKS_THEMES_PATH"]
+        config.geoip_path = setting["MASKS_GEOIP_PATH"]
+        config.docs_url = setting.fetch("MASKS_DOCS_URL", "https://masks.pages.dev")
+        config.public_origin_template = setting["MASKS_PUBLIC_ORIGIN_TEMPLATE"]
         config.pin_origin = !::Rails.env.local?
-        config.tenant = ENV["MASKS_TENANT"].presence
-        config.tenants = ENV["MASKS_TENANTS"].to_s.split(/[\s,]+/).reject(&:empty?)
-        config.dynamic_client_scopes = ENV["MASKS_DYNAMIC_CLIENT_SCOPES"].presence
-        config.named_by = ENV["MASKS_NAMED_BY"].presence
-        config.dynamic_registration = ENV["MASKS_DYNAMIC_REGISTRATION"].presence
-        config.pkce_required = ENV["MASKS_PKCE_REQUIRED"].presence&.then { |value| %w[1 true].include?(value.downcase) }
-        config.browsers_only = ENV["MASKS_BROWSERS_ONLY"].presence
-        config.blocked_agents = ENV["MASKS_BLOCKED_AGENTS"].presence
-        config.mail_from = ENV["MASKS_MAIL_FROM"].presence
-        config.smtp_address = ENV["MASKS_SMTP_ADDRESS"].presence
-        config.smtp_settings = smtp_settings(config.smtp_address)
+        config.tenant = setting["MASKS_TENANT"]
+        config.tenants = setting["MASKS_TENANTS"].to_s.split(/[\s,]+/).reject(&:empty?)
+        config.dynamic_client_scopes = setting["MASKS_DYNAMIC_CLIENT_SCOPES"]
+        config.named_by = setting["MASKS_NAMED_BY"]
+        config.dynamic_registration = setting["MASKS_DYNAMIC_REGISTRATION"]
+        config.pkce_required = setting["MASKS_PKCE_REQUIRED"]&.then { |value| %w[1 true].include?(value.downcase) }
+        config.browsers_only = setting["MASKS_BROWSERS_ONLY"]
+        config.blocked_agents = setting["MASKS_BLOCKED_AGENTS"]
+        config.mail_from = setting["MASKS_MAIL_FROM"]
+        config.smtp_address = setting["MASKS_SMTP_ADDRESS"]
+        config.smtp_settings = smtp_settings(config.smtp_address, setting)
         config.host_mailer = false
-        config.outbound_allowed = outbound_allowed(ENV["MASKS_OUTBOUND_ALLOWED"])
-        config.ldap_port = ENV.fetch("MASKS_LDAP_PORT", 3389).to_i
-        config.on_demand_tls = ENV.fetch("MASKS_ON_DEMAND_TLS", "false")
-        config.ldap_cert = ENV["MASKS_LDAP_CERT"].presence
-        config.ldap_key = ENV["MASKS_LDAP_KEY"].presence
-        config.ldap_plaintext = ENV.fetch("MASKS_LDAP_PLAINTEXT", "false") == "true"
-        config.worker_silence = ENV.fetch("MASKS_WORKER_SILENCE", 300).to_i.seconds
-        config.queue_wait = ENV.fetch("MASKS_QUEUE_WAIT", 600).to_i.seconds
-        config.finished_job_retention = ENV.fetch("MASKS_FINISHED_JOB_RETENTION", 7 * 24 * 60 * 60).to_i.seconds
-        config.failed_job_retention = ENV.fetch("MASKS_FAILED_JOB_RETENTION", 30 * 24 * 60 * 60).to_i.seconds
-        config.release_check = %w[1 true].include?(ENV.fetch("MASKS_RELEASE_CHECK", "false"))
+        config.outbound_allowed = outbound_allowed(setting["MASKS_OUTBOUND_ALLOWED"])
+        config.ldap_port = setting.fetch("MASKS_LDAP_PORT", 3389).to_i
+        config.on_demand_tls = setting.fetch("MASKS_ON_DEMAND_TLS", "false")
+        config.ldap_cert = setting["MASKS_LDAP_CERT"]
+        config.ldap_key = setting["MASKS_LDAP_KEY"]
+        config.ldap_plaintext = setting.fetch("MASKS_LDAP_PLAINTEXT", "false") == "true"
+        config.worker_silence = setting.fetch("MASKS_WORKER_SILENCE", 300).to_i.seconds
+        config.queue_wait = setting.fetch("MASKS_QUEUE_WAIT", 600).to_i.seconds
+        config.finished_job_retention = setting.fetch("MASKS_FINISHED_JOB_RETENTION", 7 * 24 * 60 * 60).to_i.seconds
+        config.failed_job_retention = setting.fetch("MASKS_FAILED_JOB_RETENTION", 30 * 24 * 60 * 60).to_i.seconds
+        config.release_check = %w[1 true].include?(setting.fetch("MASKS_RELEASE_CHECK", "false"))
         config.log_events = nil
         config
       end
@@ -70,19 +99,19 @@ module Masks
         end
       end
 
-      def smtp_settings(address)
+      def smtp_settings(address, setting = Settings.new(nil))
         return nil if address.nil?
 
-        port = ENV.fetch("MASKS_SMTP_PORT", 587).to_i
-        implicit_tls = ENV.fetch("MASKS_SMTP_TLS", port == 465 ? "true" : "false") == "true"
+        port = setting.fetch("MASKS_SMTP_PORT", 587).to_i
+        implicit_tls = setting.fetch("MASKS_SMTP_TLS", port == 465 ? "true" : "false") == "true"
 
         {
           address: address,
           port: port,
-          user_name: ENV["MASKS_SMTP_USERNAME"].presence,
-          password: ENV["MASKS_SMTP_PASSWORD"].presence,
-          authentication: ENV.fetch("MASKS_SMTP_AUTHENTICATION", "plain").to_sym,
-          domain: ENV["MASKS_SMTP_DOMAIN"].presence,
+          user_name: setting["MASKS_SMTP_USERNAME"],
+          password: setting["MASKS_SMTP_PASSWORD"],
+          authentication: setting.fetch("MASKS_SMTP_AUTHENTICATION", "plain").to_sym,
+          domain: setting["MASKS_SMTP_DOMAIN"],
           tls: implicit_tls,
           enable_starttls: !implicit_tls,
           openssl_verify_mode: OpenSSL::SSL::VERIFY_PEER,

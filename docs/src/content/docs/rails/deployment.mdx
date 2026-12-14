@@ -186,6 +186,18 @@ passkey authenticator list among them. [Environment variables](/reference/enviro
 lists every one. Variables that belong to the container image, such as `POSTGRES_HOST` and
 `MASKS_MASTER_KEY`, are not read by the gem: your app sets up its database, keys, and SSL itself.
 
+Any of those variables can live in your app's credentials instead, under `masks`, named without
+`MASKS_` and in lower case. Run `bin/rails credentials:edit` and add:
+
+```yaml
+masks:
+  setup_token: a-token-of-at-least-24-characters
+  metrics_token: another-token-for-prometheus
+  smtp_password: the-password-for-MASKS_SMTP_ADDRESS
+```
+
+A variable set in the environment wins over the same setting in the credentials.
+
 ## Server mode
 
 In Server mode, your app is a masks server and nothing else, with masks mounted at the root.

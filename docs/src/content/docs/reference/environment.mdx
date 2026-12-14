@@ -20,6 +20,11 @@ does not list, or when this page lists a variable that nothing reads.
 The server reads these when it boots. Restart the server after you change one. Every value is
 text, so a true or false setting is the text `true` or `false`.
 
+A Rails app that mounts masks can keep any of them in its credentials instead. Run
+`bin/rails credentials:edit` and add the variable under `masks`, named without `MASKS_` and in
+lower case, so `MASKS_SETUP_TOKEN` is `setup_token`. The environment wins when both are set.
+[Deployment](/rails/deployment/#settings) shows an example.
+
 ### Mode
 
 | Variable | Default | |

@@ -133,7 +133,7 @@ module Masks
       end
 
       def metrics_result
-        token = ENV["MASKS_METRICS_TOKEN"]
+        token = Configuration.setting("MASKS_METRICS_TOKEN")
 
         return ok("metrics", "off") if token.blank?
         return warning("metrics", "short", length: token.length, needed: TOKEN_LENGTH) if token.length < TOKEN_LENGTH

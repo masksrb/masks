@@ -1,6 +1,7 @@
 module Masks
   module Server
     require "test_helper"
+    require "tmpdir"
 
     class ConfigurationTest < ActiveSupport::TestCase
       def validate!(cache_store:, mode: :server, local: false)
@@ -27,6 +28,48 @@ module Masks
 
         Configuration.validate!(config, local: false, building: false, cache_store: :solid_cache_store, action_mailer: mailer)
         config
+      end
+
+      test "a setting the environment leaves unset comes from the credentials, parsed as the variable is" do
+        config = Configuration.defaults(credentials: { "mode" => "engine", setup_token: "a-token-kept-in-credentials", ldap_port: 3390,
+                                                       release_check: true, smtp_address: "smtp.example.com", smtp_password: "hunter2" })
+
+        assert_equal :engine, config.mode
+        assert_equal "a-token-kept-in-credentials", config.setup_token
+        assert_equal 3390, config.ldap_port
+        assert config.release_check
+        assert_equal "hunter2", config.smtp_settings[:password]
+      end
+
+      test "the environment wins over the credentials, and an empty variable counts as unset" do
+        held = ENV["MASKS_SETUP_TOKEN"]
+        ENV["MASKS_SETUP_TOKEN"] = "a-token-from-the-environment"
+        assert_equal "a-token-from-the-environment", Configuration.defaults(credentials: { setup_token: "from-credentials" }).setup_token
+
+        ENV["MASKS_SETUP_TOKEN"] = ""
+        assert_equal "from-credentials", Configuration.defaults(credentials: { setup_token: "from-credentials" }).setup_token
+        assert_nil Configuration.defaults.setup_token
+      ensure
+        held ? ENV["MASKS_SETUP_TOKEN"] = held : ENV.delete("MASKS_SETUP_TOKEN")
+      end
+
+      test "the masks key of the app's encrypted credentials is what the engine reads at boot" do
+        Dir.mktmpdir do |dir|
+          content_path = Pathname(dir).join("credentials.yml.enc")
+          key_path = Pathname(dir).join("master.key")
+          key_path.write(ActiveSupport::EncryptedFile.generate_key)
+          ActiveSupport::EncryptedConfiguration.new(config_path: content_path, key_path: key_path, env_key: "MASKS_TEST_UNUSED_KEY",
+                                                    raise_if_missing_key: true).write("masks:\n  metrics_token: a-token-kept-in-credentials\nother: 1\n")
+
+          app = Struct.new(:config) do
+            def encrypted(path, key_path:) = ::Rails.application.encrypted(path, key_path: key_path)
+          end.new(ActiveSupport::OrderedOptions.new.tap { |held| held.credentials = ActiveSupport::InheritableOptions.new(content_path: content_path, key_path: key_path) })
+
+          assert_equal({ metrics_token: "a-token-kept-in-credentials" }, Configuration.credentials(app))
+          assert_nil Configuration.credentials(app.class.new(ActiveSupport::OrderedOptions.new.tap { |held|
+            held.credentials = ActiveSupport::InheritableOptions.new(content_path: Pathname(dir).join("missing.yml.enc"), key_path: key_path)
+          }))
+        end
       end
 
       test "a From without an SMTP server is refused when the app has no mailer either" do
