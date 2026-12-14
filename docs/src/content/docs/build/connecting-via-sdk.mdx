@@ -495,6 +495,107 @@ later than the original does. Account changes that ask for a recent sign-in
 still ask. A refresh token held to a DPoP key needs a proof made with that key.
 The discovery document names the endpoint as `session_transfer_endpoint`.
 
+## Custom signup
+
+An app can run signup on a form of its own. The app's server posts the fields to
+masks with the app's client credentials, masks creates the account under the
+tenant's sign-in policy, and the app hands the browser to masks with a session
+transfer token. The person lands signed in.
+
+```sh
+curl -X POST https://masks.example.com/signup \
+  -u "$CLIENT_ID:$CLIENT_SECRET" \
+  -d email=ada@example.com \
+  -d name=Ada \
+  -d password=a-long-enough-password \
+  -d sign_in=true
+```
+
+```json
+{
+  "actor": { "sub": "…", "email": "ada@example.com", "email_verified": false, "name": "Ada" },
+  "status": "active",
+  "session_transfer_token": "…",
+  "expires_in": 60
+}
+```
+
+The client needs the `masks:signup` scope, which only an owner grants in
+`/manage`. A public client and a dynamically registered client never hold it.
+The client authenticates the way it does at `/token`. The discovery document
+names the endpoint as `signup_endpoint`.
+
+### Fields
+
+| Field      |                                                                      |
+| ---------- | -------------------------------------------------------------------- |
+| `email`    | Asked for when the policy asks for one. Dropped when it does not.    |
+| `nickname` | The same. One of `email` or `nickname` is required.                  |
+| `phone`    | The same, with a country code.                                       |
+| `name`     | Optional.                                                            |
+| `password` | Optional. Without one, masks invites the person to set a credential. |
+| `sign_in`  | `true` to get a session transfer token back.                         |
+
+### Status
+
+| Status                 |                                                                      |
+| ---------------------- | -------------------------------------------------------------------- |
+| `active`               | The account is ready.                                                |
+| `invited`              | No password was given. masks emailed an invitation link.             |
+| `pending_confirmation` | The policy confirms by code or link, and the email is unconfirmed.   |
+| `pending_approval`     | The policy confirms by approval, and a manager has not approved yet. |
+
+The transfer token comes back in every status. masks finishes whatever is
+pending after the handoff, the same as it does after its own signup page. When
+the tenant cannot send mail, an invited signup carries `invitation_url` for the
+app to deliver.
+
+### Refusals
+
+A refused signup answers `400` with `invalid_request` and a `refusals` list. Each
+refusal names a `reason` and, for most, the `field` it belongs to.
+
+| Reason                  | Field      |
+| ----------------------- | ---------- |
+| `missing-email`         | `email`    |
+| `missing-nickname`      | `nickname` |
+| `missing-phone`         | `phone`    |
+| `missing-identifier`    |            |
+| `invalid-email`         | `email`    |
+| `invalid-nickname`      | `nickname` |
+| `invalid-phone`         | `phone`    |
+| `taken-email`           | `email`    |
+| `taken-nickname`        | `nickname` |
+| `taken-phone`           | `phone`    |
+| `signup-domain-refused` | `email`    |
+| `short-password`        | `password` |
+| `common-password`       | `password` |
+| `breached-password`     | `password` |
+| `factor-not-offered`    | `password` |
+
+A policy with `signup` off answers `403` with `access_denied`. A client without
+the scope answers `403` with `unauthorized_client`. The captcha and the proof of
+work on masks' own page do not apply here. `MASKS_SIGNUP_LIMIT` bounds the
+endpoint by IP address.
+
+### From an SDK
+
+```ruby
+signup = session.sign_up(email: "ada@example.com", password: password)
+redirect_to masks_signed_up_url(signup, return_to: "/welcome")
+```
+
+```ts
+const signedUp = await masks.signUp(request, { email, password }, { returnTo: "/welcome" });
+return Response.redirect(signedUp.redirect, 303);
+```
+
+The Ruby and Node SDKs carry `signUp`. The Ruby and Node `Refused` errors carry
+`refusals`. [Masks for Rails](/rails/client-mode/#custom-signup) adds a form
+object and a Stimulus controller. The other SDKs post to the endpoint directly.
+The fake masks in each SDK answers `/signup` too, so a signup test needs no
+server.
+
 ## Testing your app
 
 Each SDK ships a fake masks for an app's own test suite. The SDK's own tests run against the same

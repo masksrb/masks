@@ -15,6 +15,7 @@ module Masks
       HANDSHAKE = "masks:handshake".freeze
       SCIM = "masks:scim".freeze
       SIGNALS = "masks:signals".freeze
+      SIGNUP = "masks:signup".freeze
       DELEGATE = "masks:delegate:".freeze
 
       DESCRIBED = {
@@ -31,7 +32,8 @@ module Masks
         MANAGE_READ => "manage_read",
         HANDSHAKE => "handshake",
         SCIM => "scim",
-        SIGNALS => "signals"
+        SIGNALS => "signals",
+        SIGNUP => "signup"
       }.freeze
 
       STANDARD = [ OPENID, PROFILE, EMAIL, OFFLINE, IDENTITIES, ORGANIZATION, GROUPS ].freeze

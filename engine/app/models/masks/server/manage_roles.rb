@@ -7,7 +7,7 @@ module Masks
       READ = Scopes::MANAGE_READ
 
       SCOPES = [ OWNER, SECURITY, SUPPORT, READ ].freeze
-      OWNER_ONLY = [ *SCOPES, Scopes::SCIM ].freeze
+      OWNER_ONLY = [ *SCOPES, Scopes::SCIM, Scopes::SIGNUP ].freeze
 
       LEVELS = {
         read: SCOPES,

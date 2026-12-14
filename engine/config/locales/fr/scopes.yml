@@ -14,6 +14,7 @@ fr:
     handshake: "Associer des applications"
     scim: "Ajouter, modifier et supprimer des personnes"
     signals: "Être averti quand la session ou les identifiants d’une personne changent"
+    signup: "Créer des comptes et les connecter"
     namespace: "Tout ce que %{namespace} demande"
     generic: "%{name}"
     delegate: "Utiliser votre compte %{provider} en votre absence"

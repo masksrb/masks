@@ -131,7 +131,8 @@ module Masks
           held = params[:session_transfer_token].presence
           return if held.nil?
 
-          origin = SessionTransfer.claim(held)&.origin
+          transfer = SessionTransfer.claim(held)
+          origin = transfer&.origin
           return if origin.nil? || current_session || blocked_agent? || current_device&.blocked?
 
           sign_in(origin.actor, amr: origin.amr, first_factor: origin.first_factored_by,
@@ -142,6 +143,7 @@ module Masks
             bounded: origin.bounded,
             second_factor_skipped: origin.second_factor_skipped
           )
+          origin.revoke! if transfer.signup?
         end
 
         def complete(pending, attempt, login)

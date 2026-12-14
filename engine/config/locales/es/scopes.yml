@@ -14,6 +14,7 @@ es:
     handshake: "Conectar aplicaciones"
     scim: "Añadir, cambiar y eliminar personas"
     signals: "Saber cuándo cambian la sesión o las credenciales de alguien"
+    signup: "Crear cuentas e iniciar su sesión"
     namespace: "Todo lo que pide %{namespace}"
     generic: "%{name}"
     delegate: "Usar tu cuenta de %{provider} mientras no estás"
