@@ -100,8 +100,9 @@ public struct Authorization: Sendable {
 
         if let idToken = tokens.idToken {
             do {
-                person = try await Keys(issuer: pending.issuer, transport: transport).verify(
+                let verified = try await Keys(issuer: pending.issuer, transport: transport).verify(
                     idToken, audience: pending.client.clientId, nonce: pending.nonce, accessToken: tokens.accessToken, maxAge: pending.maxAge)
+                person = await Userinfo.filled(verified, issuer: pending.issuer, accessToken: tokens.accessToken, transport: transport)
             } catch {
                 await abandon(pending)
                 throw error

@@ -196,6 +196,60 @@ import Testing
         #expect(await session.account.person?.name == "Ada King")
     }
 
+    func bare(as subject: String, userinfo: Bool) -> Account {
+        let held = Account.example(expiresIn: 30)
+        let issuer = Issuer(issuer: held.issuer.issuer, authorizationEndpoint: held.issuer.authorizationEndpoint,
+                            tokenEndpoint: held.issuer.tokenEndpoint,
+                            userinfoEndpoint: userinfo ? held.issuer.issuer.appending(path: "userinfo") : nil,
+                            jwksUri: held.issuer.jwksUri)
+        return Account(issuer: issuer, client: held.client, scopes: held.scopes, resource: held.resource, tokens: held.tokens,
+                       person: Person(subject: subject))
+    }
+
+    @Test func aBarePersonIsFilledInFromUserinfo() async throws {
+        let fake = Fake()
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-2", "expires_in": 900, "id_token": Fake.idToken(["sub": "ada"])])
+        }
+        fake.on("GET", "/userinfo") { request in
+            guard request.value(forHTTPHeaderField: "Authorization") == "Bearer access-2" else { return (401, [:]) }
+            return (200, ["sub": "ada", "preferred_username": "ada", "email": "ada@example.com"])
+        }
+        let vault = MemoryVault()
+        let session = Session(account: bare(as: "ada", userinfo: true), transport: fake, vault: vault)
+
+        #expect(try await session.accessToken() == "access-2")
+        #expect(await session.account.person?.nickname == "ada")
+        #expect(await session.account.person?.email == "ada@example.com")
+        #expect(await session.account.person?.shown == "ada")
+        #expect(try Account.stored(in: vault)?.person?.nickname == "ada")
+    }
+
+    @Test func userinfoAboutAnotherSubjectIsIgnored() async throws {
+        let fake = Fake()
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-2", "expires_in": 900, "id_token": Fake.idToken(["sub": "ada"])])
+        }
+        fake.on("GET", "/userinfo") { _ in (200, ["sub": "mallory", "preferred_username": "mallory"]) }
+        let session = Session(account: bare(as: "ada", userinfo: true), transport: fake, vault: MemoryVault())
+
+        #expect(try await session.accessToken() == "access-2")
+        #expect(await session.account.person?.nickname == nil)
+        #expect(await session.account.person?.shown == "ada")
+    }
+
+    @Test func aBareRefreshedIdTokenKeepsWhatIsKnownAboutThePerson() async throws {
+        let fake = Fake()
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-2", "expires_in": 900, "id_token": Fake.idToken(["sub": "ada"])])
+        }
+        let session = Session(account: signedIn(as: "ada"), transport: fake, vault: MemoryVault())
+
+        #expect(try await session.accessToken() == "access-2")
+        #expect(await session.account.person?.name == "Ada Lovelace")
+        #expect(fake.requests(to: "/userinfo").isEmpty)
+    }
+
     @Test func aRefreshedIdTokenForAnotherPersonIsRefused() async throws {
         let fake = Fake()
         fake.on("POST", "/token") { _ in

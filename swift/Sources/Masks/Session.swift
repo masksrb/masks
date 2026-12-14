@@ -103,7 +103,7 @@ public actor Session {
     private func meet(_ idToken: String, accessToken: String) async throws {
         guard account.issuer.jwksUri != nil else { return }
 
-        let person: Person
+        var person: Person
         do {
             person = try await keys.verify(idToken, audience: account.client.clientId, nonce: nil, accessToken: accessToken, maxAge: nil)
         } catch MasksError.unavailable {
@@ -113,6 +113,9 @@ public actor Session {
         }
 
         if let known = account.person, known.subject != person.subject { throw signedOut() }
+
+        if let known = account.person { person = person.filled(from: known) }
+        person = await Userinfo.filled(person, issuer: account.issuer, accessToken: accessToken, transport: transport)
 
         if account.person != person {
             account.person = person

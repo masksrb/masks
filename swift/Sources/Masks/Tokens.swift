@@ -59,6 +59,22 @@ public struct Person: Codable, Sendable, Equatable {
         name ?? nickname ?? email ?? subject
     }
 
+    public var bare: Bool {
+        name == nil && nickname == nil && email == nil
+    }
+
+    public func filled(from claims: [String: Any]) -> Person {
+        guard let more = Person(claims: claims) else { return self }
+
+        return filled(from: more)
+    }
+
+    public func filled(from other: Person) -> Person {
+        guard other.subject == subject else { return self }
+
+        return Person(subject: subject, name: name ?? other.name, email: email ?? other.email, nickname: nickname ?? other.nickname)
+    }
+
     public init?(idToken: String?) {
         guard let idToken, let claims = JWT.payload(idToken) else { return nil }
 
