@@ -3,7 +3,11 @@ title: Examples
 description: Protect a controller and a path, guard an API with tokens, show who signed in, change a sign-in view, and seed a client.
 ---
 
-Each example is complete. [Backend](/rails/backend/) says what every method takes.
+Each example is complete, and each comes from code the repository's test suite runs. Engine mode
+examples come from a [host app](https://github.com/masksrb/masks/blob/main/test/provider/support/host.rb) in `test/provider/`, seed
+examples from the [seeds test](https://github.com/masksrb/masks/blob/main/test/unit/models/seeds_test.rb), and the Client mode example
+from the [dummy app](https://github.com/masksrb/masks/blob/main/test/engine/support/dummy.rb) in `test/engine/`. [Backend](/rails/backend/)
+says what every method takes.
 
 ## Controllers
 
@@ -26,7 +30,9 @@ end
 ```
 
 `mask` with no arguments covers every action. With action names, it covers those. A signed-out
-visitor goes to the sign-in page and comes back to where they were.
+visitor goes to the sign-in page and comes back to where they were. The host app's
+`DashboardController` masks one action, and the
+[engine mode test](https://github.com/masksrb/masks/blob/main/test/provider/engine_mode_test.rb) signs in and reads it.
 
 ## Paths
 
@@ -42,7 +48,10 @@ end
 
 A path covers itself and everything under it, ahead of the file server and the router. `*` stands
 for one segment. With `scope:`, a signed-in person who does not hold the scope gets 403, so a
-mounted dashboard such as Mission Control or Sidekiq is open to managers alone.
+mounted dashboard such as Mission Control or Sidekiq is open to managers alone. The host app's
+[routes](https://github.com/masksrb/masks/blob/main/test/provider/support/host.rb) draw each kind of mask, and the
+[engine mode test](https://github.com/masksrb/masks/blob/main/test/provider/engine_mode_test.rb) tries each one signed out, signed in, and
+without the scope.
 
 ## API tokens
 
@@ -69,7 +78,9 @@ end
 ```
 
 The client sends `Authorization: Bearer` with an access token your masks issued. `masks_actor` is
-the person the token was issued to, and the token must carry the `orders` scope.
+the person the token was issued to, and the token must carry the `orders` scope. The
+[engine mode test](https://github.com/masksrb/masks/blob/main/test/provider/engine_mode_test.rb) mints tokens with and without the scope,
+for this app and for another, and sends each to the host app's `/api`.
 
 ## The actor
 
@@ -124,7 +135,9 @@ end
 ```
 
 `allowed_groups` refuses anyone outside the group at sign-in. A scope is granted to a person in
-`/manage` or by `actor ..., scopes:` in the seed, and `holds?` reads it.
+`/manage` or by `actor ..., scopes:` in the seed, and `holds?` reads it. The
+[seeds test](https://github.com/masksrb/masks/blob/main/test/unit/models/seeds_test.rb) seeds a group, a client allowed to it, and an actor
+with scopes.
 
 ## Client policies
 
@@ -139,7 +152,8 @@ end
 
 Sign-ins to the back office need a second factor and end after eight hours. Everyone else follows
 the tenant's policy. [Clients and policies](/rails/overview/#clients-and-policies) lists every
-field.
+field, and the [seeds test](https://github.com/masksrb/masks/blob/main/test/unit/models/seeds_test.rb) seeds a named policy and a client
+that takes it.
 
 ## Google sign-in
 
@@ -150,7 +164,9 @@ Masks.seed do
 end
 ```
 
-The sign-in page offers Google, and only addresses at `example.com` may sign up through it.
+The sign-in page offers Google, and only addresses at `example.com` may sign up through it. The
+[seeds test](https://github.com/masksrb/masks/blob/main/test/unit/models/seeds_test.rb) seeds a provider from the GitHub preset the same way,
+and one from plain OAuth 2.0 URLs.
 
 ## Views
 
@@ -163,7 +179,9 @@ The sign-in page offers Google, and only addresses at `example.com` may sign up 
 ```
 
 Your app's views win over masks' views of the same name. [Frontend](/rails/frontend/) lists the
-files a view can replace, and the ways that need no view.
+files a view can replace, and the ways that need no view. The
+[view override test](https://github.com/masksrb/masks/blob/main/test/integration/view_override_test.rb) writes a partial and a layout into an
+app and reads the sign-in page.
 
 ## Signup
 
@@ -180,7 +198,9 @@ end
 
 Client mode only. The client holds `masks:signup`, and the person lands on
 `welcome_path` signed in. [Custom signup](/rails/client-mode/#custom-signup) has
-the form object and the Stimulus controller.
+the form object and the Stimulus controller. The dummy app's
+[`SignupsController`](https://github.com/masksrb/masks/blob/main/test/engine/support/dummy.rb) is this one, and the
+[signup test](https://github.com/masksrb/masks/blob/main/test/engine/signup_test.rb) posts to it as a form and as JSON.
 
 ## Tests
 
@@ -198,7 +218,8 @@ end
 
 `sign_in` comes from `Masks::Testing`, which the generator includes in `test/test_helper.rb`. It
 creates the actor when the tenant has none. [Developers](/rails/developers/#automated-testing)
-has the rest.
+has the rest, and the [testing test](https://github.com/masksrb/masks/blob/main/test/provider/testing_test.rb) covers each helper against the
+host app.
 
 ## Captcha
 
@@ -209,4 +230,6 @@ Masks.seed do
 end
 ```
 
-The captcha is asked at signup. `captcha: "always"` asks at every sign-in too.
+The captcha is asked at signup. `captcha: "always"` asks at every sign-in too. The
+[seeds test](https://github.com/masksrb/masks/blob/main/test/unit/models/seeds_test.rb) seeds a Turnstile captcha with its secret from a
+variable, and removes it with `nil`.
