@@ -14,6 +14,7 @@ Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature se
 | Model      | `belongs_to :author, class_name: "Masks::Server::Actor"`.        |
 | Job        | `perform_later(masks_actor)`. The job runs in the same tenant.    |
 | Test       | `sign_in "ada"`, with `Masks::Testing` included.                 |
+| Event      | `Masks.on("session.started") { \|event\| }`. See [observability](/rails/observability/). |
 | Seed       | `Masks.seed`. See [seeds](/rails/overview/#seeds).               |
 | Import     | `Masks.import`, once, to bring accounts over from Devise.        |
 

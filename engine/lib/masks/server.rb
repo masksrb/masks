@@ -24,6 +24,12 @@ module Masks
     Server::Import.apply!(tenant: tenant, &block).tap { |import| puts "masks: #{import.summary}" }
   end
 
+  def self.on(action = nil, &block)
+    pattern = action ? "#{action}#{Server::NOTIFIED}" : Server::NOTIFIED_PATTERN
+
+    ActiveSupport::Notifications.subscribe(pattern) { |event| block.call(event.payload[:record]) }
+  end
+
   def self.to_bool(val, default: false)
     return default if val.nil?
 
@@ -31,6 +37,9 @@ module Masks
   end
 
   module Server
+    NOTIFIED = ".masks".freeze
+    NOTIFIED_PATTERN = /\.masks\z/
+
     class << self
       def table_name_prefix
         ""
@@ -135,4 +144,5 @@ require_relative "server/tenancy/migration"
 require_relative "server/tenancy/job"
 require_relative "job"
 require_relative "server/tenancy/middleware"
+require_relative "server/request_metrics"
 require_relative "server/engine"

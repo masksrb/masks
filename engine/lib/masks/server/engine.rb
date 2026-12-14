@@ -18,6 +18,7 @@ module Masks
 
       config.after_initialize do |app|
         app.config.masks.themes_path ||= app.root.join("themes").to_s
+        app.config.masks.log_events = app.config.masks.mode == :engine if app.config.masks.log_events.nil?
 
         Configuration.validate!(
           app.config.masks,
@@ -40,6 +41,16 @@ module Masks
 
       initializer "masks_server.jobs" do
         ActiveSupport.on_load(:active_job) { include Masks::Job }
+      end
+
+      initializer "masks_server.metrics" do
+        RequestMetrics.subscribe
+      end
+
+      initializer "masks_server.event_log" do
+        ActiveSupport::Notifications.subscribe(NOTIFIED_PATTERN) do |event|
+          EventLog.write(event.payload) if Server.config.log_events
+        end
       end
 
       initializer "masks_server.tenant_setting" do

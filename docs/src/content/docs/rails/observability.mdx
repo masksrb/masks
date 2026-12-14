@@ -1,0 +1,89 @@
+---
+title: Observability
+description: Every event is a notification, every caught failure reaches Rails.error, and the health check and metrics answer under the mount.
+---
+
+masks reports through the hooks Rails already has, so the tools your app uses see what masks does
+without a plugin.
+
+| Signal          | Where it goes                                                                  |
+| --------------- | ------------------------------------------------------------------------------ |
+| An event        | An `ActiveSupport::Notifications` event named `session.started.masks`, one for each [audit log](/build/event-streams/) action. |
+| A caught failure | `Rails.error.report`, with `source: "masks"`.                                 |
+| A health check  | `/up` and `/up/jobs` under the mount, such as `/auth/up`.                      |
+| Metrics         | `/metrics` under the mount, for Prometheus, behind `MASKS_METRICS_TOKEN`.      |
+| A log line      | One line per event in `Rails.logger`, on in engine mode.                       |
+
+## Events
+
+```ruby
+Masks.on("session.started") do |event|
+  Analytics.track(event.actor.uuid, "signed in", client: event.client&.client_id)
+end
+
+Masks.on do |event|
+  Rails.logger.info("#{event.action} in #{event.tenant.subdomain}")
+end
+```
+
+`Masks.on` subscribes to one action, or to every action without an argument, and hands the block
+the `Masks::Server::Event` record after it is committed. The block runs in the process that
+recorded the event, inside the request or job that did, so keep it short and hand slow work to a
+job.
+
+The notification itself is named `#{action}.masks`, and its payload is the event as
+[a stream delivers it](/build/event-streams/#events-sent), plus `record`, the same record. Any
+subscriber to `ActiveSupport::Notifications` works:
+
+```ruby
+ActiveSupport::Notifications.subscribe("login.refused.masks") do |event|
+  Sentry.add_breadcrumb(Sentry::Breadcrumb.new(category: "masks", message: event.name, data: event.payload.except(:record)))
+end
+
+OpenTelemetry::Instrumentation::ActiveSupport.subscribe(tracer, "session.started.masks")
+```
+
+The second line is the OpenTelemetry Active Support instrumentation, which turns a named
+notification into a span. Nothing is exported for an action no one subscribes to.
+
+## Failures
+
+A failure masks catches and carries on from goes to `Rails.error.report` as a handled warning with
+`source: "masks"`, and its context names the tenant and the thing that failed. Sentry, Honeybadger,
+AppSignal, and the other error trackers that subscribe to the Rails error reporter show it. The
+same line is still written to the log. These are reported:
+
+| Failure                                           | Context                      |
+| ------------------------------------------------- | ---------------------------- |
+| A background job failed for a tenant.             | `tenant`, `job`              |
+| A SAML provider's metadata could not be refreshed. | `tenant`, `provider`         |
+| A domain claim went to another tenant.            | `tenant`, `domain`           |
+| The passkey metadata service could not be read.   |                              |
+| The release check could not read the releases.    |                              |
+
+A failure masks does not catch is raised, and reaches your error tracker the way any exception
+does.
+
+## Health and metrics
+
+| Path            | Answers                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------- |
+| `/auth/up`      | `up` while masks can reach its database, job queue, and cache, and a worker has reported. Otherwise a 503 that starts with `down`. |
+| `/auth/up/jobs` | `up` while no background job has failed in the last day. Otherwise a 503 that names the jobs. |
+| `/auth/metrics` | Prometheus gauges and request timings, when `MASKS_METRICS_TOKEN` is set and the request carries it as a bearer token. |
+
+Replace `/auth` with the path masks is mounted at. The [self-hosting guide](/build/self-hosting/#metrics)
+lists each metric, and [the health panel](/use/keep-masks-healthy/#the-health-panel) in /manage shows
+the same checks. `Masks::Server::Health.failing_names` is the list of checks that are failing, for a
+health endpoint of your own.
+
+## Log lines
+
+```text
+masks: session.started tenant=app actor=0b3c... client=dashboard
+```
+
+Each event writes one line to `Rails.logger` at the info level: the action, the tenant, and the
+actor's `uuid`, plus the client and the organization when the event has one. No address and no
+user agent are written, so nothing personal lands in a log. The lines are on in engine mode and
+off in server mode. `config.masks.log_events = false` turns them off.

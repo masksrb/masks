@@ -39,8 +39,20 @@ module Masks
         assert_equal "YubiKey 5 Series", Authenticator.describing(KEY).name
       end
 
-      test "a metadata service that cannot be read leaves the schedule to try again tomorrow" do
+      test "a metadata service that cannot be read leaves the schedule to try again tomorrow, and tells the error reporter" do
+        reports = []
+        subscriber = Object.new
+        subscriber.define_singleton_method(:report) { |error, **context| reports << [ error, context ] }
+        ::Rails.error.subscribe(subscriber)
+
         assert_nothing_raised { RefreshAuthenticatorsJob.perform_now(store: RefusingStore.new) }
+
+        assert_equal 1, reports.size
+        assert_kind_of Authenticators::Unreachable, reports.first.first
+        assert_equal true, reports.first.last[:handled]
+        assert_equal "masks", reports.first.last[:source]
+      ensure
+        ::Rails.error.unsubscribe(subscriber)
       end
     end
   end

@@ -42,6 +42,7 @@ module Masks
 
         nil
       rescue *UNREADABLE => error
+        ::Rails.error.report(error, handled: true, severity: :warning, source: "masks")
         ::Rails.logger.warn("the release check could not read the releases: #{error.class}")
         nil
       end

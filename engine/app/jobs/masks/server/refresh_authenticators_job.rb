@@ -7,6 +7,7 @@ module Masks
       def perform(store: FidoMetadata::Store.new)
         Authenticators.refresh!(store: store)
       rescue Authenticators::Unreachable => e
+        ::Rails.error.report(e, handled: true, severity: :warning, source: "masks")
         ::Rails.logger.warn("authenticator metadata was not refreshed: #{e.message}")
       end
     end

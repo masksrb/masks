@@ -258,9 +258,20 @@ module Masks
         persisted?
       end
 
+      def notification
+        "#{action}#{Server::NOTIFIED}"
+      end
+
+      def instrument
+        return unless ActiveSupport::Notifications.notifier.listening?(notification)
+
+        ActiveSupport::Notifications.instrument(notification, exported.merge(record: self))
+      end
+
       private
 
         def raise_notification
+          instrument
           Notifications.raised(self)
           EventStream.raised(self)
           SignalStream.raised(self)

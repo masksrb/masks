@@ -6,7 +6,7 @@ module Masks
         MOVED = "masks answers at %s. To serve it at another address, set MASKS_PUBLIC_ORIGIN_TEMPLATE to that address.".freeze
         UNKEPT = "This tenant was set up without a kept address. Set MASKS_PUBLIC_ORIGIN_TEMPLATE to the address it answers at.".freeze
         CROWDED = "too many tenants were claimed recently; try again later".freeze
-        TENANTLESS = %w[/up /metrics].freeze
+        TENANTLESS = %w[/up /up/jobs /metrics].freeze
         TLS_ASK = "/tls/allowed".freeze
 
         def self.excluded_from_host_check?(request)
@@ -24,7 +24,7 @@ module Masks
         def call(env)
           request = ActionDispatch::Request.new(env)
 
-          return @app.call(env) if TENANTLESS.include?(request.path)
+          return @app.call(env) if TENANTLESS.include?(request.path_info)
           return allowed(request) if self.class.certificate_check?(request)
 
           tenant = Tenant.serving(request.host)

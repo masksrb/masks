@@ -269,6 +269,32 @@ end
     assert_response :success
   end
 
+  test "the health check and the metrics answer under the mount" do
+    get "/auth/up"
+    assert_response :success
+    assert_match(/\Aup/, response.body)
+
+    get "/auth/up/jobs"
+    assert_response :success
+    assert_equal "no jobs run here", response.body
+
+    get "/auth/metrics"
+    assert_response :not_found
+
+    held = ENV["MASKS_METRICS_TOKEN"]
+    ENV["MASKS_METRICS_TOKEN"] = "a-long-metrics-token-for-tests"
+
+    get "/auth/metrics"
+    assert_response :unauthorized
+
+    get "/auth/metrics", headers: { "Authorization" => "Bearer a-long-metrics-token-for-tests" }
+    assert_response :success
+    assert_match %(masks_actors{tenant="app"}), response.body
+    assert_match "masks_request_seconds_bucket", response.body
+  ensure
+    held ? ENV["MASKS_METRICS_TOKEN"] = held : ENV.delete("MASKS_METRICS_TOKEN")
+  end
+
   test "a token-masked path wants a live access token from the masks mounted here" do
     get "/api/things"
 

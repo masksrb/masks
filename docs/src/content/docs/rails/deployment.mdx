@@ -120,7 +120,9 @@ default: &default
 | `mailers`     | Jobs masks enqueues as it runs.                                               |
 | `streams`     | Jobs masks enqueues as it runs.                                               |
 
-A Solid Queue worker on `*` serves them all. Another job backend schedules what
+`/auth/up/jobs` answers 503 and names a job once it has failed in the last day, and `/auth/up`
+answers 503 while no worker has reported. [Observability](/rails/observability/#health-and-metrics)
+has both. A Solid Queue worker on `*` serves them all. Another job backend schedules what
 `Masks::Server::Recurring.tasks` lists.
 
 ## Cache

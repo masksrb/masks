@@ -161,5 +161,9 @@ Masks::Server::Engine.routes.draw do
     get "/manage(/*path)", to: "manage#index", as: :manage
   end
 
+  get "/up", to: "health#show", as: :health
+  get "/up/jobs", to: "health#jobs", as: :health_jobs
+  get "/metrics", to: "metrics#show", as: :metrics
+
   root "account#index"
 end

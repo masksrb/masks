@@ -113,7 +113,7 @@ module Masks
         assert_equal 1_000, within { Token.count }
         assert_equal 0, within { Session.count }
 
-        scraped = MetricsController::Metrics.new.to_s
+        scraped = Metrics.new.to_s
 
         assert_includes scraped, %(masks_access_tokens_last_hour{tenant="#{@tenant.subdomain}"} 1000)
         assert_includes scraped, %(masks_sessions_live{tenant="#{@tenant.subdomain}"} 0)

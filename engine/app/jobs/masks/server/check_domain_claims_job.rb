@@ -19,6 +19,7 @@ module Masks
             Event.record!(Event::DOMAIN_VERIFIED, by: nil, domain: claim.domain) if claim.verified? && !was
             Event.record!(Event::DOMAIN_RELEASED, by: nil, domain: claim.domain, reason: "record gone") if was && !claim.verified?
           rescue DomainClaim::Taken => e
+            ::Rails.error.report(e, handled: true, severity: :warning, source: "masks", context: { tenant: Current.tenant.subdomain, domain: claim.domain })
             ::Rails.logger.warn(e.message)
           end
 

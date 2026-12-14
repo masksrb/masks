@@ -14,6 +14,7 @@ module Masks
           Provider.active.where(protocol: Provider::SAML).where.not(metadata_url: [ nil, "" ]).find_each do |provider|
             provider.refresh_metadata!
           rescue Provider::Untrusted, Provider::Refused, Provider::Unreachable, ActiveRecord::RecordInvalid => e
+            ::Rails.error.report(e, handled: true, severity: :warning, source: "masks", context: { tenant: Current.tenant.subdomain, provider: provider.key })
             ::Rails.logger.warn("saml metadata for #{provider.key} was not refreshed: #{e.message}")
           end
         end

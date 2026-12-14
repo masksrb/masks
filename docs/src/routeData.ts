@@ -6,6 +6,7 @@ const RAILS = [
   { label: "Frontend", href: "/rails/frontend/" },
   { label: "Backend", href: "/rails/backend/" },
   { label: "Deployment", href: "/rails/deployment/" },
+  { label: "Observability", href: "/rails/observability/" },
   { label: "Developers", href: "/rails/developers/" },
   { label: "Examples", href: "/rails/examples/" },
 ];
