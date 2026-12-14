@@ -48,10 +48,26 @@ them to **Allow** it.
 
 ## Administrators
 
-Many of these apps read the groups a person is in. In Grafana, Gitea, Jellyfin, Mealie, Open WebUI,
-Headscale, Home Assistant, and Argo CD, the settings masks shows make the members of a group called
-`admins` the app's administrators. In MinIO, name each group after the MinIO policy it should
-hold. In every other app, choose the administrators in the app.
+Many of these apps read the groups a person is in, and the settings masks shows make a group the
+app's administrators where the app allows it:
+
+| App            | Administrators                                            |
+| -------------- | --------------------------------------------------------- |
+| Grafana        | Members of a group called `admins`.                       |
+| Gitea          | Members of a group called `admins`.                       |
+| Jellyfin       | Members of a group called `admins`.                       |
+| Mealie         | Members of a group called `admins`.                       |
+| Open WebUI     | Members of a group called `admins`.                       |
+| Headscale      | Members of a group called `admins`.                       |
+| Home Assistant | Members of a group called `admins`.                       |
+| Argo CD        | Members of a group called `admins`.                       |
+| MinIO          | Each group named after the MinIO policy it should hold.   |
+| Nextcloud      | Chosen in the app.                                        |
+| Forgejo        | Chosen in the app.                                        |
+| Paperless-ngx  | Chosen in the app.                                        |
+| Proxmox VE     | Chosen in the app.                                        |
+| BookStack      | Chosen in the app.                                        |
+| Wiki.js        | Chosen in the app.                                        |
 
 To put people in a group:
 

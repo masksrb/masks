@@ -68,10 +68,10 @@ Postgres stops too.
   times, in seconds. A failed job is in `/up/jobs` and the logs until then.
 - The web process also serves [LDAP](/build/ldap/) for apps that sign people in only over LDAP.
 
-CI times a first sign-in on every push. It starts the image with the command above, waits for `/up`,
-then creates the first manager and signs in. The seconds for each step are in the build job's
-summary on GitHub Actions. `./dev first-sign-in` runs the same check on your computer against any
-image, and fails when the whole thing takes longer than 120 seconds.
+CI times a first sign-in on every push: it starts the image with the command above, waits for
+`/up`, then creates the first manager and signs in. The seconds for each step are in the build
+job's summary on GitHub Actions. `./dev first-sign-in` runs the same check on your computer against
+any image, and fails past 120 seconds.
 
 ## Image tags
 
@@ -242,15 +242,17 @@ Two checks stop a server that is set up wrong:
 ### Connection poolers
 
 masks names the tenant on its Postgres connection with `set_config`, and row-level security reads
-that name on every query. A pooler such as PgBouncer or PgCat keeps the name only in session mode,
-where one client holds one server connection for as long as it is connected. In transaction mode,
-each transaction may run on a different server connection, so the tenant named on one is missing
-from the next, and a query would see no rows, or another tenant's rows.
+that name on every query.
 
-The first time it enters a tenant, masks checks which mode it is in. It names a value on one
-connection, uses another connection, and reads the value back. When the value is gone, masks refuses
-to go on, with an error that begins "this server reaches Postgres through a pooler". Connect masks to
-Postgres directly, or run the pooler in session mode.
+| Pooler mode | What happens                                                                                   |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| Session     | One client holds one server connection while it is connected, so the name stays. Fine.         |
+| Transaction | Each transaction may run on a different server connection, so the name is missing from the next, and a query sees no rows or another tenant's rows. Refused. |
+
+The first time it enters a tenant, masks names a value on one connection, uses another, and reads
+the value back. When the value is gone, masks refuses to go on with an error that begins "this
+server reaches Postgres through a pooler". Connect masks to Postgres directly, or run the pooler in
+session mode.
 
 Inside a transaction, masks names the tenant for that transaction only, so work you wrap in one
 transaction is safe behind any pooler. A request is not one transaction, so this does not make
@@ -308,9 +310,9 @@ different key.
 
 The tasks a server runs at boot, such as applying `MASKS_CONFIG`, running `MASKS_RECOVER`, and
 re-encrypting after a key change, run once when several replicas start together. The first replica
-takes a database lock and does the task. The others wait for it, see it was done, and skip it. Each
-replica's log says which one did the task, so a recovery link is printed by one replica only. The
-record lasts 10 minutes, so a replica that starts later runs the task again.
+takes a database lock and does the task, and the others wait, see it was done, and skip it. Each
+replica's log says which one did it, so a recovery link is printed once. The record lasts 10
+minutes, so a replica that starts later runs the task again.
 
 ### Master key rotation
 
@@ -368,7 +370,7 @@ The `route` label is `authorize`, `token`, `userinfo`, `login`, `manage`, `disco
 `/logout`. `discovery` covers the `.well-known` documents and the key set. `manage` covers the
 console and its API. Scrapes of `/metrics` and `/up` are not counted.
 
-## Backups, restores, and upgrades
+## Backups and upgrades
 
 Back up the primary database and the master key together.
 

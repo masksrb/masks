@@ -34,7 +34,7 @@ masks reads the tenant from the hostname of each request. A hostname that no ten
 curl http://nothing.masks.localhost:12345/.well-known/openid-configuration
 ```
 
-## Compare the two issuers
+## Two issuers
 
 1. Fetch the discovery document for each tenant. The discovery document lists a tenant's issuer and
    endpoints.
@@ -58,7 +58,7 @@ curl http://nothing.masks.localhost:12345/.well-known/openid-configuration
    Each tenant publishes its own key, with its own `kid` (key ID). A token that `demo` signs has a
    `kid` that `acme` does not publish, so a client that trusts `acme` refuses that token.
 
-## Set up each tenant
+## Tenant setup
 
 1. Open `http://demo.masks.localhost:12345` in a browser. `demo` has no accounts yet, so it shows
    the **Set up demo** screen.
@@ -72,7 +72,7 @@ curl http://nothing.masks.localhost:12345/.well-known/openid-configuration
 
 Each `/manage` lists only its own tenant's actors and clients.
 
-## Run the production image
+## Production image
 
 `./dev image` builds the production image and runs it with the same two tenants on port `5556`.
 

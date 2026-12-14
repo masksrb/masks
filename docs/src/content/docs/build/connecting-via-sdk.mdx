@@ -34,10 +34,9 @@ Each check mark is a link to the test that proves it. A number points to a note 
 
 CI also runs the Ruby, JavaScript, Python, and Go SDKs against a real masks, booted from the image
 that run just built: the handshake, a sign-in, a refresh, a step-up, a back-channel logout, and a
-DPoP-bound machine sign-in. Each CI run's summary shows that grid, one row per SDK and one column
-per scenario, and
-[`test/live/README.md`](https://github.com/masksrb/masks/blob/main/test/live/README.md) says how
-the run works.
+DPoP-bound machine sign-in. Each run's summary shows the grid, one row per SDK and one column per
+scenario. [`test/live/README.md`](https://github.com/masksrb/masks/blob/main/test/live/README.md)
+says how the run works.
 
 {/* parity:start */}
 
@@ -160,7 +159,7 @@ The [JavaScript](/reference/javascript/), [Python](/reference/python/), and [Go]
 guides show their SDK's delegation helpers. This section shows the requests underneath, and the
 Ruby calls.
 
-### Set up the provider
+### Provider setup
 
 In `/manage`, on the provider's **Clients** tab:
 
@@ -263,7 +262,7 @@ than the person who started it finished.
 | `unauthorized_client`  | The client is not approved.                                                                                                                               |
 | `invalid_scope`        | No provider with that key allows delegation.                                                                                                              |
 
-### Get a provider token
+### Provider tokens
 
 Follow these steps when you have no provider token, or when it is about to expire.
 
@@ -333,7 +332,7 @@ The server must offer PKCE with S256 and a registration endpoint.
 To call the MCP server:
 
 1. Connect an account, as in [connect an account](#connect-an-account).
-2. Get a token, as in [get a provider token](#get-a-provider-token).
+2. Get a token, as in [get a provider token](#provider-tokens).
 3. Send the token to the MCP server as `Authorization: Bearer`.
 
 ### From Ruby
@@ -360,7 +359,7 @@ upstream.access_token
 
 `Delegations::Fake` stands in for masks in tests. See [Masks::Client](/reference/ruby/client/).
 
-## While the person is present
+## Live calls
 
 An app that calls a provider only while the person uses it can run its own OAuth flow there. The
 `identities` scope adds the person's connected accounts to the claims, with an email address only
@@ -498,10 +497,10 @@ The discovery document names the endpoint as `session_transfer_endpoint`.
 
 ## Testing your app
 
-Each SDK ships a fake masks for an app's own test suite. The fake serves discovery and keys,
-registers clients, signs a person in through the code flow, rotates refresh tokens, revokes and
-introspects tokens, answers userinfo, and mints access and logout tokens with its own signing key.
-The SDK's own tests run against the same fake, so the fake keeps up with the SDK.
+Each SDK ships a fake masks for an app's own test suite. The SDK's own tests run against the same
+fake, so the fake keeps up with the SDK. It serves discovery and keys, registers clients, signs a
+person in through the code flow, rotates refresh tokens, revokes and introspects tokens, answers
+userinfo, and mints access and logout tokens with its own signing key.
 
 | SDK                                | Fake                                                                      |
 | ---------------------------------- | ------------------------------------------------------------------------- |
@@ -533,10 +532,15 @@ fake.stop
 ```
 
 `authorize` takes the URL the SDK built for the browser and returns the URL masks sends the browser
-back to, with a code for `ada`. It signs in as somebody else when the test names a subject, and it
-comes back with an error when the test asks for one. The Ruby, JavaScript, and Go fakes listen on a
-local port. The Python fake answers through an `httpx` transport, so a test passes `fake.http()` to
-`masks.discover` and `masks.Client`.
+back to, with a code for `ada`. It signs in as somebody else when the test names a subject, and
+comes back with an error when the test asks for one.
+
+| Fake                      | Listens                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| Ruby                      | On a local port.                                                                          |
+| JavaScript                | On a local port.                                                                          |
+| Go                        | On a local port.                                                                          |
+| Python                    | Through an `httpx` transport: a test passes `fake.http()` to `masks.discover` and `masks.Client`. |
 
 The fake records what the SDK sent. A test reads the last form sent to an endpoint with `last` in
 Ruby, `tokenRequests` and `handshakes` in JavaScript, `seen` in Python, and `Seen` in Go. Each

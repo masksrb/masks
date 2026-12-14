@@ -70,12 +70,26 @@ masks then:
 | Tailscale | Nothing. Its address is `https://login.tailscale.com`. See [signing in to a tailnet](#tailnets). |
 | Any app behind Caddy, Traefik, or nginx | Nothing. See [forward authentication](/build/forward-auth/). Its [rules](/build/forward-auth/#rules) can treat paths, methods, networks, and groups differently. |
 
-Grafana, Nextcloud, Gitea, Forgejo, Paperless-ngx, Proxmox VE, Jellyfin, Mealie, Open WebUI,
-Headscale, Home Assistant, BookStack, Wiki.js, MinIO, and Argo CD read the [groups claim](#groups).
-In Grafana, Gitea, Jellyfin, Mealie, Open WebUI, Headscale, Home Assistant, and Argo CD, the
-settings make the members of a group called `admins` the app's administrators. In MinIO, name each
-group after the MinIO policy it should hold. In every other app, choose the administrators in the
-app.
+These apps read the [groups claim](#groups), and the settings masks shows make a group the app's
+administrators where the app allows it:
+
+| App            | Administrators                                            |
+| -------------- | --------------------------------------------------------- |
+| Grafana        | Members of a group called `admins`.                       |
+| Gitea          | Members of a group called `admins`.                       |
+| Jellyfin       | Members of a group called `admins`.                       |
+| Mealie         | Members of a group called `admins`.                       |
+| Open WebUI     | Members of a group called `admins`.                       |
+| Headscale      | Members of a group called `admins`.                       |
+| Home Assistant | Members of a group called `admins`.                       |
+| Argo CD        | Members of a group called `admins`.                       |
+| MinIO          | Each group named after the MinIO policy it should hold.   |
+| Nextcloud      | Chosen in the app.                                        |
+| Forgejo        | Chosen in the app.                                        |
+| Paperless-ngx  | Chosen in the app.                                        |
+| Proxmox VE     | Chosen in the app.                                        |
+| BookStack      | Chosen in the app.                                        |
+| Wiki.js        | Chosen in the app.                                        |
 
 ### Tailnets
 
@@ -797,12 +811,13 @@ The change takes effect once the code is entered.
 An account that signs in only with a passkey or another account can set a password from **Password**,
 after a recent sign-in. Setting it signs out every other session and ends the tokens they hold.
 
-Changing a nickname asks for a sign-in within the last 15 minutes. A nickname that is given up,
-by a rename or by deleting the account, is held for 30 days. Nobody else can take it in that time,
-and the account that gave it up can take it back. Apps behind [forward auth](/build/forward-auth/)
-and [LDAP](/build/ldap/) know an actor by their nickname, so the hold keeps a new account from
-being taken for the old one. A manager or a directory can give the held nickname to someone else
-at once.
+Changing a nickname asks for a sign-in within the last 15 minutes. A nickname that is given up, by a
+rename or by deleting the account, is held for 30 days.
+
+- Nobody else can take it in that time, and the account that gave it up can take it back.
+- Apps behind [forward auth](/build/forward-auth/) and [LDAP](/build/ldap/) know an actor by their
+  nickname, so the hold keeps a new account from being taken for the old one.
+- A manager or a directory can give the held nickname to someone else at once.
 
 Accounts a directory provisions over SCIM keep the name and addresses the directory gives them.
 
