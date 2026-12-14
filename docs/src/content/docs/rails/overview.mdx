@@ -16,9 +16,9 @@ one of three modes:
 In Engine mode, masks keeps its own database, session, and secrets. Your app is in charge.
 
 :::note
-A masks server of its own, with your Rails app in Client mode, is the simpler way to run masks,
-and more than one app can sign in through it. Engine mode fits one app that wants sign-in inside
-its own process.
+In many cases, Client mode is the recommended way to run a Rails app. You host a separate masks
+server, independent of your app. Engine mode is intended for embedded, self-contained
+applications.
 :::
 
 ## Get started
