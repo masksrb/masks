@@ -73,12 +73,18 @@ module Api
     def index
       render json: Order.where(actor_id: masks_actor.id)
     end
+
+    def destroy
+      return head(:forbidden) unless masks_scope?("orders:write")
+      Order.find(params[:id]).destroy!
+    end
   end
 end
 ```
 
 The client sends `Authorization: Bearer` with an access token your masks issued. `masks_actor` is
-the person the token was issued to, and the token must carry the `orders` scope. The
+the person the token was issued to, and the token must carry the `orders` scope. `masks_token` is
+the token, and `masks_scope?` asks it for a scope the route did not. The
 [engine mode test](https://github.com/masksrb/masks/blob/main/test/provider/engine_mode_test.rb) mints tokens with and without the scope,
 for this app and for another, and sends each to the host app's `/api`.
 
@@ -252,8 +258,9 @@ end
 ```
 
 `sign_in` comes from `Masks::Testing`, which the generator includes in `test/test_helper.rb`. It
-creates the actor when the tenant has none. [Developers](/rails/developers/#automated-testing)
-has the rest, and the [testing test](https://github.com/masksrb/masks/blob/main/test/provider/testing_test.rb) covers each helper against the
+creates the actor when the tenant has none. `with_token scopes: "orders"` sends an access token on
+every request instead, and `assert_event "session.started"` reads the audit log.
+[Developers](/rails/developers/#automated-testing) has the rest, and the [testing test](https://github.com/masksrb/masks/blob/main/test/provider/testing_test.rb) covers each helper against the
 host app.
 
 ## Captcha

@@ -46,6 +46,28 @@ module Masks
       end
     end
 
+    class << self
+      def mounts_for(request)
+        request.env["masks.mounts"] ||= Server::WellKnown.remembered(::Rails.application.routes.tap(&:routes)).select do |_path, route|
+          route.app.respond_to?(:matches?) ? route.app.matches?(request) : true
+        end
+      end
+
+      def mount_for(request)
+        mounts_for(request).first&.first
+      end
+
+      def app_origin(request)
+        "#{request.base_url}#{request.script_name}"
+      end
+
+      def issuer_origin(request)
+        mount = mount_for(request)
+
+        mount && "#{app_origin(request)}#{mount}"
+      end
+    end
+
     class Middleware
       def initialize(app)
         @app = app
@@ -91,9 +113,7 @@ module Masks
         end
 
         def mounts_for(request)
-          request.env["masks.mounts"] ||= Server::WellKnown.remembered(routes).select do |_path, route|
-            route.app.respond_to?(:matches?) ? route.app.matches?(request) : true
-          end
+          Routes.mounts_for(request)
         end
 
         def admit_session(request, rule)
@@ -181,17 +201,15 @@ module Masks
         end
 
         def app_origin(request)
-          "#{request.base_url}#{request.script_name}"
+          Routes.app_origin(request)
         end
 
         def mount_for(request)
-          mounts_for(request).first&.first
+          Routes.mount_for(request)
         end
 
         def issuer_origin(request)
-          mount = mount_for(request)
-
-          mount && "#{app_origin(request)}#{mount}"
+          Routes.issuer_origin(request)
         end
 
         def login_url(request)

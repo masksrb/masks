@@ -49,6 +49,23 @@ class DashboardTest < ActionDispatch::IntegrationTest
 
     assert_response :success
   end
+
+  test "a client's token without the scope is refused" do
+    with_token scopes: "openid"
+
+    get api_orders_path, as: :json
+
+    assert_response :forbidden
+  end
+
+  test "a wrong password is recorded against the account" do
+    ada = actor "ada"
+
+    post masks_server.login_path, params: { event: "identify", identifier: "ada" }, as: :json
+    post masks_server.login_path, params: { event: "password", password: "wrong" }, as: :json
+
+    assert_event "login.refused", actor: ada, factor: "password"
+  end
 end
 ```
 
@@ -63,8 +80,14 @@ creates the tenant too when the test database has none. So a test needs no seed 
 
 It works the same in a controller, integration, or system test, and for `mask` in a controller and
 in routes alike. A mask with `with: :token` lets a signed-in actor through when they hold its
-scopes, and leaves `request.env["masks.token"]` as `nil`. An app that accepts tokens from another
-masks tests that with the [Ruby SDK's fake issuer](/reference/ruby/client/#masksclientfake).
+scopes, and leaves `masks_token` as `nil`. `with_token scopes: "orders"` sends a real access token
+instead, issued by the masks mounted in the app, so the route reads it as a client's token would be
+read. An app that accepts tokens from another masks tests that with the
+[Ruby SDK's fake issuer](/reference/ruby/client/#masksclientfake).
+
+`assert_event "session.started", actor: ada` passes when masks recorded that event for the actor in
+the test's tenant, and `assert_no_event` the reverse. A keyword after `actor:` matches a detail of
+the event. [Event streams](/build/event-streams/) describes what each event carries.
 
 `actor "linus", scopes: "orders"` finds or creates an actor without signing in, and `masks_tenant`
 is the tenant. A query of your own on masks' tables runs inside

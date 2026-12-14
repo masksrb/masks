@@ -290,6 +290,19 @@ end
     assert_equal({ "actor" => actor.nickname, "scopes" => "openid read" }, JSON.parse(response.body))
   end
 
+  test "masks_scope? reads the token that passed, so a controller can ask for more than the route did" do
+    actor = create_actor
+    reading = mint(actor, scopes: "openid read")
+    ordering = mint(actor, scopes: "openid read orders")
+
+    get "/api/orders", headers: { "Authorization" => "Bearer #{reading.jwt}" }
+    assert_response :forbidden
+
+    get "/api/orders", headers: { "Authorization" => "Bearer #{ordering.jwt}" }
+    assert_response :success
+    assert_equal({ "orders" => [], "token" => true, "actor" => actor.nickname }, response.parsed_body)
+  end
+
   test "a token without the scope is refused with insufficient_scope" do
     token = mint(create_actor, scopes: "openid")
 

@@ -1,7 +1,19 @@
 module Masks
   module Testing
     class << self
-      attr_accessor :actor
+      attr_accessor :actor, :token
+    end
+
+    Token = Struct.new(:actor, :scopes, :client, :issued) do
+      def jwt_for(request)
+        origin = Routes.issuer_origin(request)
+        return nil if origin.nil?
+
+        issued[origin] ||= Server::Tenancy.switch(actor.tenant) do
+          issuer = Server::Issuer.new(actor.tenant, origin)
+          Server::AccessToken.issue!(issuer: issuer, actor: actor, client: client, scopes: scopes, audience: []).jwt
+        end
+      end
     end
 
     class Middleware
@@ -10,8 +22,15 @@ module Masks
       end
 
       def call(env)
+        token = Testing.token
         actor = Testing.actor
-        env[Routes::ACTOR] = actor if actor && !env.key?(Routes::ACTOR)
+
+        if token && !env.key?("HTTP_AUTHORIZATION") && !env.key?(Routes::ACTOR)
+          jwt = token.jwt_for(ActionDispatch::Request.new(env))
+          env["HTTP_AUTHORIZATION"] = "Bearer #{jwt}" if jwt
+        elsif actor && !env.key?(Routes::ACTOR)
+          env[Routes::ACTOR] = actor
+        end
 
         @app.call(env)
       end
@@ -19,24 +38,36 @@ module Masks
 
     def self.included(base)
       if base.respond_to?(:teardown)
-        base.teardown { Masks::Testing.actor = nil }
+        base.teardown { Masks::Testing.forget! }
       elsif base.respond_to?(:after)
-        base.after { Masks::Testing.actor = nil }
+        base.after { Masks::Testing.forget! }
       end
+    end
+
+    def self.forget!
+      self.actor = nil
+      self.token = nil
     end
 
     def sign_in(who = "ada", **attributes)
       signed = who.is_a?(Server::Actor) ? who : actor(who, **attributes)
 
       Testing.actor = signed
+      Testing.token = nil
       test_request&.env&.store(Routes::ACTOR, signed)
 
       signed
     end
 
     def sign_out
-      Testing.actor = nil
+      Testing.forget!
       test_request&.env&.delete(Routes::ACTOR)
+    end
+
+    def with_token(scopes:, client: nil, actor: nil)
+      held = actor || Testing.actor || self.actor
+
+      Testing.token = Token.new(held, Server::Scopes.join(scopes), client, {})
     end
 
     def actor(nickname = "ada", **attributes)
@@ -53,7 +84,35 @@ module Masks
       Server::Tenant.active.find_by(subdomain: subdomain) || Server::Tenant.create!(subdomain: subdomain, name: subdomain)
     end
 
+    def assert_event(action, actor: nil, **details)
+      held, recorded = masks_events(action, actor: actor, **details)
+
+      return if held
+
+      fail_event("no #{action} event was recorded for the tenant; it holds #{recorded.empty? ? 'no events' : recorded.join(', ')}")
+    end
+
+    def assert_no_event(action, actor: nil, **details)
+      held, _recorded = masks_events(action, actor: actor, **details)
+
+      fail_event("a #{action} event was recorded for the tenant") if held
+    end
+
     private
+
+      def masks_events(action, actor:, **details)
+        Server::Tenancy.switch(masks_tenant) do
+          scope = Server::Event.where(action: action.to_s)
+          scope = scope.where(actor_id: actor.id) if actor
+          scope = scope.where("details @> ?", details.deep_stringify_keys.to_json) if details.any?
+
+          [ scope.exists?, Server::Event.distinct.pluck(:action).sort ]
+        end
+      end
+
+      def fail_event(message)
+        raise(defined?(Minitest::Assertion) ? Minitest::Assertion : RuntimeError, message)
+      end
 
       def test_request
         request = instance_variable_get(:@request) if instance_variable_defined?(:@request)

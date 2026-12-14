@@ -7,7 +7,7 @@ Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature se
 
 | In a       | Use                                                              |
 | ---------- | ---------------------------------------------------------------- |
-| Controller | `mask`, then `masks_actor`.                                      |
+| Controller | `mask`, then `masks_actor`, `masks_token`, and `masks_scope?`.   |
 | Route      | `mask "/admin"`, or `with: :token` for an API.                   |
 | View       | `masks_actor.display_name` and `masks_server.login_path`.        |
 | API        | `request.env["masks.token"]`, the token that passed.             |
@@ -28,6 +28,8 @@ action and view.
 | `mask :new, :create`        | Only those actions do.                                                            |
 | `mask except: :index`       | Every action but those.                                                           |
 | `masks_actor`               | The actor who signed in, a `Masks::Server::Actor`, or `nil`.                      |
+| `masks_token`               | The `Masks::Server::AccessToken` that passed a `with: :token` route mask, or `nil`. |
+| `masks_scope?("orders")`    | Whether the token that passed covers the scope, or the signed-in actor holds it when no token passed. |
 | `masks_server`              | The engine's route helpers.                                                       |
 | `Masks::Server::Current.actor` | The same actor from a model, a mailer, or a view, for the rest of the request. |
 | `Masks::Server.actor_for(request)` | The same actor from any request, such as an Action Cable connection, or `nil`. |
@@ -193,9 +195,15 @@ and system specs. Each method works in a controller, integration, or system test
 | `sign_out`                               | Signs the actor out. The end of the test or example does the same.           |
 | `actor "linus", email: "l@example.com"`  | Finds or creates an actor without signing in.                                |
 | `masks_tenant`                           | The tenant `config.masks.tenant` names, created when the database has none.  |
+| `with_token scopes: "orders"`            | Sends an access token with those scopes on every request, issued to the signed-in actor, or to `ada`. |
+| `with_token scopes: "orders", client: c` | The client the token is issued to.                                           |
+| `assert_event "session.started"`         | Passes when the tenant's audit log holds the event. `actor:` and any detail narrow it. |
+| `assert_no_event "login.refused"`        | Passes when it does not.                                                     |
 
 A signed-in actor passes `mask` in a controller, `mask` in routes, and `with: :token` when they
-hold its scopes. With tests run in threads, one actor is signed in per process.
+hold its scopes. With `with_token`, requests carry the token in place of the session, so a
+`with: :token` route reads it as `masks_token`, and a page under `mask` sends them to sign in.
+With tests run in threads, one actor is signed in per process.
 [Developers](/rails/developers/#automated-testing) shows a test.
 
 ## The sign-in pages

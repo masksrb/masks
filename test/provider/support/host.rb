@@ -22,6 +22,7 @@ module Host
     config.action_mailer.delivery_method = :test
     config.active_record.maintain_test_schema = false
     config.session_store :cookie_store, key: "_host_session"
+    config.cache_store = :memory_store
 
     config.masks.mode = :engine
     config.masks.database = :masks
@@ -51,7 +52,13 @@ class DashboardController < ActionController::Base
   end
 
   def api
-    render json: { actor: request.env["masks.actor"]&.nickname, scopes: request.env["masks.token"]&.scopes }
+    render json: { actor: request.env["masks.actor"]&.nickname, scopes: masks_token&.scopes }
+  end
+
+  def orders
+    return head(:forbidden) unless masks_scope?("orders")
+
+    render json: { orders: [], token: masks_token.present?, actor: masks_actor&.nickname }
   end
 
   def profile
@@ -127,6 +134,7 @@ Rails.application.routes.draw do
   get "/privateer", to: "dashboard#read_note"
   get "/reports/:id/edit", to: "dashboard#show"
   get "/api/things", to: "dashboard#api"
+  get "/api/orders", to: "dashboard#orders"
   post "/note", to: "dashboard#note"
   get "/profile", to: "dashboard#profile"
   patch "/profile", to: "dashboard#profile"

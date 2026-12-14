@@ -35,5 +35,8 @@ class EngineModeTest < ActionDispatch::IntegrationTest
     JSON.parse(response.body)
   end
 
-  teardown { Masks::Server::Tenancy.clear! }
+  teardown do
+    Masks::Server::Tenancy.clear!
+    Rails.cache.clear
+  end
 end

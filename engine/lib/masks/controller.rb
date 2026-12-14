@@ -19,6 +19,22 @@ module Masks
       @masks_actor = request.env.fetch(Routes::ACTOR) { Server.actor_for(request) }
     end
 
+    def masks_token
+      request.env[Routes::TOKEN]
+    end
+
+    def masks_scope?(*scopes)
+      wanted = Server::Scopes.list(scopes.flatten)
+
+      if (token = masks_token)
+        Server::Scopes.covers?(token.scopes, wanted)
+      elsif (actor = masks_actor)
+        wanted.all? { |scope| actor.holds?(scope) }
+      else
+        false
+      end
+    end
+
     def require_masks_actor!
       redirect_to masks_server.login_path(return_to: request.fullpath) unless masks_actor
     end
