@@ -1,8 +1,7 @@
 module Masks
   module Server
     class Signup
-      FIELDS = %w[nickname email name phone].freeze
-      ASKED = %w[nickname email phone].freeze
+      FIELDS = SignInPolicy::SIGNUP_FIELDS
       ACTIVE = "active".freeze
       INVITED = "invited".freeze
       PENDING_CONFIRMATION = "pending_confirmation".freeze
@@ -32,10 +31,9 @@ module Masks
         closed!
 
         values = normalized(fields)
-        @invited = password.nil?
 
-        describe(values)
-        credit(password)
+        policy.signup_refusals(values).each { |reason, field| refuse(reason, field) }
+        refuse(policy.password_refusal(password), "password") if password
         refused!
 
         Actor.transaction do
@@ -57,15 +55,15 @@ module Masks
         end
 
         settle
-        @transfer = transfer_for(password) if sign_in
+        @transfer = transfer_for if sign_in
 
         self
       end
 
       def status
         return PENDING_APPROVAL if actor.pending_approval_at.present?
-        return INVITED if @invited
-        return PENDING_CONFIRMATION if confirming?
+        return INVITED unless actor.password?
+        return PENDING_CONFIRMATION if policy.confirms_email?(actor)
 
         ACTIVE
       end
@@ -94,27 +92,10 @@ module Masks
 
         def normalized(fields)
           FIELDS.to_h do |field|
-            value = ASKED.include?(field) && !policy.asks?(field) ? nil : fields[field]
+            value = SignInPolicy::ASKED_FIELDS.include?(field) && !policy.asks?(field) ? nil : fields[field]
 
             [ field, Actor.normalize_value_for(field.to_sym, value) ]
           end
-        end
-
-        def describe(values)
-          ASKED.each { |field| refuse("missing-#{field}", field) if policy.requires?(field) && values[field].blank? }
-
-          refuse("missing-identifier") if values["nickname"].blank? && values["email"].blank?
-          refuse("invalid-phone", "phone") if values["phone"].present? && Senders::Sms.number(values["phone"]).nil?
-          refuse("signup-domain-refused", "email") if values["email"].present? && !policy.admits?(values["email"])
-        end
-
-        def credit(password)
-          return if password.nil?
-          return refuse("factor-not-offered", "password") unless policy.first_factor?(:password)
-
-          refusal = Passwords.refusal(password, policy)
-
-          refuse(refusal, "password") if refusal
         end
 
         def unsaved(actor)
@@ -138,6 +119,8 @@ module Masks
         end
 
         def refuse(reason, field = nil)
+          return if reason.nil?
+
           @refusals << { "field" => field, "reason" => reason }.compact
         end
 
@@ -148,29 +131,21 @@ module Masks
         def settle
           Event.record!(Event::ACCOUNT_CREATED, actor: actor, by: nil, client: client, signup: true, api: true, policy: policy.key)
 
-          if @invited
+          if actor.password?
+            Verifications.open(actor: actor, journey: journey) unless policy.confirmation == SignInPolicy::CODE
+          else
             @invitation_url = Invitations.open(actor: actor, journey: journey)[:url]
-          elsif policy.confirmation != SignInPolicy::CODE
-            Verifications.open(actor: actor, journey: journey)
           end
 
           Confirmations.request_approval(actor, journey: journey) if actor.pending_approval_at.present?
         end
 
-        def transfer_for(password)
-          session = Session.start!(
-            actor: actor,
-            amr: password ? [ "pwd" ] : [],
-            policy: policy,
-            first_factor: password ? { "factor" => "password" } : {}
+        def transfer_for
+          SessionTransfer.from_signup!(
+            actor: actor, client: client, policy: policy,
+            amr: actor.password? ? [ "pwd" ] : [],
+            first_factor: actor.password? ? { "factor" => "password" } : {}
           )
-
-          SessionTransfer.from_signup!(session, client: client)
-        end
-
-        def confirming?
-          actor.email.present? && actor.email_verified_at.nil? &&
-            (policy.email_verified || [ SignInPolicy::CODE, SignInPolicy::LINK ].include?(policy.confirmation))
         end
     end
   end

@@ -4,7 +4,7 @@ module Masks
       include TokenPresented
 
       rate_limit **Throttle.limits(:signup),
-                 by: -> { [ current_tenant.id, signup_caller ].join(":") },
+                 by: -> { [ current_tenant.id, claimed_client_id.presence || request.remote_ip ].join(":") },
                  with: Throttle.refused(:signup) {
                    render json: {
                      "error" => "slow_down",
@@ -15,19 +15,17 @@ module Masks
       def create
         client = authenticate_client!
 
-        if client.public?
-          raise Policy::Denied.new("unauthorized_client", "a public client cannot sign people up", status: :forbidden)
-        end
-
-        unless client.unattended_scopes.include?(Scopes::SIGNUP)
-          raise Policy::Denied.new("unauthorized_client", "this client does not hold #{Scopes::SIGNUP}", status: :forbidden)
+        unless client.signs_up?
+          raise Policy::Denied.new("unauthorized_client",
+                                   "only an approved client with a secret or key that holds #{Scopes::SIGNUP} signs people up",
+                                   status: :forbidden)
         end
 
         signup = Signup.new(client: client, journey: Journey.new(kind: Journey::SIGN_IN, client: client))
         signup.create!(
           params.permit(*Signup::FIELDS).to_h,
-          password: params[:password].presence&.to_s,
-          sign_in: ActiveModel::Type::Boolean.new.cast(params[:sign_in]) == true
+          password: params[:password]&.to_s.then { |held| held unless held.nil? || held.empty? },
+          sign_in: params[:sign_in].to_s == "true"
         )
 
         response.headers["Cache-Control"] = "no-store"
@@ -39,18 +37,6 @@ module Masks
           "refusals" => refusal.refusals
         }, status: :bad_request
       end
-
-      private
-
-        def signup_caller
-          named = params[:client_id].presence
-
-          if named.nil? && ActionController::HttpAuthentication::Basic.has_basic_credentials?(request)
-            named = ActionController::HttpAuthentication::Basic.user_name_and_password(request).first.presence
-          end
-
-          named ? "client:#{named}" : "ip:#{request.remote_ip}"
-        end
     end
   end
 end

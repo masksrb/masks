@@ -4,6 +4,8 @@ module Masks
       include TenantScoped
       include Archivable
 
+      SIGNUP_FIELDS = %w[nickname email name phone].freeze
+      ASKED_FIELDS = %w[nickname email phone].freeze
       OFF = "off".freeze
       OPTIONAL = "optional".freeze
       REQUIRED = "required".freeze
@@ -82,6 +84,26 @@ module Masks
 
       def requires?(field)
         public_send(field) == REQUIRED
+      end
+
+      def signup_refusals(values)
+        refusals = ASKED_FIELDS.filter_map { |field| [ "missing-#{field}", field ] if requires?(field) && values[field].blank? }
+
+        refusals << [ "missing-identifier", nil ] if values["nickname"].blank? && values["email"].blank?
+        refusals << [ "invalid-phone", "phone" ] if values["phone"].present? && Senders::Sms.number(values["phone"]).nil?
+        refusals << [ "signup-domain-refused", "email" ] if values["email"].present? && !admits?(values["email"])
+        refusals
+      end
+
+      def password_refusal(password)
+        return "factor-not-offered" unless first_factor?(:password)
+
+        Passwords.refusal(password, self)
+      end
+
+      def confirms_email?(actor)
+        actor.email_unconfirmed? &&
+          (email_verified || (actor.signed_up_at.present? && [ CODE, LINK ].include?(confirmation)))
       end
 
       def first_factor?(factor)

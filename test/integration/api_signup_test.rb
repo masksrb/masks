@@ -27,14 +27,18 @@ module Masks
                                consent_required: false)
 
         within(@tenant) do
-          @secret = client.issue_secret! if client.secret?
+          secrets[client.client_id] = client.issue_secret! if client.secret?
           client.save!
         end
 
         client
       end
 
-      def sign_up(client: @client, secret: @secret, **fields)
+      def secrets
+        @secrets ||= {}
+      end
+
+      def sign_up(client: @client, secret: secrets[client.client_id], **fields)
         perform_enqueued_jobs do
           post "/signup", params: { client_id: client.client_id, client_secret: secret, **fields }.compact
         end
@@ -80,22 +84,23 @@ module Masks
         assert_response :redirect, auth_data.inspect
         assert code_from.present?
         within(@tenant) do
-          held = Session.where(actor: created)
-          assert_equal 2, held.count
-          assert_equal 1, held.where(revoked_at: nil).count
-          assert_equal [ "pwd" ], held.where(revoked_at: nil).sole.amr
+          held = Session.where(actor: created).sole
+          assert_equal [ "pwd" ], held.amr
+          assert_equal "password", held.first_factor
         end
       end
 
-      test "a transfer the browser cannot use still ends the signup session" do
+      test "a signup starts no session of its own, and a transfer the browser cannot use is spent" do
         body = sign_up(email: "ada@example.com", password: PASSWORD, sign_in: true)
         created = actor
+
+        assert_equal 0, within(@tenant) { Session.where(actor: created).count }
 
         sign_in_as(@owner)
         authorize(client_id: @client.client_id, session_transfer_token: body["session_transfer_token"])
 
         within(@tenant) do
-          assert_equal 0, Session.where(actor: created, revoked_at: nil).count
+          assert_equal 0, Session.where(actor: created).count
           assert_nil SessionTransfer.claim(body["session_transfer_token"])
         end
       end
@@ -154,7 +159,7 @@ module Masks
       test "a client without masks:signup is refused" do
         plain = signup_client(scopes: "openid profile email")
 
-        body = sign_up(client: plain, secret: @secret, email: "ada@example.com", password: PASSWORD)
+        body = sign_up(client: plain, email: "ada@example.com", password: PASSWORD)
 
         assert_response :forbidden
         assert_equal "unauthorized_client", body["error"]

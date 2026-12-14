@@ -64,14 +64,6 @@ module Masks
           client
         end
 
-        def claimed_client_id
-          basic = ActionController::HttpAuthentication::Basic
-
-          named, = basic.user_name_and_password(request) if basic.has_basic_credentials?(request)
-
-          (named.presence || params[:client_id]).to_s
-        end
-
         def not_enrolled
           render json: {
             "error" => "invalid_request",

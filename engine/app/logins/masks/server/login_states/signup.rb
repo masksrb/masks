@@ -122,7 +122,7 @@ module Masks
             return if held.present? && !held["editing"] && !identifying?
             return unless permitted?
 
-            values = %w[nickname email name phone].to_h do |field|
+            values = SignInPolicy::SIGNUP_FIELDS.to_h do |field|
               [ field, Masks::Server::Actor.normalize_value_for(field.to_sym, update(field)) ]
             end
 
@@ -162,16 +162,8 @@ module Masks
           end
 
           def described?(values)
-            policy = login.policy
-
             kept do
-              %w[nickname email phone].each do |field|
-                warn! "missing-#{field}", field: field if policy.requires?(field) && values[field].blank?
-              end
-
-              warn! "missing-identifier" if values["nickname"].blank? && values["email"].blank?
-              warn! "invalid-phone", field: "phone" if values["phone"].present? && Senders::Sms.number(values["phone"]).nil?
-              warn! "signup-domain-refused", field: "email" if values["email"].present? && !policy.admits?(values["email"])
+              login.policy.signup_refusals(values).each { |reason, field| warn! reason, field: field }
             end
           end
 
@@ -183,9 +175,9 @@ module Masks
 
           def claim
             return if held.blank? || held["editing"] || !crediting?
-            return warn!("factor-not-offered") unless login.policy.first_factor?(:password)
+            refusal = login.policy.password_refusal(password)
 
-            refusal = Passwords.refusal(password, login.policy)
+            return warn!(refusal) if refusal == "factor-not-offered"
 
             credited = kept do
               warn! refusal, field: "password" if refusal

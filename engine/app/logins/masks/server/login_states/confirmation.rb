@@ -95,8 +95,7 @@ module Masks
             return false if actor.public_send(channel).blank? || actor.public_send(CHANNELS[channel][:verified]).present?
 
             if channel == ConfirmationCode::EMAIL
-              policy.email_verified ||
-                (actor.signed_up_at.present? && [ SignInPolicy::CODE, SignInPolicy::LINK ].include?(policy.confirmation))
+              policy.confirms_email?(actor)
             else
               policy.asks?(:phone) && policy.phone_verified
             end

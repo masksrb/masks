@@ -58,6 +58,15 @@ module Masks
           end
         end
 
+        def claimed_client_id
+          basic = ActionController::HttpAuthentication::Basic
+
+          named, = basic.user_name_and_password(request) if basic.has_basic_credentials?(request)
+          named = ClientAssertion.issuer_of(params[:client_assertion]) if named.blank? && params[:client_assertion].present?
+
+          (named.presence || params[:client_id]).to_s
+        end
+
         def client_refused!(description = "client authentication failed")
           raise Policy::Denied.new("invalid_client", description, status: :unauthorized)
         end

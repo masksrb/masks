@@ -160,6 +160,10 @@ module Masks
         Scopes.unattended(scope_list)
       end
 
+      def signs_up?
+        !public? && !archived? && approved? && unattended_scopes.include?(Scopes::SIGNUP)
+      end
+
       def scope_list
         Scopes.union(required_scopes, offered_scopes)
       end
