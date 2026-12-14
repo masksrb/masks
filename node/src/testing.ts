@@ -330,9 +330,9 @@ export class Fake {
     }
 
     const code = random();
-    const transferred = this.transfers.get(
-      asked.get("session_transfer_token") ?? "",
-    );
+    const transferKey = asked.get("session_transfer_token") ?? "";
+    const transferred = this.transfers.get(transferKey);
+    this.transfers.delete(transferKey);
     const sub = options.sub ?? transferred ?? "ada";
     const scope = options.scope ?? asked.get("scope") ?? "";
 

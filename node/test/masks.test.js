@@ -1234,6 +1234,16 @@ test("the transfer token signs that person in, and signIn false asks for none", 
   const signedIn = await client.complete(new URL(back).searchParams, started);
   assert.equal(signedIn.claims.sub, "grace");
 
+  const again = await client.start({
+    redirectURI: "https://app.test/callback",
+    sessionTransferToken: signup.session_transfer_token,
+  });
+  const reused = await client.complete(
+    new URL(held.authorize(again.url)).searchParams,
+    again,
+  );
+  assert.equal(reused.claims.sub, "ada");
+
   const invited = await client.signUp({
     email: "ada2@example.com",
     signIn: false,
@@ -1275,8 +1285,10 @@ test("a public client cannot sign people up", async () => {
   const issuer = await Issuer.discover(held.url);
   const tv = new Client({ issuer, id: "tv" });
 
-  await assert.rejects(
-    tv.signUp({ email: "x@example.com" }),
-    /client secret or key/,
-  );
+  await assert.rejects(tv.signUp({ email: "x@example.com" }), (error) => {
+    assert.ok(error instanceof MasksError);
+    assert.equal(error.code, "invalid_client");
+    assert.match(error.message, /client secret or key/);
+    return true;
+  });
 });
