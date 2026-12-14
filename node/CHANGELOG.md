@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.7.0](https://github.com/masksrb/masks/compare/node-v0.6.0...node-v0.7.0) (2026-12-14)
+
+
+### Features
+
+* **node:** signUp creates an account and hands the browser to masks ([f1fabec](https://github.com/masksrb/masks/commit/f1fabec4c2c98fd4c1ab6a469965a43d369d5403))
+
+
+### Fixes
+
+* **node:** a public client's signUp throws a Refused, and the fake consumes transfer tokens ([34c917b](https://github.com/masksrb/masks/commit/34c917bb7c03d78bfcbb22d5202379618ce71e08))
+
+
+### Refactoring
+
+* **node:** loginURL takes sessionTransferToken, and signUp leaves the public-client refusal to masks ([4387ef8](https://github.com/masksrb/masks/commit/4387ef85c6b4a86a40342479f7a7468ee0d4b063))
+
 ## [0.6.0](https://github.com/masksrb/masks/compare/node-v0.5.0...node-v0.6.0) (2026-12-09)
 
 

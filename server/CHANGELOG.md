@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.24.0](https://github.com/masksrb/masks/compare/server-v0.23.0...server-v0.24.0) (2026-12-14)
+
+
+### Features
+
+* **engine:** every event is a notification, caught failures reach Rails.error, and /up and /metrics answer under the mount ([36968b2](https://github.com/masksrb/masks/commit/36968b2653f324b991ed1311280d9ff8b07fa61e))
+* **engine:** sign-in and signup can ask for a captcha from Prosopo Procaptcha ([#269](https://github.com/masksrb/masks/issues/269)) ([e4a03d1](https://github.com/masksrb/masks/commit/e4a03d1a6c4537f3b7c04028f8f5e57212b19ea4))
+* **engine:** the activity log says each event's details in plain words, and the overview and device list read at a glance ([0ddbdba](https://github.com/masksrb/masks/commit/0ddbdba2d9ff45503f15f43e1cc9890aca7a5e98))
+* **engine:** the overview puts recent activity under a shorter sign-in chart that leads with the period's total ([7fb1d0e](https://github.com/masksrb/masks/commit/7fb1d0e4e090d8973df68eade7cff368cbccb3d4))
+
+
+### Fixes
+
+* **engine:** a Prosopo answer that names no host is refused ([a76f9d7](https://github.com/masksrb/masks/commit/a76f9d7436fc98486c7bb0977ea03c0c784f3985))
+
 ## [0.23.0](https://github.com/masksrb/masks/compare/server-v0.22.0...server-v0.23.0) (2026-12-14)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/masksrb/masks/compare/swift-v0.6.0...swift-v0.7.0) (2026-12-14)
+
+
+### Features
+
+* **swift:** a person carries their picture, read from the picture claim or the avatars in the ID token ([58ace0a](https://github.com/masksrb/masks/commit/58ace0ab757177f9f60b6ac4683bb63e3f49816a))
+
 ## [0.6.0](https://github.com/masksrb/masks/compare/swift-v0.5.0...swift-v0.6.0) (2026-12-14)
 
 
