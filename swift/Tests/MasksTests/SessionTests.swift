@@ -265,6 +265,26 @@ import Testing
         #expect(fake.requests(to: "/userinfo").isEmpty)
     }
 
+    @Test func aRefreshedIdTokenGivesThePersonTheirPicture() async throws {
+        let fake = Fake()
+        let photo = "https://masks.example/avatars/ada/photo/abc"
+        fake.on("POST", "/token") { _ in
+            (200, ["access_token": "access-2", "expires_in": 900,
+                   "id_token": Fake.idToken(["sub": "ada", "masks:avatars": ["photo": photo, "identicon": "https://masks.example/avatars/ada/identicon/def"]])])
+        }
+        let session = Session(account: signedIn(as: "ada"), transport: fake, vault: MemoryVault())
+
+        #expect(try await session.accessToken() == "access-2")
+        #expect(await session.account.person?.picture == URL(string: photo))
+        #expect(await session.account.person?.name == "Ada Lovelace")
+    }
+
+    @Test func aPictureThatIsNotAWebAddressIsLeftOut() {
+        let person = Person(claims: ["sub": "ada", "picture": "javascript:alert(1)", "masks:avatars": ["identicon": "file:///etc/passwd"]])
+
+        #expect(person?.picture == nil)
+    }
+
     @Test func aRefreshedIdTokenForAnotherPersonIsRefused() async throws {
         let fake = Fake()
         fake.on("POST", "/token") { _ in

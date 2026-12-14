@@ -47,12 +47,14 @@ public struct Person: Codable, Sendable, Equatable {
     public let name: String?
     public let email: String?
     public let nickname: String?
+    public let picture: URL?
 
-    public init(subject: String, name: String? = nil, email: String? = nil, nickname: String? = nil) {
+    public init(subject: String, name: String? = nil, email: String? = nil, nickname: String? = nil, picture: URL? = nil) {
         self.subject = subject
         self.name = name
         self.email = email
         self.nickname = nickname
+        self.picture = picture
     }
 
     public var shown: String {
@@ -72,7 +74,8 @@ public struct Person: Codable, Sendable, Equatable {
     public func filled(from other: Person) -> Person {
         guard other.subject == subject else { return self }
 
-        return Person(subject: subject, name: name ?? other.name, email: email ?? other.email, nickname: nickname ?? other.nickname)
+        return Person(subject: subject, name: name ?? other.name, email: email ?? other.email, nickname: nickname ?? other.nickname,
+                      picture: picture ?? other.picture)
     }
 
     public init?(idToken: String?) {
@@ -88,6 +91,10 @@ public struct Person: Codable, Sendable, Equatable {
         self.name = claims["name"] as? String
         self.email = claims["email"] as? String
         self.nickname = claims["preferred_username"] as? String ?? claims["nickname"] as? String
+        let avatars = claims["masks:avatars"] as? [String: Any]
+        self.picture = [claims["picture"], avatars?["photo"], avatars?["identicon"]]
+            .lazy.compactMap { ($0 as? String).flatMap(URL.init(string:)) }
+            .first { ["https", "http"].contains($0.scheme?.lowercased()) }
     }
 }
 
