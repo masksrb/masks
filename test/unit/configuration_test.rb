@@ -41,6 +41,27 @@ module Masks
         assert_equal "hunter2", config.smtp_settings[:password]
       end
 
+      test "an empty credential counts as unset, and a list is joined as the variable would be" do
+        config = Configuration.defaults(credentials: { setup_token: "", tenants: %w[demo acme], mail_from: nil })
+
+        assert_nil config.setup_token
+        assert_nil config.mail_from
+        assert_equal %w[demo acme], config.tenants
+      end
+
+      test "a mistyped credential is refused at boot, as the variable is" do
+        held = Configuration.credentials_held
+
+        { manage: "flase", pkce_required: "ture" }.each do |key, value|
+          Configuration.credentials_held = { key => value }
+          error = assert_raises(RuntimeError) { validate!(cache_store: :solid_cache_store) }
+
+          assert_match "MASKS_#{key.upcase} is #{value.inspect}", error.message
+        end
+      ensure
+        Configuration.credentials_held = held
+      end
+
       test "the environment wins over the credentials, and an empty variable counts as unset" do
         held = ENV["MASKS_SETUP_TOKEN"]
         ENV["MASKS_SETUP_TOKEN"] = "a-token-from-the-environment"
@@ -65,10 +86,15 @@ module Masks
             def encrypted(path, key_path:) = ::Rails.application.encrypted(path, key_path: key_path)
           end.new(ActiveSupport::OrderedOptions.new.tap { |held| held.credentials = ActiveSupport::InheritableOptions.new(content_path: content_path, key_path: key_path) })
 
+          held = Configuration.credentials_held
+
           assert_equal({ metrics_token: "a-token-kept-in-credentials" }, Configuration.credentials(app))
-          assert_nil Configuration.credentials(app.class.new(ActiveSupport::OrderedOptions.new.tap { |held|
-            held.credentials = ActiveSupport::InheritableOptions.new(content_path: Pathname(dir).join("missing.yml.enc"), key_path: key_path)
+          assert_equal "a-token-kept-in-credentials", Configuration.setting("MASKS_METRICS_TOKEN")
+          assert_nil Configuration.credentials(app.class.new(ActiveSupport::OrderedOptions.new.tap { |options|
+            options.credentials = ActiveSupport::InheritableOptions.new(content_path: Pathname(dir).join("missing.yml.enc"), key_path: key_path)
           }))
+        ensure
+          Configuration.credentials_held = held
         end
       end
 

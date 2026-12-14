@@ -90,7 +90,7 @@ class RecordsTest < ActionDispatch::IntegrationTest
   test "a job enqueued outside any tenant runs outside any tenant, as before" do
     data = HostJob.new.serialize
 
-    assert_not data.key?("tenant")
+    assert_not data.key?("masks_tenant")
     assert_nil HostJob.deserialize(data).masks_tenant
     assert_nothing_raised { HostJob.perform_now }
   end
@@ -98,5 +98,20 @@ class RecordsTest < ActionDispatch::IntegrationTest
   test "masks' own jobs keep their tenant rule" do
     assert_operator Masks::Server::ApplicationJob, :<, Masks::Job
     assert_operator Masks::Server::ApplicationJob, :<, Masks::Server::Tenancy::Job
+  end
+
+  test "a host job keeps a tenant key of its own, and carries the masks tenant beside it" do
+    job = Masks::Server::Tenancy.switch(masks_tenant) { HostJob.new }
+    data = job.serialize.merge("tenant" => "acme")
+
+    assert_equal masks_tenant.uuid, data["masks_tenant"]
+    assert_equal masks_tenant, HostJob.deserialize(data).masks_tenant
+  end
+
+  test "a job masks runs across tenants carries no tenant from the request that enqueued it" do
+    data = Masks::Server::Tenancy.switch(masks_tenant) { Masks::Server::CleanupJob.new.serialize }
+
+    assert_equal Masks::Server::Tenancy::Job::EVERY, data["tenant"]
+    assert_not data.key?("masks_tenant")
   end
 end

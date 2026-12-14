@@ -58,6 +58,7 @@ class MailerGeneratorTest < Rails::Generators::TestCase
     assert_file "app/views/masks/server/actor_mailer/invitation.html.erb"
     assert_file "app/views/masks/server/actor_mailer/invitation.text.erb"
     assert_file "app/views/masks/server/actor_mailer/_message.html.erb"
+    assert_file "app/views/masks/server/sender_mailer/trial.html.erb"
     assert_no_file "app/views/masks/server/logins/_identify.html.erb"
   end
 end
@@ -92,6 +93,15 @@ class ClientGeneratorTest < Rails::Generators::TestCase
     run_generator %w[kiosk --redirect-uri https://kiosk.example.com/callback]
 
     assert_file "db/seeds.rb", "Rails.logger.info(\"seeding\")\n\nMasks.seed do\n  client \"kiosk\", redirect_uris: [\"https://kiosk.example.com/callback\"]\nend\n"
+  end
+
+  test "the rest of the seed file is kept byte for byte, backslashes included" do
+    held = "Masks.seed do\n  settings name: \"A\\\\B \\\\0\"\nend\n\nputs \"done\"\n"
+    File.write(File.join(destination_root, "db/seeds.rb"), held)
+
+    run_generator %w[kiosk --redirect-uri https://kiosk.example.com/callback]
+
+    assert_file "db/seeds.rb", held.sub("end\n", "  client \"kiosk\", redirect_uris: [\"https://kiosk.example.com/callback\"]\nend\n")
   end
 
   test "a client declared already is left alone" do

@@ -33,7 +33,7 @@ module Masks
         end
 
         if (block = held.match(/^Masks\.seed do\n(?<body>.*?)^end\n/m))
-          create_file path, held.sub(block[0], "Masks.seed do\n#{block[:body]}#{line}\nend\n"), force: true
+          create_file path, "#{block.pre_match}Masks.seed do\n#{block[:body]}#{line}\nend\n#{block.post_match}", force: true
         elsif held.empty?
           create_file path, "Masks.seed do\n#{line}\nend\n"
         else

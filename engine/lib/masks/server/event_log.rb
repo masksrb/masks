@@ -5,8 +5,12 @@ module Masks
 
       module_function
 
-      def write(payload)
-        ::Rails.logger.info(line(payload))
+      def call(event)
+        ::Rails.logger.info(line(event.payload))
+      end
+
+      def silenced?(_name)
+        !Server.config.log_events
       end
 
       def line(payload)

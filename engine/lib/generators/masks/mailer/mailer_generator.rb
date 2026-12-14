@@ -5,7 +5,8 @@ module Masks
     class MailerGenerator < ::Rails::Generators::Base
       source_root Masks::Server::Engine.root.join("app/views").to_s
 
-      PATHS = %w[layouts/masks/server/mailer.html.erb layouts/masks/server/mailer.text.erb masks/server/actor_mailer].freeze
+      PATHS = %w[layouts/masks/server/mailer.html.erb layouts/masks/server/mailer.text.erb masks/server/actor_mailer
+                 masks/server/sender_mailer].freeze
 
       desc "Copy the email layout and each email's template into app/views, so this app's copies win over the gem's."
 

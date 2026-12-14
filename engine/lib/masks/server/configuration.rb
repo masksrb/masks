@@ -22,18 +22,22 @@ module Masks
         private
 
           def credential(variable)
-            @credentials[variable.delete_prefix("MASKS_").downcase.to_sym]&.to_s
+            value = @credentials[variable.delete_prefix("MASKS_").downcase.to_sym]
+
+            (value.is_a?(Array) ? value.join(",") : value.to_s).presence
           end
       end
+
+      mattr_accessor :credentials_held
 
       module_function
 
       def credentials(app)
-        app.encrypted(app.config.credentials.content_path, key_path: app.config.credentials.key_path).config[:masks]
+        self.credentials_held = app.encrypted(app.config.credentials.content_path, key_path: app.config.credentials.key_path).config[:masks]
       end
 
       def setting(variable)
-        Settings.new(::Rails.application.credentials.config[:masks])[variable]
+        Settings.new(credentials_held)[variable]
       end
 
       def defaults(credentials: nil)
@@ -141,13 +145,15 @@ module Masks
                 "choose in /manage."
         end
 
-        if ENV["MASKS_MANAGE"].present? && !%w[true false 1 0].include?(ENV["MASKS_MANAGE"].downcase)
-          raise "MASKS_MANAGE is #{ENV['MASKS_MANAGE'].inspect}. Set it to false to serve no /manage and no manage " \
+        manage = setting("MASKS_MANAGE")
+        if manage && !%w[true false 1 0].include?(manage.downcase)
+          raise "MASKS_MANAGE is #{manage.inspect}. Set it to false to serve no /manage and no manage " \
                 "API, and run each tenant from a declared file or db/seeds.rb, or leave it unset to serve them."
         end
 
-        if ENV["MASKS_PKCE_REQUIRED"].present? && !%w[true false 1 0].include?(ENV["MASKS_PKCE_REQUIRED"].downcase)
-          raise "MASKS_PKCE_REQUIRED is #{ENV['MASKS_PKCE_REQUIRED'].inspect}. Set it to true or false, or leave it unset " \
+        pkce_required = setting("MASKS_PKCE_REQUIRED")
+        if pkce_required && !%w[true false 1 0].include?(pkce_required.downcase)
+          raise "MASKS_PKCE_REQUIRED is #{pkce_required.inspect}. Set it to true or false, or leave it unset " \
                 "to let each tenant's managers choose."
         end
 

@@ -48,9 +48,7 @@ module Masks
       end
 
       initializer "masks_server.event_log" do
-        ActiveSupport::Notifications.subscribe(NOTIFIED_PATTERN) do |event|
-          EventLog.write(event.payload) if Server.config.log_events
-        end
+        ActiveSupport::Notifications.subscribe(NOTIFIED_PATTERN, EventLog)
       end
 
       initializer "masks_server.tenant_setting" do

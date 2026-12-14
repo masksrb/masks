@@ -41,7 +41,7 @@ module Masks
       def record(event)
         controller = event.payload[:controller].to_s
 
-        return if UNCOUNTED.include?(controller)
+        return if UNCOUNTED.include?(controller) || !controller.start_with?("Masks::Server::")
 
         route = route_for(controller)
         seconds = event.duration / 1000.0

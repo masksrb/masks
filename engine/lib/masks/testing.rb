@@ -24,10 +24,10 @@ module Masks
       def call(env)
         token = Testing.token
         actor = Testing.actor
+        jwt = token.jwt_for(ActionDispatch::Request.new(env)) if token && !env.key?("HTTP_AUTHORIZATION") && !env.key?(Routes::ACTOR)
 
-        if token && !env.key?("HTTP_AUTHORIZATION") && !env.key?(Routes::ACTOR)
-          jwt = token.jwt_for(ActionDispatch::Request.new(env))
-          env["HTTP_AUTHORIZATION"] = "Bearer #{jwt}" if jwt
+        if jwt
+          env["HTTP_AUTHORIZATION"] = "Bearer #{jwt}"
         elsif actor && !env.key?(Routes::ACTOR)
           env[Routes::ACTOR] = actor
         end

@@ -196,7 +196,9 @@ masks:
   smtp_password: the-password-for-MASKS_SMTP_ADDRESS
 ```
 
-A variable set in the environment wins over the same setting in the credentials.
+A variable set in the environment wins over the same setting in the credentials. masks reads the
+credentials once at boot, from the file Rails reads by default for that environment, so restart
+the app after you change one. A setting that holds a list, such as `tenants`, can be a YAML list.
 
 ## Server mode
 

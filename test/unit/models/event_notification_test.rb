@@ -45,13 +45,34 @@ module Masks
         assert_equal [ "actor.updated", "password.changed" ], every
       end
 
-      test "nothing is exported while no one listens" do
-        queries = []
-        callback = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] if payload[:sql].include?('"clients"') }
+      test "nothing is exported while no one listens and the event log is off" do
+        with_masks_config(log_events: false) do
+          assert_not ActiveSupport::Notifications.notifier.listening?("actor.updated.masks")
+        end
 
-        ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { record }
+        with_masks_config(log_events: true) do
+          assert ActiveSupport::Notifications.notifier.listening?("actor.updated.masks")
+        end
+      end
 
-        assert_empty queries
+      test "a subscriber that raises is reported, and masks' own deliveries still run" do
+        reported = []
+        subscriber = Object.new
+        subscriber.define_singleton_method(:report) { |error, **context| reported << [ error.message, context[:source] ] }
+        ::Rails.error.subscribe(subscriber)
+        on("actor.updated") { raise "the app's tracker is down" }
+        delivered = []
+        EventStream.singleton_class.alias_method(:held_raised, :raised)
+        EventStream.define_singleton_method(:raised) { |event| delivered << event.action }
+
+        assert_nothing_raised { record }
+
+        assert_equal [ "actor.updated" ], delivered
+        assert_includes reported, [ "the app's tracker is down", "masks" ]
+      ensure
+        ::Rails.error.unsubscribe(subscriber)
+        EventStream.singleton_class.alias_method(:raised, :held_raised)
+        EventStream.singleton_class.remove_method(:held_raised)
       end
 
       test "the event log writes one line with the action, the tenant, and the actor, and no address" do

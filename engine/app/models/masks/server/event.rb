@@ -266,15 +266,17 @@ module Masks
         return unless ActiveSupport::Notifications.notifier.listening?(notification)
 
         ActiveSupport::Notifications.instrument(notification, exported.merge(record: self))
+      rescue StandardError => e
+        ::Rails.error.report(e, handled: true, severity: :error, source: "masks", context: { event: action, id: id })
       end
 
       private
 
         def raise_notification
-          instrument
           Notifications.raised(self)
           EventStream.raised(self)
           SignalStream.raised(self)
+          instrument
         end
     end
   end

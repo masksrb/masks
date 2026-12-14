@@ -2,7 +2,7 @@ module Masks
   module Job
     extend ActiveSupport::Concern
 
-    KEY = Server::Tenancy::Job::KEY
+    KEY = "masks_tenant".freeze
 
     def initialize(...)
       super
@@ -13,7 +13,9 @@ module Masks
     def serialize
       held = super
 
-      held.key?(KEY) || @masks_tenant.nil? ? held : held.merge(KEY => @masks_tenant)
+      return held if engine_job? || @masks_tenant.nil?
+
+      held.merge(KEY => @masks_tenant)
     end
 
     def deserialize(job_data)
@@ -23,15 +25,21 @@ module Masks
     end
 
     def perform_now
-      tenant = masks_tenant
+      tenant = masks_tenant unless engine_job?
 
       tenant ? Server::Tenancy.switch(tenant) { super } : super
     end
 
     def masks_tenant
-      return nil if @masks_tenant.blank? || @masks_tenant == Server::Tenancy::Job::EVERY
+      return nil if @masks_tenant.blank?
 
       Server::Tenant.active.find_by(uuid: @masks_tenant)
     end
+
+    private
+
+      def engine_job?
+        is_a?(Server::Tenancy::Job)
+      end
   end
 end
