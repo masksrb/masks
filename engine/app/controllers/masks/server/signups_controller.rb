@@ -4,11 +4,11 @@ module Masks
       include TokenPresented
 
       rate_limit **Throttle.limits(:signup),
-                 by: -> { [ current_tenant.id, request.remote_ip ].join(":") },
+                 by: -> { [ current_tenant.id, signup_caller ].join(":") },
                  with: Throttle.refused(:signup) {
                    render json: {
                      "error" => "slow_down",
-                     "error_description" => "too many signups from this address"
+                     "error_description" => "too many signups from this client"
                    }, status: :too_many_requests
                  }
 
@@ -39,6 +39,18 @@ module Masks
           "refusals" => refusal.refusals
         }, status: :bad_request
       end
+
+      private
+
+        def signup_caller
+          named = params[:client_id].presence
+
+          if named.nil? && ActionController::HttpAuthentication::Basic.has_basic_credentials?(request)
+            named = ActionController::HttpAuthentication::Basic.user_name_and_password(request).first.presence
+          end
+
+          named ? "client:#{named}" : "ip:#{request.remote_ip}"
+        end
     end
   end
 end

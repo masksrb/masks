@@ -87,6 +87,62 @@ module Masks
         end
       end
 
+      test "a transfer the browser cannot use still ends the signup session" do
+        body = sign_up(email: "ada@example.com", password: PASSWORD, sign_in: true)
+        created = actor
+
+        sign_in_as(@owner)
+        authorize(client_id: @client.client_id, session_transfer_token: body["session_transfer_token"])
+
+        within(@tenant) do
+          assert_equal 0, Session.where(actor: created, revoked_at: nil).count
+          assert_nil SessionTransfer.claim(body["session_transfer_token"])
+        end
+      end
+
+      test "a policy confirming by code answers pending_confirmation and masks asks for the code after the handoff" do
+        policy!(key: "code", confirmation: SignInPolicy::CODE)
+
+        body = with_mailer { sign_up(email: "ada@example.com", password: PASSWORD, sign_in: true) }
+
+        assert_response :created
+        assert_equal "pending_confirmation", body["status"]
+        assert_nil actor.email_verified_at
+        assert_empty ActionMailer::Base.deliveries
+
+        fresh_browser
+        authorize(client_id: @client.client_id, session_transfer_token: body["session_transfer_token"])
+
+        assert_equal "confirm-email", auth_data["prompt"]
+      end
+
+      test "a policy confirming by link answers pending_confirmation and sends the link" do
+        policy!(key: "link", confirmation: SignInPolicy::LINK)
+
+        body = with_mailer { sign_up(email: "ada@example.com", password: PASSWORD) }
+
+        assert_response :created
+        assert_equal "pending_confirmation", body["status"]
+        within(@tenant) { assert EmailVerification.where(actor: actor).exists? }
+        assert_equal [ "ada@example.com" ], ActionMailer::Base.deliveries.last.to
+      end
+
+      test "a policy confirming by approval answers pending_approval and holds the handoff" do
+        policy!(key: "approval", confirmation: SignInPolicy::APPROVAL)
+
+        body = sign_up(email: "ada@example.com", password: PASSWORD, sign_in: true)
+
+        assert_response :created
+        assert_equal "pending_approval", body["status"]
+        assert actor.pending_approval_at.present?
+        within(@tenant) { assert Event.exists?(action: Event::APPROVAL_REQUESTED, actor: actor) }
+
+        fresh_browser
+        authorize(client_id: @client.client_id, session_transfer_token: body["session_transfer_token"])
+
+        assert_equal "awaiting-approval", auth_data["prompt"]
+      end
+
       test "a signup without sign_in hands back no transfer token" do
         body = sign_up(email: "ada@example.com", password: PASSWORD)
 
