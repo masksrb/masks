@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.24.0](https://github.com/masksrb/masks/compare/masks-server-v0.23.0...masks-server-v0.24.0) (2026-12-14)
+
+
+### Features
+
+* **engine:** a controller reads the token that passed, and a test sends one or reads the audit log ([68eca8d](https://github.com/masksrb/masks/commit/68eca8de58df9cdde1924ecc696c22b9cae8adc6))
+* **engine:** a Rails app's records and jobs reach their actors inside the tenant ([5576b43](https://github.com/masksrb/masks/commit/5576b43954b4410faed4e8481b54645a201cee19))
+* **engine:** a route mask with a scope refuses a signed-in person who does not hold it ([171db72](https://github.com/masksrb/masks/commit/171db722956d1777311e8c3ec22a945a776d334f))
+* **engine:** a setting comes from the app's credentials when the environment leaves it unset ([f6cd17d](https://github.com/masksrb/masks/commit/f6cd17d2c2b4a20cde026e7089e1292e685e7c02))
+* **engine:** every event is a notification, caught failures reach Rails.error, and /up and /metrics answer under the mount ([36968b2](https://github.com/masksrb/masks/commit/36968b2653f324b991ed1311280d9ff8b07fa61e))
+* **engine:** masks:tenants names each tenant whose signing key is past its rotation or missing ([38d35b0](https://github.com/masksrb/masks/commit/38d35b0ac3dc56879c12222513ccad339c7b08d4)), refs [#151](https://github.com/masksrb/masks/issues/151)
+* **engine:** masks:views, masks:mailer, and masks:client generators copy the views and declare a client ([46d198e](https://github.com/masksrb/masks/commit/46d198ec62ea01698084924d8e63d4778ea05965))
+* **engine:** Masks.import brings accounts over from Devise with their passwords ([33921b8](https://github.com/masksrb/masks/commit/33921b80d404ca9e30e37636e6ae4a2408cbc792))
+* **engine:** sign-in and signup can ask for a captcha from Prosopo Procaptcha ([#269](https://github.com/masksrb/masks/issues/269)) ([e4a03d1](https://github.com/masksrb/masks/commit/e4a03d1a6c4537f3b7c04028f8f5e57212b19ea4))
+* **engine:** the activity log says each event's details in plain words, and the overview and device list read at a glance ([0ddbdba](https://github.com/masksrb/masks/commit/0ddbdba2d9ff45503f15f43e1cc9890aca7a5e98))
+* **engine:** the overview puts recent activity under a shorter sign-in chart that leads with the period's total ([7fb1d0e](https://github.com/masksrb/masks/commit/7fb1d0e4e090d8973df68eade7cff368cbccb3d4))
+* **server:** a client holding masks:signup creates accounts through POST /signup ([810d129](https://github.com/masksrb/masks/commit/810d129779573d2897ccec57e47b76b7e728ffe5))
+
+
+### Fixes
+
+* **engine:** a Prosopo answer that names no host is refused ([a76f9d7](https://github.com/masksrb/masks/commit/a76f9d7436fc98486c7bb0977ea03c0c784f3985))
+* **engine:** an app's event subscriber cannot stop masks' own deliveries, and credentials are checked like variables ([226a683](https://github.com/masksrb/masks/commit/226a6832e90a4e5f1b0dc4e2fc7ec5a1810b5f00))
+* **server:** an unused signup transfer ends its session, and the signup limit counts clients ([3bb9174](https://github.com/masksrb/masks/commit/3bb9174b605193bd29d266c5b1346b69fdafa3f8))
+* **server:** the signup endpoint refuses a hidden sign-in policy ([6ae935d](https://github.com/masksrb/masks/commit/6ae935db341350eea010cbe2199d1d42694cb67a))
+
+
+### Performance
+
+* **server:** a breached-password range is cached for a day, and a refused signup skips the lookup ([0bd73f5](https://github.com/masksrb/masks/commit/0bd73f5cf0bfa24d9fecbec84eca9e94a75d14e7))
+
+
+### Refactoring
+
+* **server:** a signup transfer carries its sign-in instead of starting a session ([d591f3d](https://github.com/masksrb/masks/commit/d591f3dc3acdc3e7b7cb446cbe9c73b2bc96cfd3))
+
 ## [0.23.0](https://github.com/masksrb/masks/compare/masks-server-v0.22.0...masks-server-v0.23.0) (2026-12-14)
 
 

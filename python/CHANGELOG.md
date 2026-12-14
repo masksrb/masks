@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/masksrb/masks/compare/python-v0.6.0...python-v0.6.1) (2026-12-14)
+
+
+### Fixes
+
+* **python:** the Django the tests run on is a patched release ([930431f](https://github.com/masksrb/masks/commit/930431f86a719e7b68633a6750dde95013ccdeac))
+
 ## [0.6.0](https://github.com/masksrb/masks/compare/python-v0.5.0...python-v0.6.0) (2026-12-09)
 
 

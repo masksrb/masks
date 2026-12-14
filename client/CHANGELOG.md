@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.20.0](https://github.com/masksrb/masks/compare/gem/v0.19.0...gem/v0.20.0) (2026-12-14)
+
+
+### Features
+
+* **client:** a Rails app signs people up on a form of its own ([5c91fd0](https://github.com/masksrb/masks/commit/5c91fd053bda3f7d24d90d9f536091c2cd839cfd))
+
+
+### Fixes
+
+* **client:** a signup refusal without a field lands on base instead of vanishing ([91f2277](https://github.com/masksrb/masks/commit/91f22778a2d1158a93e0ba5b2d3ff11eac0b0f44))
+
+
+### Refactoring
+
+* **client:** the signup form keeps masks' refusals and words them as masks does ([7862e5b](https://github.com/masksrb/masks/commit/7862e5b4139a0fea102d4d4edab10973e2a785cb))
+
 ## [0.19.0](https://github.com/masksrb/masks/compare/gem/v0.18.0...gem/v0.19.0) (2026-12-14)
 
 
