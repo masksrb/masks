@@ -6,13 +6,13 @@ description: Every way to change how masks' sign-in pages, account page, and ema
 masks renders the sign-in flow, the consent screen, the account page, and its emails. Your app
 changes them in five ways, from the least work to the most:
 
-| Way                      | Changes                                              | Lives in                                  |
-| ------------------------ | ---------------------------------------------------- | ----------------------------------------- |
-| [Branding](#branding)    | The name, the logo, and the color.                   | `/manage`, or `db/seeds.rb`.              |
-| [A theme](#themes)       | Colors, borders, and fonts, with CSS.                | `themes/` in your app.                    |
-| [Wording](#wording)      | Any sentence on a page.                              | `config/locales/` in your app.            |
-| [Emails](#emails)        | The subject and the message of each email.           | `/manage`, or `db/seeds.rb`.              |
-| [Views](#views)          | The layout, one prompt, or an email's HTML.          | `app/views/masks/server/` in your app.    |
+| Way                   |                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------- |
+| [Branding](#branding) | The name, the logo, and the color, set in `/manage` or in `db/seeds.rb`.               |
+| [A theme](#themes)    | Colors, borders, and fonts, with a CSS file under `themes/` in your app.                |
+| [Wording](#wording)   | Any sentence on a page, with a key under `config/locales/` in your app.                 |
+| [Emails](#emails)     | The subject and the message of each email, set in `/manage` or in `db/seeds.rb`.        |
+| [Views](#views)       | The layout, one prompt, or an email's HTML, with a file under `app/views/masks/server/`. |
 
 What a page asks for is not a frontend matter. The factors, the captcha, the password rules, and
 the fields at signup come from the [sign-in policy](/rails/overview/#clients-and-policies).
