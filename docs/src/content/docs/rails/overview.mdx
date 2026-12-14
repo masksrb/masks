@@ -103,17 +103,10 @@ masks session from a form of your own, on purpose: the session is masks' to star
 
 ### Editing a profile
 
-A person's profile lives on the actor, and there is more than one way to let them edit it. Pick by
-what your app needs:
+A person's profile lives on the actor, and there is more than one way to let them edit it.
 
-| Setup                          | When                                                                        |
-| ------------------------------ | --------------------------------------------------------------------------- |
-| Link to masks' account page    | The fields masks has are enough. No code.                                   |
-| A profile table of your own    | Your app has fields masks has no column for.                                |
-| Edit the actor from your app   | You want the name or locale on your own settings page, in Engine mode.      |
-| Client mode                    | Your app holds claims, not the actor. Link to the account page on the masks. |
-
-**masks' account page** is at `masks_server.root_path`. Its profile section edits the name and the
+**Link to masks' account page** when the fields masks has are enough. It is at
+`masks_server.root_path`, and no code is needed. Its profile section edits the name and the
 nickname, and the rest of the page handles email addresses, the phone number, the photo, passkeys,
 second factors, and sessions. masks proves a new address with a code and asks for the password
 again before a nickname changes, so a link is the safe choice for those fields:
@@ -122,8 +115,8 @@ again before a nickname changes, so a link is the safe choice for those fields:
 <%= link_to "Edit profile", masks_server.root_path(anchor: "profile") %>
 ```
 
-**A profile table of your own** holds what masks does not: a bio, a company, a plan, settings.
-Key it on `actor_id`, and read the name and the photo from the actor:
+**Keep a profile table of your own** when your app has fields masks has no column for: a bio, a
+company, a plan, settings. Key it on `actor_id`, and read the name and the photo from the actor:
 
 ```ruby
 class Profile < ApplicationRecord
@@ -141,8 +134,9 @@ class ProfilesController < ApplicationController
 end
 ```
 
-**Editing the actor from your app** works in Engine mode, where the actor is a record in your
-process. Every query on masks' tables runs inside the tenant, so wrap the save:
+**Edit the actor from your app** when you want the name or the locale on a settings page of your
+own. This works in Engine mode, where the actor is a record in your process. Every query on masks'
+tables runs inside the tenant, so wrap the save:
 
 ```ruby
 Masks::Server::Tenancy.switch(masks_actor.tenant) do
@@ -150,16 +144,39 @@ Masks::Server::Tenancy.switch(masks_actor.tenant) do
 end
 ```
 
-The columns that are safe to set this way are `name`, `given_name`, `family_name`, `middle_name`,
-`locale`, `zoneinfo`, `birthdate`, `gender`, `website_url`, and `profile_url`. Leave `nickname`,
-`email`, `phone`, the password, and the factors to masks: it checks them before a change, and a
-form of your own would skip that.
+| Field           | Changes in                                                        |
+| --------------- | ----------------------------------------------------------------- |
+| `name`          | Your app, or the account page.                                    |
+| `given_name`    | Your app.                                                         |
+| `family_name`   | Your app.                                                         |
+| `middle_name`   | Your app.                                                         |
+| `locale`        | Your app.                                                         |
+| `zoneinfo`      | Your app.                                                         |
+| `birthdate`     | Your app.                                                         |
+| `gender`        | Your app.                                                         |
+| `website_url`   | Your app.                                                         |
+| `profile_url`   | Your app.                                                         |
+| `nickname`      | The account page. masks asks for the password again first.        |
+| `email`         | The account page. masks sends a code to the new address first.    |
+| `phone`         | The account page. masks sends a code to the new number first.     |
+| `avatar`        | The account page.                                                 |
+| The password    | The account page.                                                 |
+| Passkeys        | The account page.                                                 |
+| Second factors  | The account page.                                                 |
 
-**In Client mode**, your app has the claims a sign-in returned, such as `masked.name`, `email`,
-and `picture`, and no actor to save. `masked.account_url` is the account page on the masks the
-person signed in through, so link there for the fields masks owns, and keep a table of your own
-keyed on `masked.subject` for the rest. A tool for managers changes any actor through the
-[manage API](/reference/manage/) with `updateActor`.
+A form of your own for the fields in the account page would skip the check masks makes, so leave
+them there.
+
+**In Client mode**, your app has the claims a sign-in returned and no actor to save:
+
+| In your app          |                                                                                |
+| -------------------- | ------------------------------------------------------------------------------ |
+| `masked.subject`     | The stable id. Key a table of your own on it for the fields masks has no claim for. |
+| `masked.name`        | A claim from the last sign-in or refresh. Read it, and send edits to the account page. |
+| `masked.email`       | The same, with `masked.email_verified?`.                                       |
+| `masked.picture`     | The same.                                                                      |
+| `masked.account_url` | The account page on the masks the person signed in through. Link there for every field masks owns. |
+| `updateActor`        | The [manage API](/reference/manage/) mutation a tool for managers changes any actor with. |
 
 **What stays in sync.** In Engine mode, `masks_actor` is the live row, so a change made on the
 account page shows on your next request. A table of your own that copies the name or the email
