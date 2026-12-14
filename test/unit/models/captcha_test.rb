@@ -106,10 +106,17 @@ module Masks
       test "Prosopo's test keys pass on any host, and an answer that is not verified fails" do
         url = "https://api.prosopo.io/siteverify"
 
-        stub_request(:post, url).to_return(status: 200, headers: JSON_TYPE, body: { status: "ok", verified: true, testKey: true }.to_json)
+        stub_request(:post, url).to_return(status: 200, headers: JSON_TYPE, body: { status: "ok", verified: true, testKey: true, hostname: "localhost" }.to_json)
         assert passes?(Captchas::Prosopo, host: "elsewhere.example")
 
-        stub_request(:post, url).to_return(status: 200, headers: JSON_TYPE, body: { status: "ok", verified: false }.to_json)
+        stub_request(:post, url).to_return(status: 200, headers: JSON_TYPE, body: { status: "ok", verified: false, hostname: "id.example.com" }.to_json)
+        assert_not passes?(Captchas::Prosopo)
+      end
+
+      test "Prosopo refuses a verified answer that names no host" do
+        stub_request(:post, "https://api.prosopo.io/siteverify")
+          .to_return(status: 200, headers: JSON_TYPE, body: { status: "ok", verified: true }.to_json)
+
         assert_not passes?(Captchas::Prosopo)
       end
 

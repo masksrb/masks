@@ -216,11 +216,11 @@ async function prosopo(element, config, { language, onchange }) {
   return {
     token: async () => current,
     reset() {
-      api.reset(id);
+      api.reset?.(id);
       set(null);
     },
     destroy() {
-      api.remove(id);
+      api.remove?.(id);
     },
   };
 }

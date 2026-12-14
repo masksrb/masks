@@ -380,11 +380,13 @@ To add one:
 - A person passes the captcha once for each sign-in. It lasts 30 minutes.
 - masks checks each answer with the service, and refuses an answer the service made for another
   host.
+- An answer from Prosopo must name the host it was solved on, or masks refuses it.
 - When the service cannot be reached, the sign-in waits on the first screen and says so. Set the
   policy to **Never** to let people in while the service is down.
 - A passkey offered by the browser's autofill and a provider sign-in skip the captcha.
 - The first account on a tenant and accepting an invitation do not ask for it.
 - The sign-in pages let in scripts and frames from the chosen service, and from no other.
+- Prosopo also needs the pages to run scripts from `blob:` addresses and WebAssembly.
 - The widget loads from the service, so the service sees each visitor's address.
 
 The [browser check](#browser-check) sends nothing to another service, and works alongside
