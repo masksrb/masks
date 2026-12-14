@@ -106,18 +106,23 @@ masks session from a form of your own, on purpose: the session is masks' to star
 
 ### Editing a profile
 
-A person's profile lives on the actor. There are four ways to let them edit it, and an app often
-uses two: the account page for what masks owns, and one of the others for the rest.
+A person's profile lives on the actor, and there are three ways to edit it.
 
 <Tabs>
-  <TabItem label="Account page">
+  <TabItem label="Hosted editor">
     masks' account page edits the name and the nickname, and handles email addresses, the phone
-    number, the photo, passkeys, second factors, and sessions. It proves a new address with a code
-    and asks for the password again before a nickname changes. When the fields masks has are
-    enough, a link is the whole feature:
+    number, the photo, passkeys, second factors, and sessions. It works in every mode, and a link is
+    the whole feature. In Engine mode:
 
     ```erb
     <%= link_to "Edit profile", masks_server.root_path(anchor: "profile") %>
+    ```
+
+    In Client mode, `masked.account_url` is the same page on the masks the person signed in
+    through:
+
+    ```erb
+    <%= link_to "Edit profile", masked.account_url %>
     ```
 
     | Field          | Before it changes                      |
@@ -133,40 +138,44 @@ uses two: the account page for what masks owns, and one of the others for the re
 
     A form of your own for these fields would skip those checks, so leave them to the account page.
   </TabItem>
-  <TabItem label="Your own table">
-    A profile table of your own holds what masks has no column for: a bio, a company, a plan,
-    settings. Key it on `actor_id`, and read the name and the photo from the actor:
+  <TabItem label="API and SDKs">
+    The [manage API](/reference/manage/) changes any actor from any mode, and from outside Rails.
+    `/manage/graphql` takes a bearer that carries `masks:manage`, or one of the narrower
+    [manage roles](/build/security/#manage-roles), issued for the tenant's manage resource:
+
+    ```graphql
+    mutation {
+      updateActor(uuid: "6f1c…", name: "Ada Lovelace", locale: "en-GB") {
+        actor { name locale }
+        errors
+      }
+    }
+    ```
+
+    | Mutation          |                                                              |
+    | ----------------- | ------------------------------------------------------------ |
+    | `updateActor`     | The name and the other profile fields, by `uuid`.            |
+    | `createActor`     | A new actor, with or without a first password.               |
+    | `inviteActors`    | An invitation link to each email.                            |
+    | `setActorScopes`  | What the actor may do.                                       |
+
+    This is the path for a tool that managers use, a sync from another system, or a Client mode app
+    that must write what it cannot edit in place. The [manage API reference](/reference/manage/)
+    lists each mutation and its fields, with an explorer.
+  </TabItem>
+  <TabItem label="Direct edit">
+    In Engine mode, the actor is a record in your process, and a controller that includes
+    `Masks::Controller` runs each request inside the signed-in actor's tenant. A settings page of
+    your own saves the actor like any record:
 
     ```ruby
-    class Profile < ApplicationRecord
-      belongs_to :actor, class_name: "Masks::Server::Actor"
-    end
-
-    class ProfilesController < ApplicationController
+    class SettingsController < ApplicationController
       mask
 
       def update
-        profile = Profile.find_or_initialize_by(actor_id: masks_actor.id)
-        profile.update!(params.expect(profile: [:bio, :company]))
-        redirect_to profile_path
+        masks_actor.update!(params.expect(actor: [:name, :given_name, :family_name, :locale, :zoneinfo]))
+        redirect_to settings_path
       end
-    end
-    ```
-
-    | Read from the actor       |                                                |
-    | ------------------------- | ---------------------------------------------- |
-    | `masks_actor.id`          | The key of your row.                           |
-    | `masks_actor.display_name`| The name, or the nickname when there is none.  |
-    | `masks_actor.email`       | The address, as masks last verified it.        |
-    | `masks_actor.picture_url` | The photo, or an identicon.                    |
-  </TabItem>
-  <TabItem label="The actor itself">
-    In Engine mode, the actor is a record in your process, so a settings page of your own can set
-    its plain columns. Every query on masks' tables runs inside the tenant, so wrap the save:
-
-    ```ruby
-    Masks::Server::Tenancy.switch(masks_actor.tenant) do
-      masks_actor.update!(params.expect(actor: [:name, :given_name, :family_name, :locale, :zoneinfo]))
     end
     ```
 
@@ -183,29 +192,14 @@ uses two: the account page for what masks owns, and one of the others for the re
     | `website_url` | A URL.                                            |
     | `profile_url` | A URL.                                            |
 
-    `nickname`, `email`, `phone`, the password, and the factors stay with the account page, which
-    checks each before it changes.
-  </TabItem>
-  <TabItem label="Client mode">
-    Your app has the claims a sign-in returned and no actor to save. Link to the account page on
-    the masks the person signed in through for every field masks owns, and keep a table of your
-    own for the rest:
-
-    ```erb
-    <%= link_to "Edit profile", masked.account_url %>
-    ```
-
-    | In your app          |                                                                           |
-    | -------------------- | ------------------------------------------------------------------------- |
-    | `masked.subject`     | The stable id. Key a table of your own on it.                             |
-    | `masked.name`        | A claim from the last sign-in or refresh.                                 |
-    | `masked.email`       | The same, with `masked.email_verified?`.                                  |
-    | `masked.picture`     | The same.                                                                 |
-    | `masked.account_url` | The account page on the masks.                                            |
-    | `config.signed_in`   | Runs when the claims arrive or change. See [Client mode](/rails/client-mode/#signing-in). |
-    | `updateActor`        | The [manage API](/reference/manage/) mutation a tool for managers changes any actor with. |
+    `nickname`, `email`, `phone`, the password, and the factors stay with the hosted editor, which
+    checks each before it changes. Outside a request, such as in a job, wrap the work in
+    `Masks::Server::Tenancy.switch(actor.tenant)`.
   </TabItem>
 </Tabs>
+
+Fields masks has no column for, such as a bio or a plan, belong in a table of your own, keyed on
+`masks_actor.id` in Engine mode and on `masked.subject` in Client mode.
 
 **What stays in sync.** In Engine mode, `masks_actor` is the live row, so a change made on the
 account page shows on your next request. A table of your own that copies the name or the email

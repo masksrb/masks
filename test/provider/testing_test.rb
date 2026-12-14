@@ -20,6 +20,32 @@ class TestingTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "a controller with a signed-in actor runs inside their tenant, so the actor saves and reads like any record" do
+    signed = sign_in "ada"
+    Masks::Server::Tenancy.switch(masks_tenant) do
+      Masks::Server::Group.create!(key: "staff", name: "Staff").tap { |group| group.actors << signed }
+    end
+
+    patch "/profile", params: { name: "Ada Lovelace" }
+
+    assert_response :success
+    assert_equal "Ada Lovelace", response.parsed_body["name"]
+    assert_equal [ "staff" ], response.parsed_body["groups"]
+    assert_equal 0, response.parsed_body["organizations"]
+    assert_equal masks_tenant.subdomain, response.parsed_body["tenant"]
+
+    Masks::Server::Tenancy.switch(masks_tenant) do
+      assert_equal "Ada Lovelace", signed.reload.name
+    end
+  end
+
+  test "a visitor's request runs in no tenant" do
+    get "/profile"
+
+    assert_response :success
+    assert_nil response.parsed_body["tenant"]
+  end
+
   test "sign_in finds an actor that already exists" do
     first = sign_in "ada"
     again = sign_in "ada"

@@ -4,6 +4,7 @@ module Masks
 
     included do
       helper_method :masks_actor if respond_to?(:helper_method)
+      around_action :within_masks_tenant if respond_to?(:around_action)
     end
 
     class_methods do
@@ -20,6 +21,12 @@ module Masks
 
     def require_masks_actor!
       redirect_to masks_server.login_path(return_to: request.fullpath) unless masks_actor
+    end
+
+    def within_masks_tenant(&block)
+      actor = masks_actor if request.env.key?(Routes::ACTOR) || request.cookie_jar.key?("masks_session")
+
+      actor ? Server::Tenancy.switch(actor.tenant, &block) : yield
     end
   end
 end

@@ -30,6 +30,10 @@ action and view.
 A signed-out visitor is sent to the sign-in page and comes back to where they were. masks follows
 a return path only when it is on your own app.
 
+When an actor is signed in, the request runs inside their tenant, so `masks_actor` saves and its
+`groups` and `organizations` load like any record. A visitor's request runs in no tenant, and a
+query on masks' tables returns no rows there.
+
 ## `mask` in routes
 
 ```ruby

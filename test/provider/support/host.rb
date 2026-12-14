@@ -53,6 +53,13 @@ class DashboardController < ActionController::Base
   def api
     render json: { actor: request.env["masks.actor"]&.nickname, scopes: request.env["masks.token"]&.scopes }
   end
+
+  def profile
+    masks_actor.update!(name: params[:name]) if params[:name]
+
+    render json: { name: masks_actor&.name, groups: masks_actor&.group_labels, organizations: masks_actor&.organizations&.count,
+                   tenant: Masks::Server::Current.tenant&.subdomain }
+  end
 end
 
 class HostJob < ActiveJob::Base
@@ -82,6 +89,8 @@ Rails.application.routes.draw do
   get "/reports/:id/edit", to: "dashboard#show"
   get "/api/things", to: "dashboard#api"
   post "/note", to: "dashboard#note"
+  get "/profile", to: "dashboard#profile"
+  patch "/profile", to: "dashboard#profile"
   get "/note", to: "dashboard#read_note"
 
   get "*path", to: "dashboard#show", constraints: ->(request) { request.format.html? }
