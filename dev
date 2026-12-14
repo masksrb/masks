@@ -27,6 +27,7 @@ USAGE = <<~TEXT
     image [build]  run the production image the way it deploys, and check it
     first-sign-in [image]  time a fresh image to its first signed-in account
     live [image] [--only ruby,go]  run every SDK against a real masks from the image
+    template [--keep]  make an app from the Rails template, boot it, and sign in
     conformance    up | run | logs | down | plans
     reference      regenerate the reference pages from the code
     fmt [--check]  format everything, or check it
@@ -473,6 +474,7 @@ when "console" then run!(*compose("exec", "masks", "bin/rails", "console", multi
 when "image" then image(ARGV)
 when "first-sign-in" then first_sign_in(ARGV)
 when "live" then exec("ruby", File.join(ROOT, "test", "live", "run.rb"), *ARGV)
+when "template" then exec("ruby", File.join(ROOT, "test", "template", "run.rb"), *ARGV)
 when "test" then test(ARGV)
 when "conformance" then conformance(ARGV) || exit(1)
 when "reference" then reference

@@ -258,6 +258,53 @@ jobs:
         working-directory: server
         run: npx vite build
 
+  template:
+    needs: lint
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5435:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+          working-directory: server
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: server/.node-version
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            server/package-lock.json
+      - name: Create the non-superuser application roles
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -p 5435 -U postgres \
+            -f server/db/docker-entrypoint-initdb.d/01-app-role.sql
+      - name: Build @masks/client, which the frontend imports
+        working-directory: web
+        run: npm ci && npm run build
+      - name: Build the assets the gem ships
+        working-directory: server
+        env:
+          SECRET_KEY_BASE_DUMMY: "1"
+        run: npm ci && bin/rake masks:engine_assets
+      - name: The rails command
+        run: gem install rails --no-document
+      - name: A fresh app from the template boots and signs in
+        run: ./dev template
+
   reference:
     needs: lint
     runs-on: ubuntu-24.04
@@ -286,7 +333,7 @@ jobs:
             }
 
   build:
-    needs: [test, scan, boot, frontend, reference]
+    needs: [test, scan, boot, frontend, reference, template]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
