@@ -258,7 +258,7 @@ class TestIssuer
     def signed_up(subdomain, payload)
       form = URI.decode_www_form(payload).to_h
 
-      return unknown_client unless form["client_secret"] == "test-secret" || form["client_id"] == "test-client"
+      return unknown_client unless form["client_id"] == "test-client"
 
       if form["email"].to_s.end_with?("@closed.example")
         return Refusal.new(403, { "error" => "access_denied", "error_description" => "this sign-in policy does not allow signup" })

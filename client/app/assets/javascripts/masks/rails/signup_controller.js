@@ -14,7 +14,7 @@ export default class extends Controller {
 
     try {
       const response = await fetch(form.action, {
-        method: form.method.toUpperCase() || "POST",
+        method: "POST",
         body: new FormData(form),
         credentials: "same-origin",
         headers: { Accept: "application/json", "X-Requested-With": "XMLHttpRequest" },
@@ -55,8 +55,7 @@ export default class extends Controller {
 
     return (
       targets.find((element) => element.dataset.field === field) ||
-      targets.find((element) => element.dataset.field === "base") ||
-      targets.find((element) => !element.dataset.field)
+      targets.find((element) => !element.dataset.field || element.dataset.field === "base")
     )
   }
 

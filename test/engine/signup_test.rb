@@ -57,7 +57,7 @@ class SignupTest < EngineIntegrationTest
     post "/signups", params: params(password: "short"), headers: host
 
     assert_response :unprocessable_entity
-    assert_equal "Password Use a longer password.", response.body
+    assert_equal "Password That password is too short.", response.body
   end
 
   test "a JSON request gets the redirect or the errors by field" do
@@ -66,7 +66,7 @@ class SignupTest < EngineIntegrationTest
     post "/signups", params: params.merge(return_to: "/welcome"), headers: json_headers
 
     assert_response :success
-    assert_equal "active", json["status"]
+    assert_equal [ "redirect" ], json.keys
     assert_match(%r{\A/auth/\?.*session_transfer_token=transfer-}, json["redirect"])
 
     post "/signups", params: params, headers: json_headers
@@ -82,13 +82,13 @@ class SignupTest < EngineIntegrationTest
     post "/signups", params: params(email: "ada@closed.example"), headers: host
 
     assert_response :unprocessable_entity
-    assert_equal "Signup is not available right now.", response.body
+    assert_equal "Signup is closed.", response.body
 
     post "/signups", params: params(email: "ada@closed.example"), headers: json_headers
 
     assert_response :unprocessable_entity
-    assert_equal [ "Signup is not available right now." ], json.dig("errors", "base")
-    assert_equal [ { "reason" => "unavailable" } ], json["refusals"]
+    assert_equal [ "Signup is closed." ], json.dig("errors", "base")
+    assert_equal [ { "reason" => "access_denied" } ], json["refusals"]
   end
 
   test "an unconnected app cannot sign anyone up" do

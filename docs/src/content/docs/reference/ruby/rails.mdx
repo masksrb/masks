@@ -113,8 +113,13 @@ prose is the RDoc in the source.
 ### #masks_login_url
 
 ```ruby
-#masks_login_url(return_to: nil, organization: nil, privilege: nil, max_age: nil)
+#masks_login_url(return_to: nil, organization: nil, privilege: nil, max_age: nil, session_transfer_token: nil)
 ```
+
+Where to send someone to sign in. `max_age` asks masks for a sign-in no older
+than that many seconds; an older one is refused at the callback.
+`session_transfer_token` signs the browser in as the person a signup or
+another app's session transfer named.
 
 ### #masks_reconnect!
 
@@ -170,8 +175,10 @@ prose is the RDoc in the source.
 #masks_sign_up(signup, return_to: nil, sign_in: true)
 ```
 
-Where to send someone to sign in. `max_age` asks masks for a sign-in no older
-than that many seconds; an older one is refused at the callback.
+Creates the account `signup` describes and sends the browser into masks with
+the transfer token, so the person lands on `return_to` signed in. Returns
+false on a refusal so the form renders again. A JSON request gets the
+redirect, or the errors by field with 422.
 
 ### #masks_signed_in?
 
@@ -184,6 +191,8 @@ than that many seconds; an older one is refused at the callback.
 ```ruby
 #masks_signed_up_url(signup, return_to: nil)
 ```
+
+The sign-in path that signs the browser in as the person `signup` created.
 
 ### #masks_store
 
@@ -891,38 +900,8 @@ Inherits `Masks::Client::Error`.
 #refusals()
 ```
 
-### #refused!
-
-```ruby
-#refused!(refusals)
-```
-
-### #session_transfer_token
-
-```ruby
-#session_transfer_token()
-```
-
 ### #sign_up
 
 ```ruby
 #sign_up(session, sign_in: true)
-```
-
-### #signed_up?
-
-```ruby
-#signed_up?()
-```
-
-### #status
-
-```ruby
-#status()
-```
-
-### #subject
-
-```ruby
-#subject()
 ```

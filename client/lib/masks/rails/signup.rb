@@ -12,8 +12,10 @@ module Masks
 
       attr_reader :result
 
+      delegate :status, :subject, :session_transfer_token, to: :result, allow_nil: true
+
       def fields
-        FIELDS.to_h { |field| [ field.to_sym, public_send(field).presence ] }.compact
+        FIELDS.to_h { |field| [ field.to_sym, value_of(field) ] }.compact
       end
 
       def sign_up(session, sign_in: true)
@@ -21,40 +23,40 @@ module Masks
 
         true
       rescue Masks::Client::Refused => refused
-        refused!(refused.refusals.presence || [ { "reason" => "unavailable" } ])
+        @refusals = refused.refusals.presence || [ { "reason" => refused.code } ]
+
+        if refused.refusals.empty?
+          ::Rails.logger.warn("masks: signup refused: #{refused.code}: #{refused.description}")
+        end
+
+        @refusals.each do |held|
+          errors.add(attribute_for(held["field"]), held["reason"].to_sym, message: message_for(held["reason"], refused))
+        end
 
         false
       end
 
-      def refused!(refusals)
-        refusals.each do |held|
-          reason = held["reason"].to_s
-          field = held["field"].to_s
-          attribute = FIELDS.include?(field) ? field.to_sym : :base
-
-          errors.add(attribute, reason.to_sym, message: I18n.t("masks.signup.#{reason}", default: reason.tr("-", " ")))
-        end
-      end
-
       def refusals
-        errors.map { |error| { "field" => (error.attribute.to_s unless error.attribute == :base), "reason" => error.type.to_s }.compact }
+        @refusals || []
       end
 
-      def signed_up?
-        !result.nil?
-      end
+      private
 
-      def status
-        result&.status
-      end
+        def value_of(field)
+          held = public_send(field)
 
-      def subject
-        result&.subject
-      end
+          field == "password" ? (held unless held.to_s.empty?) : held.presence
+        end
 
-      def session_transfer_token
-        result&.session_transfer_token
-      end
+        def attribute_for(field)
+          FIELDS.include?(field.to_s) ? field.to_sym : :base
+        end
+
+        def message_for(reason, refused)
+          fallback = refused.refusals.empty? ? refused.description : reason.tr("-", " ")
+
+          I18n.t("masks.signup.#{reason}", default: fallback)
+        end
     end
   end
 end

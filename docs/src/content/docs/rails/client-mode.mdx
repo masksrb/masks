@@ -206,10 +206,11 @@ a missing identifier, lands on the `base` target, or on the first target
 without a field. The pin comes with the gem's importmap. Offline mode answers
 `/signup` too, so the form works without a server.
 
-When masks refuses the signup as a whole, because the policy has signup off or
-the client does not hold the scope, the form object adds "Signup is not
-available right now." on `base` and `masks_sign_up` returns `false`. The
-server's log has the reason.
+When masks refuses the signup as a whole, the form object adds one message on
+`base` and `masks_sign_up` returns `false`: "Signup is closed." when the policy
+has signup off, and "This app cannot sign people up." when the client does not
+hold the scope or its credentials fail. The app's log has masks' own
+description of the refusal.
 
 ## Signing out
 

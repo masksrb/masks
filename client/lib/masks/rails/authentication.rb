@@ -198,15 +198,30 @@ module Masks
 
       # Where to send someone to sign in. +max_age+ asks masks for a sign-in no
       # older than that many seconds; an older one is refused at the callback.
+      # +session_transfer_token+ signs the browser in as the person a signup or
+      # another app's session transfer named.
+      def masks_login_url(return_to: nil, organization: nil, privilege: nil, max_age: nil, session_transfer_token: nil)
+        path = Masks::Rails::Engine.routes.url_helpers.start_path
+        query = {
+          "return_to" => masks_local_path(return_to),
+          "organization" => Masks::Client::Session.organization_key(organization),
+          "privilege" => Array(privilege).join(" ").presence,
+          "max_age" => (max_age.to_i if max_age.to_i.positive?),
+          "session_transfer_token" => session_transfer_token.presence
+        }.compact
+
+        query.empty? ? path : "#{path}?#{URI.encode_www_form(query)}"
+      end
+
+      # Creates the account +signup+ describes and sends the browser into
+      # masks with the transfer token, so the person lands on +return_to+
+      # signed in. Returns false on a refusal so the form renders again. A
+      # JSON request gets the redirect, or the errors by field with 422.
       def masks_sign_up(signup, return_to: nil, sign_in: true)
         if signup.sign_up(masks_session, sign_in: sign_in)
           url = masks_signed_up_url(signup, return_to: return_to)
 
-          if request.format.json?
-            render json: { "redirect" => url, "status" => signup.status, "subject" => signup.subject }
-          else
-            redirect_to url
-          end
+          request.format.json? ? render(json: { "redirect" => url }) : redirect_to(url)
 
           return true
         end
@@ -217,26 +232,9 @@ module Masks
         true
       end
 
+      # The sign-in path that signs the browser in as the person +signup+ created.
       def masks_signed_up_url(signup, return_to: nil)
-        path = Masks::Rails::Engine.routes.url_helpers.start_path
-        query = {
-          "session_transfer_token" => signup.session_transfer_token,
-          "return_to" => masks_local_path(return_to)
-        }.compact
-
-        query.empty? ? path : "#{path}?#{URI.encode_www_form(query)}"
-      end
-
-      def masks_login_url(return_to: nil, organization: nil, privilege: nil, max_age: nil)
-        path = Masks::Rails::Engine.routes.url_helpers.start_path
-        query = {
-          "return_to" => masks_local_path(return_to),
-          "organization" => Masks::Client::Session.organization_key(organization),
-          "privilege" => Array(privilege).join(" ").presence,
-          "max_age" => (max_age.to_i if max_age.to_i.positive?)
-        }.compact
-
-        query.empty? ? path : "#{path}?#{URI.encode_www_form(query)}"
+        masks_login_url(return_to: return_to, session_transfer_token: signup.session_transfer_token)
       end
 
       def masks_account_url
