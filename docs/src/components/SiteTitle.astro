@@ -1,0 +1,64 @@
+---
+import { logos } from "virtual:starlight/user-images";
+import config from "virtual:starlight/user-config";
+const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
+const rails = siteTitleHref === "/rails/";
+---
+
+<a href={siteTitleHref} class="site-title sl-flex">
+  {config.logo && logos.dark && (
+    <img alt={config.logo.alt} src={logos.dark.src} width={logos.dark.width} height={logos.dark.height} />
+  )}
+  {rails && (
+    <svg class="site-gem" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <polygon class="gem-table" points="22,30 98,30 78,56 42,56" />
+      <polygon class="gem-crown-left" points="22,30 42,56 6,56" />
+      <polygon class="gem-crown-right" points="98,30 114,56 78,56" />
+      <polygon class="gem-pavilion-left" points="6,56 42,56 60,112" />
+      <polygon class="gem-pavilion" points="42,56 78,56 60,112" />
+      <polygon class="gem-pavilion-right" points="78,56 114,56 60,112" />
+    </svg>
+  )}
+  <span class:list={{ "sr-only": config.logo?.replacesTitle }} translate="no">{siteTitle}</span>
+  {rails && <span class="site-for" translate="no">for Rails</span>}
+</a>
+
+<style>
+  @layer starlight.core {
+    .site-title {
+      align-items: center;
+      gap: var(--sl-nav-gap);
+      font-size: var(--sl-text-h4);
+      font-weight: 600;
+      color: var(--sl-color-text-accent);
+      text-decoration: none;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    span {
+      overflow: hidden;
+    }
+    img {
+      height: calc(var(--sl-nav-height) - 2 * var(--sl-nav-pad-y));
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      object-position: 0 50%;
+    }
+    .site-gem {
+      height: 1.25rem;
+      width: 1.25rem;
+      margin-inline-start: calc(-1 * var(--sl-nav-gap) + 0.125rem);
+    }
+    .site-gem polygon {
+      stroke: var(--sl-color-bg);
+      stroke-width: 2;
+      stroke-linejoin: round;
+    }
+    .site-for {
+      margin-inline-start: calc(-1 * var(--sl-nav-gap) + 0.375rem);
+      font-weight: 500;
+      color: var(--sl-color-gray-2);
+    }
+  }
+</style>

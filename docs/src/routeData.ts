@@ -21,10 +21,12 @@ const link = (entry: { label: string; href: string }, current: string) => ({
 export const onRequest = defineRouteMiddleware((context) => {
   const path = context.url.pathname.endsWith("/") ? context.url.pathname : `${context.url.pathname}/`;
   const at = RAILS.findIndex((entry) => entry.href === path);
-  if (at < 0) return;
+  if (at < 0 && path !== "/rails/") return;
 
   const route = context.locals.starlightRoute;
   route.siteTitleHref = "/rails/";
+  if (at < 0) return;
+
   route.sidebar = [
     { type: "group", label: "Rails", entries: RAILS.map((entry) => link(entry, path)), collapsed: false, badge: undefined },
     { type: "link", label: "All docs", href: "/", isCurrent: false, badge: undefined, attrs: {} },
