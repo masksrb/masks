@@ -54,21 +54,22 @@ end
 
 `sign_in "ada"` finds the actor on the tenant `config.masks.tenant` names, or creates them, and
 creates the tenant too when the test database has none. So a test needs no seed and no fixture.
-The attributes after the nickname, such as `email:` or `scopes:`, go to the actor the first time.
-`sign_in` takes an actor record too, and `sign_out` signs them out. The actor is signed out again
-when the test or example ends.
 
-It works the same in a controller test, an integration test, and a system test, and for `mask` in
-a controller and in routes alike. A mask with `with: :token` lets a signed-in actor through when
-they hold its scopes, and `request.env["masks.token"]` is `nil`. The token check itself belongs to
-masks, and the [Ruby SDK's fake issuer](/reference/ruby/client/#masksclientfake) covers an app
-that accepts tokens from another masks.
+|                                              |                                                                |
+| -------------------------------------------- | -------------------------------------------------------------- |
+| `sign_in "ada", email: "ada@example.com"`    | The attributes after the nickname go to the actor the first time. |
+| `sign_in actor`                              | An actor record works too.                                     |
+| `sign_out`                                   | Signs them out. The end of the test or example does the same.  |
+
+It works the same in a controller, integration, or system test, and for `mask` in a controller and
+in routes alike. A mask with `with: :token` lets a signed-in actor through when they hold its
+scopes, and leaves `request.env["masks.token"]` as `nil`. An app that accepts tokens from another
+masks tests that with the [Ruby SDK's fake issuer](/reference/ruby/client/#masksclientfake).
 
 `actor "linus", scopes: "orders"` finds or creates an actor without signing in, and `masks_tenant`
 is the tenant. A query of your own on masks' tables runs inside
-`Masks::Server::Tenancy.switch(masks_tenant)`, because row-level security limits each query to
-one tenant's rows. Outside the switch, a query returns no rows. The
-[API reference](/rails/api/#maskstesting) lists each method.
+`Masks::Server::Tenancy.switch(masks_tenant)`, since row-level security returns no rows outside
+it. The [API reference](/rails/api/#maskstesting) lists each method.
 
 ## Manual testing
 

@@ -121,9 +121,9 @@ An API under `with: :token` accepts the access tokens your masks issues to the
 
 masks puts a scope in a token only for a person who holds it, so a client asking for a scope never
 gives anyone more access. A client is given the issuer, such as `https://app.example.com/auth`,
-and reads discovery from it, as [deployment](/rails/deployment/#discovery) describes. It can also
-[exchange a token](/build/connecting-via-sdk/#exchanging-a-token) for one aimed at another
-resource, or hold a [delegation](/build/connecting-via-sdk/#delegation) to a provider account.
+and reads [discovery](/rails/deployment/#discovery) from it. It can also
+[exchange a token](/build/connecting-via-sdk/#exchanging-a-token) for another resource, or hold a
+[delegation](/build/connecting-via-sdk/#delegation) to a provider account.
 
 ## `Masks.seed`
 
@@ -163,8 +163,9 @@ a stylesheet, your app's views win over masks' views of the same name, as with a
 | `app/views/masks/server/logins/_header.html.erb`       | The heading above each prompt.                 |
 
 A prompt partial receives `login`, whose `as_json` holds what the prompt needs, and posts an `event`
-to `login_path` the way masks' own partial does. Copy the partial from the gem and change it, and
-read a release's notes before upgrading, since the partials are not a stable API. Keep the hidden
-`rid` field and the event names, and masks' sign-in logic stays as it is. Which factors are asked,
-when a captcha appears, and what a password must be come from the
-[sign-in policy](/rails/overview/#clients-and-policies), not from the views.
+to `login_path` the way masks' own partial does. Copy the partial from the gem and change it.
+
+- Keep the hidden `rid` field and the event names, and masks' sign-in logic stays as it is.
+- The partials are not a stable API. Read a release's notes before upgrading.
+- Which factors are asked, when a captcha appears, and what a password must be come from the
+  [sign-in policy](/rails/overview/#clients-and-policies), not from the views.
