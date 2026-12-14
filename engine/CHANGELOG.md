@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/masksrb/masks/compare/masks-server-v0.22.0...masks-server-v0.23.0) (2026-12-14)
+
+
+### Features
+
+* **engine:** a controller runs each request inside the signed-in actor's tenant ([fc1205e](https://github.com/masksrb/masks/commit/fc1205e1e077a915b6bd253b0613aebdb5111dd9))
+
 ## [0.22.0](https://github.com/masksrb/masks/compare/masks-server-v0.21.0...masks-server-v0.22.0) (2026-12-13)
 
 

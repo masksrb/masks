@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.0](https://github.com/masksrb/masks/compare/gem/v0.18.0...gem/v0.19.0) (2026-12-14)
+
+
+### Features
+
+* **client:** config.signed_in hears each sign-in and each refresh that changed the claims ([6fe3809](https://github.com/masksrb/masks/commit/6fe3809a5fd743fec362c62bfa754b997c11aa03))
+
 ## [0.18.0](https://github.com/masksrb/masks/compare/gem/v0.17.0...gem/v0.18.0) (2026-12-13)
 
 

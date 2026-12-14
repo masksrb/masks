@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/masksrb/masks/compare/swift-v0.5.0...swift-v0.6.0) (2026-12-14)
+
+
+### Features
+
+* **swift:** a person the ID token leaves bare is filled in from userinfo ([3393b92](https://github.com/masksrb/masks/commit/3393b921535bb819575d5d72720458bd5897e02f))
+* **swift:** a session introduces a stored person who is still bare ([7d25123](https://github.com/masksrb/masks/commit/7d25123a120bf4984a59c23e795f216deb011dd1))
+
 ## [0.5.0](https://github.com/masksrb/masks/compare/swift-v0.4.0...swift-v0.5.0) (2026-12-13)
 
 
