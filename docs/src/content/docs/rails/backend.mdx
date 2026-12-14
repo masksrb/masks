@@ -11,6 +11,8 @@ Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature se
 | Route      | `mask "/admin"`, or `with: :token` for an API.                   |
 | View       | `masks_actor.display_name` and `masks_server.login_path`.        |
 | API        | `request.env["masks.token"]`, the token that passed.             |
+| Model      | `belongs_to :author, class_name: "Masks::Server::Actor"`.        |
+| Job        | `perform_later(masks_actor)`. The job runs in the same tenant.    |
 | Test       | `sign_in "ada"`, with `Masks::Testing` included.                 |
 | Seed       | `Masks.seed`. See [seeds](/rails/overview/#seeds).               |
 | Import     | `Masks.import`, once, to bring accounts over from Devise.        |
@@ -27,14 +29,16 @@ action and view.
 | `mask except: :index`       | Every action but those.                                                           |
 | `masks_actor`               | The actor who signed in, a `Masks::Server::Actor`, or `nil`.                      |
 | `masks_server`              | The engine's route helpers.                                                       |
+| `Masks::Server::Current.actor` | The same actor from a model, a mailer, or a view, for the rest of the request. |
 | `Masks::Server.actor_for(request)` | The same actor from any request, such as an Action Cable connection, or `nil`. |
 
 A signed-out visitor is sent to the sign-in page and comes back to where they were. masks follows
 a return path only when it is on your own app.
 
-When an actor is signed in, the request runs inside their tenant, so `masks_actor` saves and its
-`groups` and `organizations` load like any record. A visitor's request runs in no tenant, and a
-query on masks' tables returns no rows there.
+Every request runs inside the tenant `config.masks.tenant` names, so `masks_actor` saves, its
+`groups` and `organizations` load, and [your records](#your-records) reach their actors like any
+record. Without `config.masks.tenant`, the tenant comes from the request's host the way the
+sign-in pages find it.
 
 ## `mask` in routes
 
@@ -95,6 +99,26 @@ The columns a controller reads most:
 | `picture_url`                    | The `picture` claim: the photo, or an identicon.                             |
 
 Keep your own tables keyed on `id` or `uuid`. A nickname or email can change.
+
+## Your records
+
+```ruby
+class Post < ApplicationRecord
+  belongs_to :author, class_name: "Masks::Server::Actor"
+end
+```
+
+masks keeps its tables in a database of its own, so `author_id` is a `bigint` column in yours, and
+`post.author` loads with a query of its own. `Post.preload(:author)` fetches every author of a list
+with one query. A join does not cross databases, so use `preload`, and keep `where` conditions on
+your own columns.
+
+## Jobs
+
+A job enqueued during a request, or inside `Masks::Server::Tenancy.switch`, carries the tenant and
+runs inside it, so an actor handed to `perform_later` arrives as a record. The engine includes
+`Masks::Job` in every job for this. A job enqueued outside any tenant runs outside one, and loads
+no masks record.
 
 ## `masks_server` routes
 

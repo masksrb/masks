@@ -23,10 +23,21 @@ module Masks
       redirect_to masks_server.login_path(return_to: request.fullpath) unless masks_actor
     end
 
-    def within_masks_tenant(&block)
+    def within_masks_tenant
+      tenant = masks_tenant
+
+      return yield if tenant.nil?
+
+      Server::Tenancy.switch(tenant) do
+        Server::Current.actor = masks_actor
+        yield
+      end
+    end
+
+    def masks_tenant
       actor = masks_actor if request.env.key?(Routes::ACTOR) || request.cookie_jar.key?("masks_session")
 
-      actor ? Server::Tenancy.switch(actor.tenant, &block) : yield
+      actor&.tenant || Server::Tenant.resolve(request.host)
     end
   end
 end

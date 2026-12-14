@@ -62,8 +62,45 @@ class DashboardController < ActionController::Base
   end
 end
 
+class Post < ActiveRecord::Base
+  belongs_to :author, class_name: "Masks::Server::Actor"
+end
+
+class PostsController < ActionController::Base
+  include Masks::Controller
+
+  def index
+    render json: Post.preload(:author).order(:id).map { |post| { title: post.title, author: post.author&.nickname } }
+  end
+
+  def show
+    post = Post.find(params[:id])
+
+    render json: { title: post.title, author: post.author&.nickname, tenant: Masks::Server::Current.tenant&.subdomain,
+                   current: Masks::Server::Current.actor&.nickname }
+  end
+
+  def create
+    post = Post.create!(title: params[:title], author: masks_actor)
+    PostJob.perform_later(post, masks_actor)
+
+    render json: { id: post.id }
+  end
+end
+
 class HostJob < ActiveJob::Base
   def perform
+  end
+end
+
+class PostJob < ActiveJob::Base
+  class << self
+    attr_accessor :performed
+  end
+
+  def perform(post, actor)
+    self.class.performed = { title: post.title, author: post.author&.nickname, actor: actor.nickname,
+                             groups: actor.group_labels, tenant: Masks::Server::Current.tenant&.subdomain }
   end
 end
 
@@ -94,6 +131,9 @@ Rails.application.routes.draw do
   get "/profile", to: "dashboard#profile"
   patch "/profile", to: "dashboard#profile"
   get "/note", to: "dashboard#read_note"
+  get "/posts", to: "posts#index"
+  get "/posts/:id", to: "posts#show"
+  post "/posts", to: "posts#create"
 
   get "*path", to: "dashboard#show", constraints: ->(request) { request.format.html? }
 end

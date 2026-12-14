@@ -98,6 +98,41 @@ for this app and for another, and sends each to the host app's `/api`.
 `masks_actor` is `nil` for a visitor. The sign-in page comes back to `return_to` when it is on your
 own app.
 
+## Records and jobs
+
+```ruby
+class Post < ApplicationRecord
+  belongs_to :author, class_name: "Masks::Server::Actor"
+end
+
+class PostsController < ApplicationController
+  mask :create
+
+  def index
+    @posts = Post.preload(:author).order(:id)
+  end
+
+  def create
+    post = Post.create!(title: params[:title], author: masks_actor)
+    PostJob.perform_later(post, masks_actor)
+
+    redirect_to post
+  end
+end
+
+class PostJob < ApplicationJob
+  def perform(post, actor)
+    PostMailer.published(post, actor).deliver_now
+  end
+end
+```
+
+Every request runs inside your app's tenant, so a `belongs_to` on an actor loads on a visitor's
+page too, and `preload` fetches every author with one query. The job carries the tenant it was
+enqueued in, so the actor arrives as a record with its groups and organizations. The
+[records test](https://github.com/masksrb/masks/blob/main/test/provider/records_test.rb) runs this
+against the [host app](https://github.com/masksrb/masks/blob/main/test/provider/support/host.rb).
+
 ## Action Cable
 
 ```ruby

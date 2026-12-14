@@ -38,6 +38,10 @@ module Masks
         end
       end
 
+      initializer "masks_server.jobs" do
+        ActiveSupport.on_load(:active_job) { include Masks::Job }
+      end
+
       initializer "masks_server.tenant_setting" do
         ActiveSupport.on_load(:active_record_postgresqladapter) do
           set_callback :checkout, :after, -> { Tenancy.adopt(self) }

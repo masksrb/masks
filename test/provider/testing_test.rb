@@ -39,11 +39,11 @@ class TestingTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a visitor's request runs in no tenant" do
+  test "a visitor's request runs in the app's tenant" do
     get "/profile"
 
     assert_response :success
-    assert_nil response.parsed_body["tenant"]
+    assert_equal masks_tenant.subdomain, response.parsed_body["tenant"]
   end
 
   test "sign_in finds an actor that already exists" do

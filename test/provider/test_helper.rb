@@ -10,6 +10,10 @@ ActiveRecord::Tasks::DatabaseTasks.purge(masks)
 ActiveRecord::Base.establish_connection(masks)
 ActiveRecord::Base.connection_pool.migration_context.migrate
 ActiveRecord::Base.establish_connection(primary)
+ActiveRecord::Base.connection.create_table(:posts, force: true) do |t|
+  t.string :title, null: false
+  t.bigint :author_id, null: false
+end
 Masks::Server::Tenant.declare!
 
 Masks::Server.instance_variable_set(:@vite_ruby, ViteRuby.new(root: ENV.fetch("MASKS_SERVER_ROOT", "/rails"), mode: "test"))
