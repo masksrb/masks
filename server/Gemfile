@@ -9,7 +9,7 @@ gem "json", "< 4"
 gem "masks", path: "../engine"
 
 gem "bcrypt", "~> 3.1.7"
-gem "jwt", "~> 3.1"
+gem "jwt", "~> 3.4"
 gem "ruby-saml", "~> 1.18"
 gem "rack-oauth2", "~> 2.2"
 gem "openid_connect", "~> 2.3"
