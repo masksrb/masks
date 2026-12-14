@@ -1287,8 +1287,8 @@ test("a public client cannot sign people up", async () => {
 
   await assert.rejects(tv.signUp({ email: "x@example.com" }), (error) => {
     assert.ok(error instanceof MasksError);
-    assert.equal(error.code, "invalid_client");
-    assert.match(error.message, /client secret or key/);
+    assert.equal(error.code, "unauthorized_client");
+    assert.equal(error.status, 403);
     return true;
   });
 });

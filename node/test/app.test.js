@@ -1315,7 +1315,7 @@ test("signUp without a connection is refused, and a refusal keeps its fields", a
       email: "x@example.com",
     }),
     (error) => {
-      assert.equal(error.code, "unregistered_client");
+      assert.equal(error.code, "handshake_required");
       return true;
     },
   );

@@ -536,13 +536,6 @@ export class Client {
   }
 
   async signUp(asked: SignUpRequest): Promise<SignUp> {
-    if (this.method === "none") {
-      throw new Refused(
-        "invalid_client",
-        "signing people up takes a client secret or key",
-      );
-    }
-
     const form = new URLSearchParams();
     const fields = ["email", "nickname", "name", "phone", "password"] as const;
 

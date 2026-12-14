@@ -495,8 +495,9 @@ export class Fake {
 
     if (request.method === "POST" && path === "/signup") {
       const { ok, client } = await this.authenticated(request, form);
-      if (!ok || client?.method === "none") {
-        return oauthError(response, 401, "invalid_client");
+      if (!ok) return oauthError(response, 401, "invalid_client");
+      if (client?.method === "none") {
+        return oauthError(response, 403, "unauthorized_client");
       }
 
       this.signups.push(form);

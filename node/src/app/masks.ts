@@ -6,7 +6,7 @@ import {
   pendingFor,
 } from "../delegations.js";
 import { Refused } from "../errors.js";
-import { Core, type MasksOptions } from "./core.js";
+import { Core, type LoginURLOptions, type MasksOptions } from "./core.js";
 import { check, guard, loginRefusal, type Outcome, protect } from "./guard.js";
 import type { Masked } from "./masked.js";
 import type { Privileges } from "./privileges.js";
@@ -66,13 +66,7 @@ export class Masks {
     return this.#core.handshakePath;
   }
 
-  loginURL(
-    asked: {
-      returnTo?: string;
-      organization?: string;
-      privilege?: string | string[];
-    } = {},
-  ): string {
+  loginURL(asked: LoginURLOptions = {}): string {
     return this.#core.loginURL(asked);
   }
 
@@ -84,18 +78,16 @@ export class Masks {
     const visit = await this.#core.visit(request);
     const client = await this.#core.client(visit);
 
-    if (!client) {
-      throw new Refused(
-        "unregistered_client",
-        "this app has not shaken hands with masks yet",
-      );
-    }
+    if (!client) throw Refused.of("not_connected", visit.issuerURL ?? "masks");
 
     const signup = await client.signUp(asked);
 
     return {
       ...signup,
-      redirect: this.#core.signedUpURL(signup, options),
+      redirect: this.#core.loginURL({
+        returnTo: options.returnTo,
+        sessionTransferToken: signup.session_transfer_token,
+      }),
     };
   }
 

@@ -1,10 +1,5 @@
 import { organizationKey } from "../claims.js";
-import {
-  type Client,
-  type SignUp,
-  scopes as scopesOf,
-  type Token,
-} from "../client.js";
+import { type Client, scopes as scopesOf, type Token } from "../client.js";
 import { DELEGATION_SCOPE } from "../delegations.js";
 import { Handshake } from "../handshake.js";
 import type { IdTokenClaims, LogoutToken } from "../idtoken.js";
@@ -76,6 +71,13 @@ export const DEFAULT_SCOPE = ["openid", "profile", "email", "offline_access"];
 
 const REMEMBERED_VERIFIERS = 1_000;
 
+export interface LoginURLOptions {
+  returnTo?: string;
+  organization?: string;
+  privilege?: string | string[];
+  sessionTransferToken?: string;
+}
+
 export class Core {
   readonly options: MasksOptions;
   readonly privileges: Privileges;
@@ -136,13 +138,7 @@ export class Core {
     return `${this.basePath}/handshake`;
   }
 
-  loginURL(
-    asked: {
-      returnTo?: string;
-      organization?: string;
-      privilege?: string | string[];
-    } = {},
-  ): string {
+  loginURL(asked: LoginURLOptions = {}): string {
     const query = new URLSearchParams();
     const returnTo = localPath(asked.returnTo);
     const organization = organizationKey(asked.organization);
@@ -153,20 +149,9 @@ export class Core {
     if (returnTo) query.set("return_to", returnTo);
     if (organization) query.set("organization", organization);
     if (privileges.length > 0) query.set("privilege", privileges.join(" "));
-
-    const held = query.toString();
-
-    return held ? `${this.basePath}?${held}` : this.basePath;
-  }
-
-  signedUpURL(signup: SignUp, asked: { returnTo?: string } = {}): string {
-    const query = new URLSearchParams();
-    const returnTo = localPath(asked.returnTo);
-
-    if (signup.session_transfer_token) {
-      query.set("session_transfer_token", signup.session_transfer_token);
+    if (asked.sessionTransferToken) {
+      query.set("session_transfer_token", asked.sessionTransferToken);
     }
-    if (returnTo) query.set("return_to", returnTo);
 
     const held = query.toString();
 
