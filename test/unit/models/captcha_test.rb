@@ -92,6 +92,27 @@ module Masks
         assert_not passes?(Captchas::Turnstile)
       end
 
+      test "Prosopo checks the token with the secret and the address and reads the host it was solved on" do
+        stub = stub_request(:post, "https://api.prosopo.io/siteverify")
+               .with(headers: { "Content-Type" => "application/json" },
+                     body: { secret: "secret-key", token: "a-token", ip: "203.0.113.9" }.to_json)
+               .to_return(status: 200, headers: JSON_TYPE, body: { status: "ok", verified: true, hostname: "id.example.com" }.to_json)
+
+        assert passes?(Captchas::Prosopo)
+        assert_not passes?(Captchas::Prosopo, host: "elsewhere.example")
+        assert_requested stub, times: 2
+      end
+
+      test "Prosopo's test keys pass on any host, and an answer that is not verified fails" do
+        url = "https://api.prosopo.io/siteverify"
+
+        stub_request(:post, url).to_return(status: 200, headers: JSON_TYPE, body: { status: "ok", verified: true, testKey: true }.to_json)
+        assert passes?(Captchas::Prosopo, host: "elsewhere.example")
+
+        stub_request(:post, url).to_return(status: 200, headers: JSON_TYPE, body: { status: "ok", verified: false }.to_json)
+        assert_not passes?(Captchas::Prosopo)
+      end
+
       test "a service that answers with an error cannot be reached" do
         stub_request(:post, "https://challenges.cloudflare.com/turnstile/v0/siteverify").to_return(status: 500)
 

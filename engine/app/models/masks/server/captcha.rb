@@ -46,7 +46,7 @@ module Masks
         def services
           [
             Captchas::Turnstile, Captchas::Hcaptcha, Captchas::Recaptcha, Captchas::RecaptchaScore,
-            Captchas::FriendlyCaptcha, Captchas::FriendlyCaptchaEu, Captchas::Mtcaptcha
+            Captchas::FriendlyCaptcha, Captchas::FriendlyCaptchaEu, Captchas::Mtcaptcha, Captchas::Prosopo
           ]
         end
 
