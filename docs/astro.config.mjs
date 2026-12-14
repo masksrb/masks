@@ -83,6 +83,7 @@ export default defineConfig({
     description:
       "Self-hosted auth for the open web, with a signing key for every tenant.",
     customCss: ["./src/styles/global.css"],
+    routeMiddleware: "./src/routeData.ts",
     plugins: process.env.CHECK_LINKS
       ? [starlightLinksValidator({ errorOnRelativeLinks: false, exclude: ["/api/**"] })]
       : [],
@@ -119,17 +120,6 @@ export default defineConfig({
           { label: "Demo", slug: "build/demo" },
         ],
       },
-{
-  label: "Rails",
-  items: [
-    { label: "Overview", slug: "rails/overview" },
-    { label: "Client mode", slug: "rails/client-mode" },
-    { label: "Examples", slug: "rails/examples" },
-    { label: "API Reference", slug: "rails/api" },
-    { label: "Deployment", slug: "rails/deployment" },
-    { label: "Developers", slug: "rails/developers" },
-  ],
-},
       {
         label: "Deploy",
         items: [
