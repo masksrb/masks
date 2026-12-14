@@ -5,7 +5,7 @@ description: Protect a controller and a path, guard an API with tokens, show who
 
 Each example is complete. The [API reference](/rails/api/) says what every method takes.
 
-## Protect a controller
+## Controllers
 
 ```ruby
 class ApplicationController < ActionController::Base
@@ -28,7 +28,7 @@ end
 `mask` with no arguments covers every action. With action names, it covers those. A signed-out
 visitor goes to the sign-in page and comes back to where they were.
 
-## Protect a path
+## Paths
 
 ```ruby
 Rails.application.routes.draw do
@@ -42,7 +42,7 @@ end
 A path covers itself and everything under it, ahead of the file server and the router. `*` stands
 for one segment.
 
-## Guard an API with tokens
+## API tokens
 
 ```ruby
 Rails.application.routes.draw do
@@ -69,7 +69,7 @@ end
 The client sends `Authorization: Bearer` with an access token your masks issued. `masks_actor` is
 the person the token was issued to, and the token must carry the `orders` scope.
 
-## Show who signed in
+## The actor
 
 ```erb
 <% if masks_actor %>
@@ -85,7 +85,7 @@ the person the token was issued to, and the token must carry the `orders` scope.
 `masks_actor` is `nil` for a visitor. The sign-in page comes back to `return_to` when it is on your
 own app.
 
-## Let a group in, and ask for a scope
+## Groups and scopes
 
 ```ruby
 Masks.seed do
@@ -107,7 +107,7 @@ end
 `allowed_groups` refuses anyone outside the group at sign-in. A scope is granted to a person in
 `/manage` or by `actor ..., scopes:` in the seed, and `holds?` reads it.
 
-## Give a client its own sign-in policy
+## Client policies
 
 ```ruby
 Masks.seed do
@@ -122,7 +122,7 @@ Sign-ins to the back office need a second factor and end after eight hours. Ever
 the tenant's policy. [Clients and policies](/rails/overview/#clients-and-policies) lists every
 field.
 
-## Sign in with Google
+## Google sign-in
 
 ```ruby
 Masks.seed do
@@ -133,7 +133,7 @@ end
 
 The sign-in page offers Google, and only addresses at `example.com` may sign up through it.
 
-## Replace a sign-in view
+## Views
 
 ```erb
 <%# app/views/masks/server/logins/_header.html.erb %>
@@ -147,7 +147,7 @@ Your app's views win over masks' views of the same name. [Themes](/build/themes/
 colors and stylesheet without a view, and the [API reference](/rails/api/#the-sign-in-pages) says
 which files a view can replace.
 
-## Test a protected page
+## Tests
 
 ```ruby
 class DashboardTest < ActionDispatch::IntegrationTest
@@ -165,7 +165,7 @@ end
 creates the actor when the tenant has none. [Developers](/rails/developers/#automated-testing)
 has the rest.
 
-## Turn a captcha on
+## Captcha
 
 ```ruby
 Masks.seed do
