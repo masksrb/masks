@@ -8,10 +8,10 @@ module Masks
           COMMON.include?(password.to_s.downcase)
         end
 
-        def refusal(password, policy)
+        def refusal(password, policy, breaches: true)
           return "short-password" if password.to_s.length < policy.password_minimum
           return "common-password" if policy.refuse_common_passwords && common?(password)
-          return "breached-password" if policy.refuse_breached_passwords && BreachedPasswords.breached?(password)
+          return "breached-password" if breaches && policy.refuse_breached_passwords && BreachedPasswords.breached?(password)
 
           nil
         end

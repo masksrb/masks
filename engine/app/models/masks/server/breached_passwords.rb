@@ -13,7 +13,9 @@ module Masks
           prefix = digest[0, PREFIX]
           suffix = digest[PREFIX..]
 
-          body = Outbound.fetch!(URI.parse("#{RANGE_URL}#{prefix}"), open: WITHIN, read: WITHIN, within: WITHIN)
+          body = ::Rails.cache.fetch([ "breached_passwords", prefix ], expires_in: 1.day) do
+            Outbound.fetch!(URI.parse("#{RANGE_URL}#{prefix}"), open: WITHIN, read: WITHIN, within: WITHIN)
+          end
 
           body.each_line.any? do |line|
             held, count = line.strip.split(":", 2)

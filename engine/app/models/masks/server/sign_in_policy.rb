@@ -95,10 +95,10 @@ module Masks
         refusals
       end
 
-      def password_refusal(password)
+      def password_refusal(password, breaches: true)
         return "factor-not-offered" unless first_factor?(:password)
 
-        Passwords.refusal(password, self)
+        Passwords.refusal(password, self, breaches: breaches)
       end
 
       def confirms_email?(actor)

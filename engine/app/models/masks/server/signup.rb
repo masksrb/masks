@@ -33,7 +33,7 @@ module Masks
         values = normalized(fields)
 
         policy.signup_refusals(values).each { |reason, field| refuse(reason, field) }
-        refuse(policy.password_refusal(password), "password") if password
+        refuse(policy.password_refusal(password, breaches: @refusals.empty?), "password") if password
         refused!
 
         Actor.transaction do
