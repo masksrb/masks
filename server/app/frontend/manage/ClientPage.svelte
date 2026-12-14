@@ -40,7 +40,7 @@
         protocol samlEntityId samlCertificate samlNameIdFormat samlRequestsSigned samlIdpInitiated samlAttributes samlSloUrl
         signInPolicy { ${POLICY_FIELDS} }
         events(limit: 25) {
-          id action label createdAt ipAddress location details
+          id action label createdAt ipAddress location details notes grave
           actor { uuid identifier }
           by { uuid identifier }
           device { id label }

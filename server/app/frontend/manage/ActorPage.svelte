@@ -76,7 +76,7 @@
           device { id label }
         }
         events(limit: 25) {
-          id action label createdAt ipAddress location details
+          id action label createdAt ipAddress location details notes grave
           actor { uuid identifier }
           by { uuid identifier }
           client { clientId name }

@@ -27,6 +27,7 @@
   `;
 
   const LIMIT = 100;
+  const FIRST = 10;
 
   const COLUMNS = [
     "",
@@ -45,6 +46,7 @@
   let refuse = $state(false);
   let busy = $state(false);
   let section = $state(null);
+  let expanded = $state(false);
 
   const narrowing = $derived(LENSES.find(([key]) => key === lens)?.[2] ?? {});
 
@@ -65,6 +67,7 @@
     if (data) {
       devices = data.devices;
       chosen = new Set();
+      expanded = false;
     }
   }
 
@@ -95,10 +98,12 @@
     chosen = next;
   }
 
-  const all = $derived(devices.length > 0 && chosen.size === devices.length);
+  const shown = $derived(expanded || agent ? devices : devices.slice(0, FIRST));
+
+  const all = $derived(shown.length > 0 && chosen.size === shown.length);
 
   function toggleAll() {
-    chosen = all ? new Set() : new Set(devices.map((device) => device.id));
+    chosen = all ? new Set() : new Set(shown.map((device) => device.id));
   }
 
   const blocking = $derived(lens !== "blocked");
@@ -213,7 +218,7 @@
           />
           {chosen.size
             ? t("devices.chosen", { count: chosen.size })
-            : t("devices.choose_all", { count: devices.length })}
+            : t("devices.choose_all", { count: shown.length })}
         </label>
         {#if chosen.size}
           <button
@@ -225,7 +230,7 @@
             {t(blocking ? "devices.block_count" : "devices.unblock_count", { count: chosen.size })}
           </button>
         {/if}
-        {#if devices.length === LIMIT}
+        {#if shown.length === LIMIT}
           <span class="hint">{t("devices.newest", { count: LIMIT })}</span>
         {/if}
       </div>
@@ -234,9 +239,9 @@
     {#if loading && devices.length === 0}
       <Spinner />
     {:else}
-      <Table columns={COLUMNS} count={devices.length} empty={nothing}>
+      <Table columns={COLUMNS} count={shown.length} empty={nothing}>
         {#snippet rows()}
-          {#each devices as device (device.id)}
+          {#each shown as device (device.id)}
             <Row to={`/actors/devices/${device.id}`}>
               <td class="w-0">
                 <input
@@ -294,6 +299,12 @@
           {/each}
         {/snippet}
       </Table>
+
+      {#if shown.length < devices.length}
+        <button type="button" class="btn btn-ghost btn-sm self-start" onclick={() => (expanded = true)}>
+          {t("events.more", { count: devices.length - shown.length })}
+        </button>
+      {/if}
     {/if}
   </Section>
 </div>

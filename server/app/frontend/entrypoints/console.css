@@ -568,6 +568,7 @@ a.tally-cell:active {
 
 .mark {
   display: inline-flex;
+  flex: none;
   width: 0.9375rem;
   height: 0.9375rem;
   color: var(--dimmer);
@@ -609,6 +610,10 @@ a.tally-cell:active {
   gap: 0.25rem 0.75rem;
   min-width: 0;
   padding-block: 0.5rem;
+}
+
+.compact-list-top > li {
+  align-items: flex-start;
 }
 
 .compact-list > li + li {

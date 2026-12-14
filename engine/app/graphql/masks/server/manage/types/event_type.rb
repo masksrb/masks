@@ -11,6 +11,8 @@ module Masks
           field :location, String
           field :user_agent, String
           field :details, GraphQL::Types::JSON, null: false
+          field :notes, [ String ], null: false, description: "The details in plain words, one per line."
+          field :grave, Boolean, null: false, description: "Whether a manager should look at this event."
 
           field :actor, ActorType
           field :by, ActorType
@@ -24,6 +26,14 @@ module Masks
 
           def label
             I18n.t("events.actions.#{object.action}", default: object.action)
+          end
+
+          def notes
+            EventNotes.new(object).to_a
+          end
+
+          def grave
+            Event::GRAVE.include?(object.action)
           end
         end
       end

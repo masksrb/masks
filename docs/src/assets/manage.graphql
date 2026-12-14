@@ -612,10 +612,20 @@ type Event {
   createdAt: ISO8601DateTime!
   details: JSON!
   device: Device
+
+  """
+  Whether a manager should look at this event.
+  """
+  grave: Boolean!
   id: ID!
   ipAddress: String
   label: String!
   location: String
+
+  """
+  The details in plain words, one per line.
+  """
+  notes: [String!]!
   organization: Organization
   userAgent: String
 }

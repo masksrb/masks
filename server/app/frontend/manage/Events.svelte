@@ -1,6 +1,6 @@
 <script>
   import { t } from "./lib/copy.js";
-  import { detailed, tone } from "./lib/events.js";
+  import { tone } from "./lib/events.js";
   import { moment, since } from "./lib/format.js";
   import Link from "./ui/Link.svelte";
 
@@ -26,11 +26,9 @@
 
   const shown = $derived(all ? runs : runs.slice(0, limit));
 
-  const UUID = /\b([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
-
   const trail = (event) =>
     [
-      ...detailed(event.details).map(([key, value]) => `${key} ${value.replace(UUID, "$1…")}`),
+      ...(event.notes ?? []),
       event.ipAddress,
       event.location,
       event.device?.label,
@@ -46,8 +44,8 @@
         <span class="event-what">
           <span
             class="event-label"
-            class:text-error={tone(event.action) === "bad"}
-            class:text-warning={tone(event.action) === "watch"}
+            class:text-error={tone(event) === "bad"}
+            class:text-warning={tone(event) === "watch"}
             title={event.action}
           >{event.label}</span>
 

@@ -27,7 +27,7 @@
       worrying: eventCount(grave: true, since: $since)
       gravest: events(grave: true, since: $since, limit: 1) { id label createdAt }
       latest: events(limit: 40) {
-        id action label createdAt ipAddress location details
+        id action label createdAt ipAddress location details notes grave
         actor { uuid identifier }
         by { uuid identifier }
         client { clientId name }
@@ -46,6 +46,7 @@
   `;
 
   const TONES = { ok: "good", warning: "warn", failing: "bad" };
+  const RANKS = { failing: 0, warning: 1, ok: 2 };
 
   const ACTIVITY = `
     query Activity($days: Int) {
@@ -148,6 +149,8 @@
       value: row.signIns,
       label: MARK.format(new Date(`${row.date}T00:00:00`)),
     }));
+
+  const checks = $derived([...(data?.health ?? [])].sort((one, other) => RANKS[one.status] - RANKS[other.status]));
 
   const checkedAt = $derived(data?.health.length ? data.health.map((check) => check.checkedAt).sort().at(-1) : null);
 
@@ -275,10 +278,10 @@
           {/if}
 
           {#if data.health.length}
-            <ul class="compact-list" aria-label={t("health.title")}>
-              {#each data.health as check (check.name)}
-                <li class="items-start">
-                  <span class="mark mark-{TONES[check.status]} mt-1" role="img" aria-label={t(`health.statuses.${check.status}`)} title={t(`health.statuses.${check.status}`)}>
+            <ul class="compact-list compact-list-top" aria-label={t("health.title")}>
+              {#each checks as check (check.name)}
+                <li>
+                  <span class="mark mark-{TONES[check.status]} mt-0.5" role="img" aria-label={t(`health.statuses.${check.status}`)} title={t(`health.statuses.${check.status}`)}>
                     <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="5" /></svg>
                   </span>
                   <div class="flex min-w-0 flex-col">
