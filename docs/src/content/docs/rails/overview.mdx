@@ -3,10 +3,6 @@ title: Overview
 description: Add the masks gem to a Rails app, run the generator, and sign in.
 ---
 
-import { Tabs, TabItem } from "@astrojs/starlight/components";
-
-
-
 masks is a Rails application, so it can run inside another Rails app. The `masks` gem runs in
 one of three modes:
 
@@ -42,192 +38,6 @@ applications.
 
 [Examples](/rails/examples/) shows what to write next, and the [API reference](/rails/api/) lists
 every method.
-
-## Actors
-
-An actor is an account on your masks: a person who signed up, or one your seed or a manager made.
-Your app never stores a password, a passkey, or a second factor. masks keeps them, and hands your
-app the actor.
-
-Include `Masks::Controller` in `ApplicationController`, and every controller and view has
-`masks_actor`: the actor who signed in, or `nil` for a visitor. `mask` sends a visitor to the
-sign-in page, and brings them back to the page they asked for:
-
-```ruby
-class OrdersController < ApplicationController
-  mask
-
-  def index
-    @orders = Order.where(actor_id: masks_actor.id)
-  end
-end
-```
-
-Key your own tables on the actor's `id` or `uuid`. A nickname or email can change, and tokens
-carry the `uuid` as `sub`, so an API that takes tokens finds the same row.
-
-| On the actor     |                                                                                |
-| ---------------- | ------------------------------------------------------------------------------ |
-| `nickname`       | The handle the person signs in with. Unique on the tenant.                     |
-| `email`          | The address, and `email_verified_at` says when it was confirmed.               |
-| `display_name`   | The name, or the nickname when there is no name.                               |
-| `picture_url`    | The photo they uploaded, or an identicon.                                      |
-| `holds?("orders")` | Whether a manager, the seed, or signup gave them that scope.                 |
-| `group_labels`   | The keys of the groups they are in.                                            |
-| `organizations`  | The [organizations](/build/organizations/) they have joined.                   |
-
-Scopes and groups are how your app tells people apart. Both are set in the seed, in `/manage`, or
-through the [manage API](/reference/manage/).
-
-|         |                                                                                                   |
-| ------- | ------------------------------------------------------------------------------------------------- |
-| A scope | A word on the actor, such as `orders` or `admin`. `masks_actor.holds?("admin")` checks for it, and `scope:` on an API mask wants it in the token. |
-| A group | A named set of actors. A client's `allowed_groups` lets only its members sign in to that client. |
-
-masks keeps its session in a cookie of its own, so signing in never touches your app's session.
-`masks_server.login_path`, `masks_server.logout_path`, and `masks_server.root_path` are the
-sign-in page, sign-out, and the account page, where a person manages their passkeys, second
-factors, and sessions. [Masks::Server::Actor](/rails/api/#masksserveractor) lists every column.
-
-### Signup
-
-Signup is masks' page too, and a link to `masks_server.login_path` is all your app needs. The
-tenant's [sign-in policy](#clients-and-policies) decides what signup is, and a client can follow a
-policy of its own:
-
-| Policy field    | Decides                                    |
-| --------------- | ------------------------------------------ |
-| `signup`        | Whether people can sign up at all.         |
-| `hidden`        | Whether signup waits for a proven email.   |
-| `email_domains` | Which domains may join.                    |
-| `nickname`      | Whether signup asks for one.               |
-| `email`         | Whether signup asks for one.               |
-| `phone`         | Whether signup asks for one.               |
-| `confirmation`  | How signup finishes.                       |
-| `captcha`       | When a captcha appears.                    |
-| `signup_scopes` | The scopes a new account starts with.      |
-
-For the look of it, your app's views win over masks' views of the same name, prompt by prompt, so
-`app/views/masks/server/logins/_signup.html.erb` replaces the signup prompt and the flow stays
-masks'. [Replace a sign-in view](/rails/examples/#views) shows one.
-
-A form of your own works too. In Client mode, [custom signup](/rails/client-mode/#custom-signup)
-posts the fields to masks and hands the browser over signed in. The policy still decides who may
-join. When your app decides, invite them instead:
-
-|                                                        |                            |
-| ------------------------------------------------------ | -------------------------- |
-| `actor` in the seed, without a password                | Prints an invitation link. |
-| `inviteActors` on the [manage API](/reference/manage/) | Emails one.                |
-
-Anything else your app wants from a new person, such as a company or a plan, is a page of your own
-after their first sign-in, keyed on the actor.
-
-### Editing a profile
-
-A person's profile lives on the actor, and there are three ways to edit it.
-
-<Tabs>
-  <TabItem label="Hosted editor">
-    masks' account page edits the name and the nickname, and handles email addresses, the phone
-    number, the photo, passkeys, second factors, and sessions. It works in every mode, and a link is
-    the whole feature. In Engine mode:
-
-    ```erb
-    <%= link_to "Edit profile", masks_server.root_path(anchor: "profile") %>
-    ```
-
-    In Client mode, `masked.account_url` is the same page on the masks the person signed in
-    through:
-
-    ```erb
-    <%= link_to "Edit profile", masked.account_url %>
-    ```
-
-    | Field          | Before it changes                      |
-    | -------------- | -------------------------------------- |
-    | `name`         |                                        |
-    | `nickname`     | masks asks for the password again.     |
-    | `email`        | masks sends a code to the new address. |
-    | `phone`        | masks sends a code to the new number.  |
-    | `avatar`       |                                        |
-    | The password   | masks asks for the current one.        |
-    | Passkeys       |                                        |
-    | Second factors | masks asks for the password again.     |
-
-    A form of your own for these fields would skip those checks, so leave them to the account page.
-  </TabItem>
-  <TabItem label="API and SDKs">
-    The [manage API](/reference/manage/) changes any actor from any mode, and from outside Rails.
-    `/manage/graphql` takes a bearer that carries `masks:manage`, or one of the narrower
-    [manage roles](/build/security/#manage-roles), issued for the tenant's manage resource:
-
-    ```graphql
-    mutation {
-      updateActor(uuid: "6f1c…", name: "Ada Lovelace", locale: "en-GB") {
-        actor { name locale }
-        errors
-      }
-    }
-    ```
-
-    | Mutation          |                                                              |
-    | ----------------- | ------------------------------------------------------------ |
-    | `updateActor`     | The name and the other profile fields, by `uuid`.            |
-    | `createActor`     | A new actor, with or without a first password.               |
-    | `inviteActors`    | An invitation link to each email.                            |
-    | `setActorScopes`  | What the actor may do.                                       |
-
-    This is the path for a tool that managers use, a sync from another system, or a Client mode app
-    that must write what it cannot edit in place. The [manage API reference](/reference/manage/)
-    lists each mutation and its fields, with an explorer.
-  </TabItem>
-  <TabItem label="Direct edit">
-    In Engine mode, the actor is a record in your process, and a controller that includes
-    `Masks::Controller` runs each request inside the signed-in actor's tenant. A settings page of
-    your own saves the actor like any record:
-
-    ```ruby
-    class SettingsController < ApplicationController
-      mask
-
-      def update
-        masks_actor.update!(params.expect(actor: [:name, :given_name, :family_name, :locale, :zoneinfo]))
-        redirect_to settings_path
-      end
-    end
-    ```
-
-    | Column        |                                                   |
-    | ------------- | ------------------------------------------------- |
-    | `name`        | The full name.                                    |
-    | `given_name`  | The first name.                                   |
-    | `family_name` | The last name.                                    |
-    | `middle_name` | The middle name.                                  |
-    | `locale`      | A language tag, such as `de-AT`.                  |
-    | `zoneinfo`    | A time zone, such as `Europe/Vienna`.             |
-    | `birthdate`   | `YYYY-MM-DD`.                                     |
-    | `gender`      | Free text.                                        |
-    | `website_url` | A URL.                                            |
-    | `profile_url` | A URL.                                            |
-
-    `nickname`, `email`, `phone`, the password, and the factors stay with the hosted editor, which
-    checks each before it changes. Outside a request, such as in a job, wrap the work in
-    `Masks::Server::Tenancy.switch(actor.tenant)`.
-  </TabItem>
-</Tabs>
-
-Fields masks has no column for, such as a bio or a plan, belong in a table of your own, keyed on
-`masks_actor.id` in Engine mode and on `masked.subject` in Client mode.
-
-**What stays in sync.** In Engine mode, `masks_actor` is the live row, so a change made on the
-account page shows on your next request. A table of your own that copies the name or the email
-refreshes it from the actor when it reads. In Client mode, the claims are read again from the masks
-at every sign-in and every token refresh, so a change reaches your app within the access token's
-lifetime, an hour unless the client sets another, and
-[`config.signed_in`](/rails/client-mode/#signing-in) runs each time they change. A sync job for
-managers polls `events` on the manage API with `since` and acts on `actor.updated`. masks sends no
-webhooks.
 
 ## The generator
 
@@ -457,3 +267,36 @@ An organization's policy comes before a client's, and a client's before the tena
 | `authorization_details_schemas`         | The types the client accepts as a resource, each with a `label` and a `schema`.      |
 
 The [manage API reference](/reference/manage/#updateclientpayload) describes each one.
+
+### Actors
+
+An actor is an account on your masks: a person who signed up, or one the seed or a manager made.
+masks keeps the password, the passkeys, and the second factors. Your app reads the actor.
+
+Include `Masks::Controller` in `ApplicationController`. Then `mask` sends a visitor to the sign-in
+page and back, and `masks_actor` is the person who signed in:
+
+```ruby
+class OrdersController < ApplicationController
+  mask
+
+  def index
+    @orders = Order.where(actor_id: masks_actor.id)
+  end
+end
+```
+
+| On the actor      |                                                                  |
+| ----------------- | ---------------------------------------------------------------- |
+| `id`              | Key your own tables on it. A nickname or an email can change.    |
+| `uuid`            | The `sub` in every token, for an API that takes them.            |
+| `display_name`    | The name, or the nickname when there is no name.                 |
+| `email`           | The address.                                                     |
+| `picture_url`     | A photo URL, when the person set one.                            |
+| `holds?("admin")` | Whether the seed, a manager, or signup gave them that scope.     |
+
+Signup and the account page are masks' pages: `masks_server.login_path` and
+`masks_server.root_path`. The [policy](#clients-and-policies) decides who may sign up. On the
+account page people change their name, nickname, email, phone, photo, password, and factors, with
+the checks each needs. For anything else, such as a plan or a bio, keep a table of your own keyed on
+the actor. [Masks::Server::Actor](/rails/api/#masksserveractor) lists every column.
