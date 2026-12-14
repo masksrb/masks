@@ -44,6 +44,7 @@ Rails.application.routes.draw do
   mask "/dashboard", "/admin"
   mask "/reports/*/edit"
   mask "/api", with: :token, scope: "orders"
+  mask "/jobs", scope: "masks:manage"
 end
 ```
 
@@ -53,7 +54,7 @@ end
 | `*` in a path    | One segment.                                                                      |
 | `with: :session` | The default. A page request goes to the sign-in page and comes back. Any other request gets 401. |
 | `with: :token`   | Wants a live access token in the `Authorization` header.                          |
-| `scope:`         | One scope or a space-separated list the token must carry.                         |
+| `scope:`         | One scope or a space-separated list the person or the token must hold. A signed-in person who does not hold it gets 403. |
 
 A route mask runs ahead of the file server and the router, so it also covers a mounted engine and
 files under `public/`. A mask over the path masks is mounted at, or over its assets, is ignored,

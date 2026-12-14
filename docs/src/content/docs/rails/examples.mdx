@@ -36,11 +36,13 @@ Rails.application.routes.draw do
 
   mask "/dashboard", "/admin"
   mask "/reports/*/edit"
+  mask "/jobs", scope: "masks:manage"
 end
 ```
 
 A path covers itself and everything under it, ahead of the file server and the router. `*` stands
-for one segment.
+for one segment. With `scope:`, a signed-in person who does not hold the scope gets 403, so a
+mounted dashboard such as Mission Control or Sidekiq is open to managers alone.
 
 ## API tokens
 

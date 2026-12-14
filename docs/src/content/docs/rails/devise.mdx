@@ -111,7 +111,7 @@ it. A nickname or an email address can.
 | `new_user_session_path`                               | `masks_server.login_path(return_to: request.fullpath)` |
 | `destroy_user_session_path` with `method: :delete`    | `masks_server.logout_path` with `button_to`        |
 | `edit_user_registration_path`                         | `masks_server.root_path`, the account page         |
-| `authenticate :user do mount Sidekiq::Web end`        | `mask "/sidekiq"` in routes                        |
+| `authenticate :user, ->(u) { u.admin? }` around a mount    | `mask "/sidekiq", scope: "masks:manage"`           |
 | `sign_in user` in a test                              | `sign_in "ada"` from `Masks::Testing`              |
 
 The app Rails generates has its own names:

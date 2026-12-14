@@ -9,7 +9,6 @@ module Masks
       def self.build(patterns, with:, scope:)
         raise ArgumentError, "mask needs at least one path" if patterns.empty?
         raise ArgumentError, "mask with: must be one of #{WITH.join(', ')}" unless WITH.include?(with)
-        raise ArgumentError, "mask scope: goes with with: :token" if scope.present? && with != :token
 
         new(patterns: patterns.map { |pattern| compile(pattern) }, with: with, scope: Server::Scopes.list(scope))
       end
@@ -59,7 +58,7 @@ module Masks
         return @app.call(env) if rule.nil?
 
         refused = ::Rails.application.executor.wrap do
-          rule.with == :token ? admit_token(request, rule) : admit_session(request)
+          rule.with == :token ? admit_token(request, rule) : admit_session(request, rule)
         end
 
         refused || @app.call(env)
@@ -97,12 +96,12 @@ module Masks
           end
         end
 
-        def admit_session(request)
+        def admit_session(request, rule)
           actor = request.env[ACTOR] || Server.actor_for(request)
 
           if actor
             request.env[ACTOR] = actor
-            return nil
+            return admit_actor(request, rule)
           end
 
           return [ 401, { "content-type" => "text/plain" }, [ "Sign in first." ] ] unless page_request?(request)

@@ -80,11 +80,13 @@ Rails.application.routes.draw do
 
   mask "/private", "/reports/*/edit", "/masked"
   mask "/api", with: :token, scope: "read"
+  mask "/staff", scope: "reports"
   mask "/auth"
 
   get "/dashboard", to: "dashboard#show"
   get "/private", to: "dashboard#show"
   get "/private/deeper", to: "dashboard#show"
+  get "/staff", to: "dashboard#show"
   get "/privateer", to: "dashboard#read_note"
   get "/reports/:id/edit", to: "dashboard#show"
   get "/api/things", to: "dashboard#api"

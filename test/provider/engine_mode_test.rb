@@ -224,6 +224,35 @@ test "an actor placed in the request environment passes a masked path, as a test
   assert_equal actor.nickname, response.body
 end
 
+  test "a masked path with a scope refuses a signed-in person who does not hold it" do
+    actor = create_actor
+    sign_in(actor)
+
+    get "/staff"
+
+    assert_response :forbidden
+    assert_equal "Insufficient scope.", response.body
+
+    get "/staff", headers: { "Accept" => "application/json" }
+
+    assert_response :forbidden
+  end
+
+  test "a masked path with a scope lets a person who holds it through" do
+    actor = create_actor
+    Masks::Server::Tenancy.switch(tenant) { actor.update!(scopes: "reports") }
+    sign_in(actor)
+
+    get "/staff"
+
+    assert_response :success
+    assert_equal actor.nickname, response.body
+
+    get "/staff", env: { "masks.actor" => create_actor }
+
+    assert_response :forbidden
+  end
+
   test "a request that does not want a page gets 401 instead of a redirect" do
     get "/private", headers: { "Accept" => "application/json" }
 
