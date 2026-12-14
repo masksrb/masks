@@ -168,7 +168,7 @@ end
 
 | Method                                     |                                                                                                                                                      |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Masks::Rails::Signup.new(fields)`         | A form object with `email`, `nickname`, `name`, `phone`, and `password`. A refusal lands on `errors`, field by field, in plain words.                 |
+| `Masks::Rails::Signup.new(fields)`         | A form object with `email`, `nickname`, `name`, `phone`, and `password`. A refusal lands on `errors`, field by field, in plain words. One without a field lands on `base`. |
 | `masks_sign_up(signup, return_to:)`        | Creates the account and redirects to masks with the transfer token. Returns `false` on a refusal so the form renders again. Answers JSON when asked. |
 | `masks_signed_up_url(signup, return_to:)`  | The sign-in path with the transfer token, for a redirect of your own.                                                                                |
 | `masks_session.sign_up(email:, password:)` | The call itself, for a job or a script. Raises `Masks::Client::Refused` with `refusals`.                                                             |
@@ -195,13 +195,21 @@ application.register("masks--signup", SignupController)
   <span data-masks--signup-target="error" data-field="email"></span>
   <%= form.password_field :password %>
   <span data-masks--signup-target="error" data-field="password"></span>
+  <span data-masks--signup-target="error" data-field="base"></span>
   <%= form.submit "Sign up" %>
 <% end %>
 ```
 
 The controller posts the form, writes each refusal into the `error` target for
-its field, and follows the redirect. The pin comes with the gem's importmap.
-Offline mode answers `/signup` too, so the form works without a server.
+its field, and follows the redirect. A refusal that belongs to no field, such as
+a missing identifier, lands on the `base` target, or on the first target
+without a field. The pin comes with the gem's importmap. Offline mode answers
+`/signup` too, so the form works without a server.
+
+When masks refuses the signup as a whole, because the policy has signup off or
+the client does not hold the scope, the form object adds "Signup is not
+available right now." on `base` and `masks_sign_up` returns `false`. The
+server's log has the reason.
 
 ## Signing out
 

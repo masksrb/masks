@@ -18,3 +18,4 @@ en:
       common-password: "That password is too common. Choose another."
       breached-password: "That password appeared in a data breach. Choose another."
       factor-not-offered: "Passwords are not used here."
+      unavailable: "Signup is not available right now."

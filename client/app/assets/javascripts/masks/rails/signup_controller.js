@@ -36,10 +36,10 @@ export default class extends Controller {
     let focused = false
 
     for (const [field, messages] of Object.entries(errors)) {
-      const target = this.errorTargets.find((element) => element.dataset.field === field)
+      const target = this.targetFor(field)
       const input = this.element.querySelector(`[name$="[${field}]"]`)
 
-      if (target) target.textContent = messages.join(" ")
+      if (target) target.textContent = [target.textContent, ...messages].filter(Boolean).join(" ")
       if (input) {
         input.setAttribute("aria-invalid", "true")
         if (!focused) {
@@ -48,6 +48,16 @@ export default class extends Controller {
         }
       }
     }
+  }
+
+  targetFor(field) {
+    const targets = this.errorTargets
+
+    return (
+      targets.find((element) => element.dataset.field === field) ||
+      targets.find((element) => element.dataset.field === "base") ||
+      targets.find((element) => !element.dataset.field)
+    )
   }
 
   clear() {

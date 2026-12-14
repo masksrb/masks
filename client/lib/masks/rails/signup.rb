@@ -21,9 +21,7 @@ module Masks
 
         true
       rescue Masks::Client::Refused => refused
-        raise if refused.refusals.empty?
-
-        refused!(refused.refusals)
+        refused!(refused.refusals.presence || [ { "reason" => "unavailable" } ])
 
         false
       end

@@ -260,6 +260,10 @@ class TestIssuer
 
       return unknown_client unless form["client_secret"] == "test-secret" || form["client_id"] == "test-client"
 
+      if form["email"].to_s.end_with?("@closed.example")
+        return Refusal.new(403, { "error" => "access_denied", "error_description" => "this sign-in policy does not allow signup" })
+      end
+
       if form["password"].to_s.length.between?(1, 7)
         return Refusal.new(400, { "error" => "invalid_request", "error_description" => "signup refused: short-password",
                                   "refusals" => [ { "field" => "password", "reason" => "short-password" } ] })

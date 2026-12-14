@@ -76,6 +76,21 @@ class SignupTest < EngineIntegrationTest
     assert_equal [ { "field" => "email", "reason" => "taken-email" } ], json["refusals"]
   end
 
+  test "a refusal of the whole signup lands on base in plain words" do
+    connect!
+
+    post "/signups", params: params(email: "ada@closed.example"), headers: host
+
+    assert_response :unprocessable_entity
+    assert_equal "Signup is not available right now.", response.body
+
+    post "/signups", params: params(email: "ada@closed.example"), headers: json_headers
+
+    assert_response :unprocessable_entity
+    assert_equal [ "Signup is not available right now." ], json.dig("errors", "base")
+    assert_equal [ { "reason" => "unavailable" } ], json["refusals"]
+  end
+
   test "an unconnected app cannot sign anyone up" do
     post "/signups", params: params, headers: host
 
