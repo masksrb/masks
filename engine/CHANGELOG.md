@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/masksrb/masks/compare/masks-server-v0.21.0...masks-server-v0.22.0) (2026-12-13)
+
+
+### Features
+
+* **client:** offline mode runs a fake masks inside the app for development ([ed38f67](https://github.com/masksrb/masks/commit/ed38f67f2850c7ea129b247797ef15611caf5443))
+
 ## [0.21.0](https://github.com/masksrb/masks/compare/masks-server-v0.20.0...masks-server-v0.21.0) (2026-12-13)
 
 
