@@ -125,6 +125,10 @@ answers 503 while no worker has reported. [Observability](/rails/observability/#
 has both. A Solid Queue worker on `*` serves them all. Another job backend schedules what
 `Masks::Server::Recurring.tasks` lists.
 
+`bin/rails masks:tenants` prints a `masks:` line for each tenant whose signing key is past its
+rotation period or missing. A key that falls behind means nothing runs the `signing_keys` job, so
+check that `config/recurring.yml` includes masks' block and that a worker serves `maintenance`.
+
 ## Cache
 
 masks holds one-time sign-in state in `Rails.cache`: a provider's callback on its way back to the

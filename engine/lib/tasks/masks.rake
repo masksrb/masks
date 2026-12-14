@@ -31,6 +31,8 @@ namespace :masks do
       announce.call(applied, ->(said) { said })
     end
 
+    Masks::Server::Health.key_notices.each { |line| puts "masks: #{line}" }
+
     if Masks::Server::Authenticator.none?
       Masks::Server::RefreshAuthenticatorsJob.perform_later
       puts "masks: the passkey authenticator list is empty, so a refresh is queued"

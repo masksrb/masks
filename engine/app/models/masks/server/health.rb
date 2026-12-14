@@ -305,6 +305,20 @@ module Masks
         ok("keys", "fresh", days: days, period: period)
       end
 
+      def key_notices(tenants = Tenant.active)
+        tenants.filter_map do |tenant|
+          found = Tenancy.switch(tenant) { keys_result }
+
+          case found.summary
+          when "stale"
+            "#{tenant.subdomain}: the active signing key is #{found.details["days"]} days old, past its " \
+              "#{found.details["period"]} day rotation. The signing_keys job rotates it, so check that a worker runs masks' recurring jobs."
+          when "missing"
+            "#{tenant.subdomain}: there is no active signing key, so nothing can be signed. Rotate one on the Settings page in /manage."
+          end
+        end
+      end
+
       def ok(name, summary, **details)
         Result.new(name, HealthCheck::OK, summary, details.stringify_keys)
       end

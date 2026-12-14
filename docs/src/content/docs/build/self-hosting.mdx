@@ -200,6 +200,9 @@ The first five are about the server and show the same result in every tenant. Th
 the tenant. A check that turns failing records a `health.failing` event, and `health.recovered` when
 it is fine again.
 
+The signing key check also runs when the server starts. It prints a `masks:` line in the server log
+for each tenant whose key is past its rotation period or missing.
+
 #### A new release
 
 Set `MASKS_RELEASE_CHECK` to `true` and masks reads the list of releases from GitHub once a day. When

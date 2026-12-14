@@ -278,6 +278,27 @@ module Masks
         assert_equal [ "failing", "missing" ], result(:keys).then { |r| [ r.status, r.summary ] }
       end
 
+      test "key notices name each tenant whose key is stale or missing" do
+        notices = -> { Health.key_notices(Tenant.where(id: @tenant.id)) }
+
+        assert_empty notices.call
+
+        @tenant.update!(key_rotation_days: 30)
+
+        travel(31.days + 1.hour) do
+          assert_equal [ "#{@tenant.subdomain}: the active signing key is 31 days old, past its 30 day rotation. " \
+                         "The signing_keys job rotates it, so check that a worker runs masks' recurring jobs." ], notices.call
+        end
+
+        @tenant.update!(key_rotation_days: nil)
+
+        travel(400.days) { assert_empty notices.call, "a tenant rotating by hand has no schedule to fall behind" }
+
+        within { SigningKey.update_all(retired_at: 1.minute.ago) }
+
+        assert_match(/no active signing key/, notices.call.sole)
+      end
+
       test "keys warns while the active RSA key is shorter than a new one" do
         within { @tenant.signing_key.update!(private_pem: OpenSSL::PKey::RSA.generate(2048).to_pem) }
         found = result(:keys)
