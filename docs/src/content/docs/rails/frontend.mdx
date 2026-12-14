@@ -1,0 +1,153 @@
+---
+title: Frontend
+description: Every way to change how masks' sign-in pages, account page, and emails look and read.
+---
+
+masks renders the sign-in flow, the consent screen, the account page, and its emails. Your app
+changes them in five ways, from the least work to the most:
+
+| Way                      | Changes                                              | Lives in                                  |
+| ------------------------ | ---------------------------------------------------- | ----------------------------------------- |
+| [Branding](#branding)    | The name, the logo, and the color.                   | `/manage`, or `db/seeds.rb`.              |
+| [A theme](#themes)       | Colors, borders, and fonts, with CSS.                | `themes/` in your app.                    |
+| [Wording](#wording)      | Any sentence on a page.                              | `config/locales/` in your app.            |
+| [Emails](#emails)        | The subject and the message of each email.           | `/manage`, or `db/seeds.rb`.              |
+| [Views](#views)          | The layout, one prompt, or an email's HTML.          | `app/views/masks/server/` in your app.    |
+
+What a page asks for is not a frontend matter. The factors, the captcha, the password rules, and
+the fields at signup come from the [sign-in policy](/rails/overview/#clients-and-policies).
+
+## Branding
+
+```ruby
+Masks.seed do
+  settings name: "Shop", accent_color: "#3355aa"
+  logo "app/assets/images/logo.png"
+end
+```
+
+- The name is at the top of every page and at the foot of every email.
+- The logo replaces the tenant's initial at the top of the sign-in, consent, and account pages.
+- The accent color fills the page behind the sheet, and the primary button, links, and headings
+  take a shade of it that reads on the page.
+
+A manager sets the same three in `/manage`, under **Settings**, then **General**, then
+**Branding**.
+
+## Themes
+
+A theme is a CSS file that masks loads after its own stylesheet. In Engine mode masks reads the
+`themes` directory of your app:
+
+| File                           | Applies to                                                              |
+| ------------------------------ | ----------------------------------------------------------------------- |
+| `themes/app.css`               | Every sign-in and account page of the tenant `app`.                     |
+| `themes/app/<client_id>.css`   | The sign-in and consent pages while the person signs in to that client. |
+
+`app` is `config.masks.tenant`. Set the custom properties on `.auth-page`, once for light mode and
+once for dark mode:
+
+```css
+.auth-page {
+  --signal: #1f5fbf;
+  --surface: #ffffff;
+  --bend: 4px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .auth-page {
+    --signal: #7fb0ff;
+    --surface: #1d2632;
+  }
+}
+```
+
+In development masks reads the file on every request. Everywhere else it reads the directory once,
+so a change applies after a restart. [Themes](/build/themes/) lists every property, and what the
+pages' content security policy lets a stylesheet load.
+
+## Wording
+
+Every sentence on the pages and in the emails comes from the gem's locale files, in English,
+German, Spanish, and French. A key in your app's `config/locales` replaces the gem's:
+
+```yaml
+# config/locales/masks.en.yml
+en:
+  logins:
+    page:
+      title: "Sign in to Shop"
+```
+
+| File in the gem                     | Holds                                        |
+| ----------------------------------- | -------------------------------------------- |
+| `config/locales/en/logins.yml`      | The sign-in flow and signup.                 |
+| `config/locales/en/account.yml`     | The account page.                            |
+| `config/locales/en/mailers.yml`     | The emails.                                  |
+| `config/locales/en/refusals.yml`    | The page a refused sign-in ends on.          |
+
+`bundle open masks` opens the gem, and the key paths match the YAML. A page's language follows the
+browser's `Accept-Language` header, or the `ui_locales` parameter an app sends. Files for a fifth
+language in your `config/locales` add it. With `config.i18n.fallbacks = true`, a key the new files
+leave out falls back to English.
+
+## Emails
+
+The subject and the message of each email are a template a manager edits in `/manage`, under
+**Settings**, then **Messages**, then **Templates**, or that the seed sets:
+
+```ruby
+Masks.seed do
+  mail_template "invitation",
+                subject: "You are invited to {{tenant}}",
+                message: "{{name}}, your account at {{tenant}} is ready. Open the link below to set a password."
+end
+```
+
+Each kind offers its own placeholders:
+
+| Kind                      | Placeholders                                                   |
+| ------------------------- | -------------------------------------------------------------- |
+| `invitation`              | `{{tenant}}`, `{{name}}`, `{{nickname}}`, `{{organization}}`   |
+| `organization_invitation` | `{{tenant}}`, `{{name}}`, `{{nickname}}`, `{{organization}}`, `{{role}}` |
+| `password_reset`          | `{{tenant}}`, `{{name}}`, `{{nickname}}`                       |
+| `email_verification`      | `{{tenant}}`, `{{name}}`, `{{nickname}}`                       |
+| `confirmation_code`       | `{{tenant}}`, `{{code}}`                                       |
+| `approval_requested`      | `{{tenant}}`, `{{nickname}}`                                   |
+| `recovery_requested`      | `{{tenant}}`, `{{nickname}}`                                   |
+| `approved`                | `{{tenant}}`, `{{name}}`, `{{nickname}}`                       |
+| `access_granted`          | `{{tenant}}`, `{{name}}`, `{{nickname}}`, `{{app}}`            |
+| `access_declined`         | `{{tenant}}`, `{{name}}`, `{{nickname}}`, `{{app}}`            |
+| `signature`               | `{{tenant}}`                                                   |
+
+A placeholder a kind does not offer stops the save with an error that names it. The HTML around
+the message is a view, and [views](#views) says how to replace it.
+
+## Views
+
+Your app's views win over the gem's views of the same name, as with any Rails engine. Copy the file
+from the gem, keep its name, and change it:
+
+| File in your app                                          | Replaces                                           |
+| --------------------------------------------------------- | -------------------------------------------------- |
+| `app/views/layouts/masks/server/application.html.erb`    | The frame around every sign-in and account page.   |
+| `app/views/masks/server/logins/_header.html.erb`         | The heading above each prompt.                     |
+| `app/views/masks/server/logins/_identify.html.erb`       | The first prompt, which asks who is signing in.    |
+| `app/views/masks/server/logins/_signup.html.erb`         | The signup prompt.                                 |
+| `app/views/masks/server/logins/_consent.html.erb`        | The consent screen.                                |
+| `app/views/masks/server/account/index.html.erb`          | The account page.                                  |
+| `app/views/masks/server/refusals/show.html.erb`          | The page a refused sign-in ends on.                |
+| `app/views/layouts/masks/server/mailer.html.erb`         | The frame around every email.                      |
+| `app/views/masks/server/actor_mailer/invitation.html.erb` | One email, here the invitation.                   |
+
+The sign-in flow renders one partial per prompt, named after the prompt, under
+`app/views/masks/server/logins/`. A prompt partial receives `login`, whose `as_json` holds what the
+prompt needs, and posts an `event` to `login_path` the way the gem's partial does.
+
+- Keep the hidden `rid` field and the event names, and masks' sign-in logic stays as it is.
+- The pages load scripts from your app's origin only, so a script of your own is served by your app.
+- The partials and their class names can change between releases. Read a release's notes before
+  upgrading. The theme properties stay the same.
+
+[Replace a sign-in view](/rails/examples/#views) shows one, and a form of your own for signup is
+[custom signup](/rails/client-mode/#custom-signup) in Client mode.
