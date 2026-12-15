@@ -26,6 +26,10 @@ module Masks
         policy.connect_src(*([ :self ] + (::Rails.env.development? ? %i[ws wss http] : []) + captcha[:connect]))
       end
 
+      SESSION_TENANT = "tenant".freeze
+      UNWRITTEN = [ SESSION_TENANT, "session_id" ].freeze
+
+      prepend_around_action :keep_session_in_tenant
       around_action :in_locale
       before_action :withhold_referrer
       before_action :refuse_blocked_device
@@ -46,6 +50,21 @@ module Masks
       alias t translate
 
       private
+
+        def keep_session_in_tenant
+          tenant = current_tenant&.uuid
+          held = session[SESSION_TENANT]
+
+          reset_session if tenant && (held ? held != tenant : session_written?)
+
+          yield
+        ensure
+          session[SESSION_TENANT] = tenant if tenant && session_written?
+        end
+
+        def session_written?
+          (session.keys - UNWRITTEN).any?
+        end
 
         def process_action(...)
           LogTags.with("route=#{RequestMetrics.route(self.class.name)}") { super }
