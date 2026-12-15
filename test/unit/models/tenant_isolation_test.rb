@@ -12,6 +12,17 @@ module Masks
         end
       end
 
+      test "a tenant's lists refuse to be read anywhere but inside that tenant" do
+        create_actor(other_tenant, nickname: "owner")
+
+        Tenant.reflect_on_all_associations(:has_many).each do |association|
+          assert_raises(Tenant::Elsewhere, "#{association.name} read outside any tenant") { other_tenant.public_send(association.name).count }
+          within { assert_raises(Tenant::Elsewhere, "#{association.name} read inside another tenant") { other_tenant.public_send(association.name).pluck(:id) } }
+        end
+
+        within(other_tenant) { assert_equal 1, other_tenant.actors.count }
+      end
+
       test "row-level security hides rows even from an unscoped query" do
         create_actor(@tenant, nickname: "owner")
 

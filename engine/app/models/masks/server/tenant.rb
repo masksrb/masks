@@ -7,6 +7,17 @@ module Masks
         end
       end
 
+      class Elsewhere < StandardError
+        def initialize(list)
+          super(
+            "Tenant##{list} was read outside Tenancy.switch for that tenant. A tenant's lists name " \
+            "the tenant by id, which replaces the default scope's own tenant, so only the database " \
+            "would stand between this read and another tenant's rows. Read it inside " \
+            "Tenancy.switch(tenant)."
+          )
+        end
+      end
+
       encrypts :pairwise_salt, :setup_token, key_provider: Server.tenant_key_provider
       encrypts :captcha_secret
 
@@ -422,6 +433,18 @@ module Masks
 
       def accent
         accent_color if accent_color.to_s.match?(ACCENT)
+      end
+
+      def destroy
+        Tenancy.switch(self) { super }
+      end
+
+      def association(name)
+        held = super
+
+        raise Elsewhere, name if held.reflection.collection? && !Tenancy.holds?(id)
+
+        held
       end
 
       private
