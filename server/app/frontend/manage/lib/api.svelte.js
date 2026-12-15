@@ -144,6 +144,7 @@ export function createApi(boot) {
       const headers = {
         Accept: "application/json",
         Authorization: await authorization(),
+        "Time-Zone": Intl.DateTimeFormat().resolvedOptions().timeZone,
       };
       let sent;
 

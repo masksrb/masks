@@ -623,7 +623,9 @@ type Event {
   location: String
 
   """
-  The details in plain words, one per line.
+  The details in plain words, one per line. Times are in the zone the request's
+  Time-Zone header names, such as America/New_York, then the manager's zoneinfo
+  claim, then UTC.
   """
   notes: [String!]!
   organization: Organization

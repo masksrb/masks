@@ -16,7 +16,7 @@ module Masks
           nodes = [ Prism.parse_file(file).value ]
 
           while (node = nodes.pop)
-            if node.is_a?(Prism::CallNode) && node.name == :record! && node.receiver&.slice.to_s.end_with?("Event")
+            if recording?(node)
               node.arguments&.arguments&.grep(Prism::KeywordHashNode)&.each do |hash|
                 hash.elements.grep(Prism::AssocNode).each { |pair| keys << pair.key.slice.delete(":") }
               end
@@ -25,6 +25,12 @@ module Masks
             nodes.concat(node.compact_child_nodes)
           end
         end - COLUMNS - EventNotes::UNLABELED
+      end
+
+      def recording?(node)
+        return false unless node.is_a?(Prism::CallNode)
+
+        (node.name == :record! && node.receiver&.slice.to_s.end_with?("Event")) || (node.name == :audit! && node.receiver.nil?)
       end
 
       test "every action has a label in every language" do

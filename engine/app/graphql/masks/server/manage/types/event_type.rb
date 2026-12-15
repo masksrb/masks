@@ -11,7 +11,7 @@ module Masks
           field :location, String
           field :user_agent, String
           field :details, GraphQL::Types::JSON, null: false
-          field :notes, [ String ], null: false, description: "The details in plain words, one per line."
+          field :notes, [ String ], null: false, description: "The details in plain words, one per line. Times are in the zone the request's Time-Zone header names, such as America/New_York, then the manager's zoneinfo claim, then UTC."
           field :grave, Boolean, null: false, description: "Whether a manager should look at this event."
 
           field :actor, ActorType

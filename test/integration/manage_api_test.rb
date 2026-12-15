@@ -850,6 +850,27 @@ module Masks
         assert_equal 2, body.dig("data", "events").size
       end
 
+      test "event notes give times in the zone the console names, then the manager's own, then UTC" do
+        held = bearer
+        within(@tenant) { Event.record!(Event::PROVISIONING_TOKEN_ISSUED, actor: nil, by: @actor, device: nil, expires_at: "2026-12-13T18:06:01Z") }
+
+        noted = lambda do |zone = nil|
+          post "/manage/graphql",
+               params: { query: "{ events(limit: 1) { notes } }" }.to_json,
+               headers: { "CONTENT_TYPE" => "application/json", "HTTP_AUTHORIZATION" => "Bearer #{held}", "HTTP_TIME_ZONE" => zone }.compact
+
+          JSON.parse(response.body).dig("data", "events", 0, "notes")
+        end
+
+        assert_equal [ "Expires: December 13, 2026 13:06" ], noted.call("America/New_York")
+        assert_equal [ "Expires: December 13, 2026 18:06" ], noted.call("Nowhere/Special")
+
+        within(@tenant) { @actor.update!(zoneinfo: "Europe/Berlin") }
+
+        assert_equal [ "Expires: December 13, 2026 19:06" ], noted.call
+        assert_equal [ "Expires: December 13, 2026 13:06" ], noted.call("America/New_York")
+      end
+
       test "an admin cannot delete themselves" do
         body = ask(%(mutation { deleteActor(uuid: "#{@actor.uuid}") { uuid } }), bearer)
 

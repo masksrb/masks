@@ -6,16 +6,27 @@ module Masks
 
         def execute
           with_manage_token do |token, actor, roles|
-            render json: ManageSchema.execute(
-              document["query"],
-              variables: document["variables"],
-              operation_name: document["operationName"],
-              context: { actor: actor, client: token.client, token: token, roles: roles, issuer: issuer }
-            )
+            Time.use_zone(zone(actor)) do
+              render json: ManageSchema.execute(
+                document["query"],
+                variables: document["variables"],
+                operation_name: document["operationName"],
+                context: { actor: actor, client: token.client, token: token, roles: roles, issuer: issuer }
+              )
+            end
           end
         end
 
         private
+
+          def zone(actor)
+            [ request.headers["Time-Zone"].to_s[0, 64], actor.zoneinfo.to_s ].each do |name|
+              found = ActiveSupport::TimeZone[name] if name.present?
+              return found if found
+            end
+
+            ActiveSupport::TimeZone["UTC"]
+          end
 
           def document
             @document ||= uploaded? ? attached : sent

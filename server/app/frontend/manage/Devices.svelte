@@ -230,7 +230,7 @@
             {t(blocking ? "devices.block_count" : "devices.unblock_count", { count: chosen.size })}
           </button>
         {/if}
-        {#if shown.length === LIMIT}
+        {#if devices.length === LIMIT}
           <span class="hint">{t("devices.newest", { count: LIMIT })}</span>
         {/if}
       </div>
