@@ -86,6 +86,23 @@ Pin a version, as the examples do. Read
 [CHANGELOG.md](https://github.com/masksrb/masks/blob/main/server/CHANGELOG.md) before you move to a
 new one.
 
+### Check an image
+
+Each build upgrades the image's Debian packages, and CI fails on a critical or high CVE that has a
+fix. The build job's summary on GitHub Actions gives the image's size and the scan.
+
+Each image pushed to the registry carries two signed attestations: how it was built, and a list of
+every package in it. Check both with the GitHub CLI:
+
+```sh
+gh attestation verify oci://ghcr.io/masksrb/masks:latest --owner masksrb
+gh attestation verify oci://ghcr.io/masksrb/masks:latest --owner masksrb \
+  --predicate-type https://spdx.dev/Document/v2.3
+```
+
+The first command passes when GitHub Actions in this repository built the image. The second passes
+when the package list was made from that same image.
+
 ## Your own Postgres
 
 This Compose file runs masks with a Postgres server of its own and Caddy in front.

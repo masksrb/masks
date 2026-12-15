@@ -60,7 +60,11 @@ RUN bundle install && \
     SECRET_KEY_BASE_DUMMY=1 ./bin/vite build && \
     rm -rf node_modules
 
-FROM base
+FROM base AS runtime
+
+RUN apt-get update -qq && \
+    apt-get upgrade --no-install-recommends -y && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash

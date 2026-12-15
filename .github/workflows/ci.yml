@@ -366,8 +366,28 @@ jobs:
           push: false
           load: true
           tags: masks:ci
+          no-cache-filters: runtime
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: The image's size, and no fixable critical or high CVE
+        env:
+          TRIVY: aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+        run: |
+          size=$(docker image inspect masks:ci --format '{{.Size}}')
+          echo "The image is $((size / 1000000)) MB." >> "$GITHUB_STEP_SUMMARY"
+          set +e
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY" image \
+            --quiet --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed \
+            --format table --table-mode detailed --exit-code 1 masks:ci > trivy.txt
+          status=$?
+          set -e
+          cat trivy.txt
+          if [ "$status" -eq 0 ]; then
+            echo "No critical or high CVE with a fix." >> "$GITHUB_STEP_SUMMARY"
+          else
+            { echo '```'; cat trivy.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit "$status"
       - name: Seconds from a fresh image to a signed-in account
         run: ./dev first-sign-in masks:ci
       - uses: actions/setup-go@v7
