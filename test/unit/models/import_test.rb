@@ -92,9 +92,9 @@ module Masks
       end
 
       test "an attribute an actor does not have is refused by name" do
-        error = assert_raises(Import::Invalid) { import { actor email: "ada@example.com", favourite: "blue" } }
+        error = assert_raises(Import::Invalid) { import { actor email: "ada@example.com", favorite: "blue" } }
 
-        assert_equal "ada@example.com: favourite is not a column of an actor", error.message
+        assert_equal "ada@example.com: favorite is not a column of an actor", error.message
       end
 
       test "an account needs an address" do

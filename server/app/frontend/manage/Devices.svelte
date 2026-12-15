@@ -261,7 +261,7 @@
                   {#if device.blockedAt}
                     <span class="badge badge-error badge-xs">{t("devices.blocked")}</span>
                   {:else if !device.known}
-                    <span class="badge badge-warning badge-xs">{t("devices.unrecognised")}</span>
+                    <span class="badge badge-warning badge-xs">{t("devices.unrecognized")}</span>
                   {/if}
                   {#if device.sessions.length}
                     <span class="badge badge-success badge-xs">{t("devices.signed_in")}</span>

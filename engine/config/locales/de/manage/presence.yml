@@ -11,7 +11,7 @@ de:
       last_seen: "Zuletzt gesehen %{when}"
       show_more: "%{count} weitere anzeigen"
       blocked: "blockiert"
-      unrecognised: "unbekannt"
+      unrecognized: "unbekannt"
       sign_out: "Abmelden"
       block: "Blockieren"
       unblock: "Freigeben"

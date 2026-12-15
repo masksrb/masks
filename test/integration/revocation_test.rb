@@ -79,7 +79,7 @@ module Masks
         assert live?(root)
       end
 
-      test "revocation answers ok for a token it does not recognise" do
+      test "revocation answers ok for a token it does not recognize" do
         revoke("nothing-like-a-token")
 
         assert_response :ok

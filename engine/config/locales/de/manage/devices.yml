@@ -54,6 +54,6 @@ de:
       newest: "Nur die neuesten %{count} werden angezeigt."
       choose: "%{label} auswählen"
       blocked: "blockiert"
-      unrecognised: "unbekannt"
+      unrecognized: "unbekannt"
       signed_in: "angemeldet"
       nobody_yet: "noch niemand"

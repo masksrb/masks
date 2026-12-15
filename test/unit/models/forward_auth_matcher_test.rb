@@ -62,7 +62,7 @@ module Masks
         assert_equal "two_factor", decide(held, actor: Person.new(%w[acme:owner admins]))
       end
 
-      test "the first rule that covers a request wins, and no rule means today's behaviour" do
+      test "the first rule that covers a request wins, and no rule means today's behavior" do
         held = rules({ "paths" => [ "/share/**" ], "outcome" => "open" },
                      { "paths" => [ "/share/private/**" ], "outcome" => "deny" })
 
@@ -87,7 +87,7 @@ module Masks
           { "networks" => [ "192.168.0.0/40" ], "outcome" => "open" },
           { "groups" => [ "Not a group!" ], "outcome" => "open" },
           { "outcome" => "maybe" },
-          { "outcome" => "open", "colour" => "red" },
+          { "outcome" => "open", "shade" => "red" },
           "open"
         ]))
 
@@ -97,7 +97,7 @@ module Masks
         assert_match "rule 3 has a network of \"192.168.0.0/40\"", problems[2]
         assert_match "rule 4 names a group of \"not a group!\"", problems[3]
         assert_match "rule 5 has an outcome of \"maybe\"", problems[4]
-        assert_match "rule 6 names colour, which is not a field", problems[5]
+        assert_match "rule 6 names shade, which is not a field", problems[5]
         assert_match "rule 7 is not a set of fields", problems[6]
         assert_empty ForwardAuthRules.problems(ForwardAuthRules.normalize([ { "paths" => [ "/admin/**" ], "outcome" => "deny" } ]))
         assert_equal [ "forward auth rules must be a list of rules" ], ForwardAuthRules.problems({ "outcome" => "open" })

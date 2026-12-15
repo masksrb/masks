@@ -113,7 +113,7 @@ a:hover {
   border-right: 1px solid var(--line);
 }
 
-/* The header carries the magnifier as a background image, so only the colour
+/* The header carries the magnifier as a background image, so only the color
    under it is replaced — setting `background` outright would drop the icon. */
 .panel .header {
   background-color: var(--raised);

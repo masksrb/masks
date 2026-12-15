@@ -396,6 +396,21 @@ def ruff(check)
   formatted && linted
 end
 
+BRITISH = "enrolment|recognis|organis|authoris|colour|behaviour|favour|initialis|centre|licence".freeze
+
+SPELLED_ELSEWHERE = %w[
+  :!dev :!*.lock :!**/CHANGELOG.md :!**/package-lock.json :!engine/config/passwords
+  :!engine/config/locales/de :!engine/config/locales/es :!engine/config/locales/fr
+].freeze
+
+def spelling
+  found, = Open3.capture2("git", "grep", "-I", "-n", "-i", "-E", BRITISH, "--", ".", *SPELLED_ELSEWHERE, chdir: ROOT)
+  return true if found.empty?
+
+  warn("British spellings, which docs/STYLE.md rules out:\n#{found}")
+  false
+end
+
 def fmt(args)
   usage unless args.empty? || args == [ "--check" ]
   check = args.first == "--check"
@@ -416,7 +431,8 @@ def fmt(args)
     run("shfmt", check ? "-d" : "-w", "-i", "2", "-ci", "server/bin"),
     shellcheck,
     gofmt(check),
-    ruff(check)
+    ruff(check),
+    spelling
   ]
 
   exit(ok.all? ? 0 : 1)

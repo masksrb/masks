@@ -344,14 +344,14 @@ module Masks
         end
         assert_match "stays public", error.message
 
-        error = assert_raises(Declared::Invalid) { seed { client "spa", redirect_uris: [ "x" ], colour: "red" } }
-        assert_match "colour", error.message
+        error = assert_raises(Declared::Invalid) { seed { client "spa", redirect_uris: [ "x" ], shade: "red" } }
+        assert_match "shade", error.message
       end
 
       test "a policy key masks does not read stops the seed" do
-        error = assert_raises(Declared::Invalid) { seed { policy colour: "red" } }
+        error = assert_raises(Declared::Invalid) { seed { policy shade: "red" } }
 
-        assert_match "colour", error.message
+        assert_match "shade", error.message
       end
 
       test "with manage off, a tenant is set up as soon as it exists" do
@@ -387,9 +387,9 @@ module Masks
       end
 
       test "a setting masks does not read stops the seed" do
-        error = assert_raises(Declared::Invalid) { seed { client "wiki", colour: "red" } }
+        error = assert_raises(Declared::Invalid) { seed { client "wiki", shade: "red" } }
 
-        assert_match "colour", error.message
+        assert_match "shade", error.message
       end
     end
   end

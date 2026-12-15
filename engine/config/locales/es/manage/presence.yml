@@ -11,7 +11,7 @@ es:
       last_seen: "Visto por última vez %{when}"
       show_more: "Mostrar %{count} más"
       blocked: "bloqueado"
-      unrecognised: "no reconocido"
+      unrecognized: "no reconocido"
       sign_out: "Cerrar sesión"
       block: "Bloquear"
       unblock: "Desbloquear"

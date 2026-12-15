@@ -11,7 +11,7 @@ fr:
       last_seen: "Vu pour la dernière fois %{when}"
       show_more: "Afficher %{count} de plus"
       blocked: "bloqué"
-      unrecognised: "non reconnu"
+      unrecognized: "non reconnu"
       sign_out: "Déconnecter"
       block: "Bloquer"
       unblock: "Débloquer"

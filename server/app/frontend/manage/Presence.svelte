@@ -116,7 +116,7 @@
                   {#if device.blockedAt}
                     <span class="badge badge-error badge-xs">{t("presence.blocked")}</span>
                   {:else if !device.known}
-                    <span class="badge badge-warning badge-xs">{t("presence.unrecognised")}</span>
+                    <span class="badge badge-warning badge-xs">{t("presence.unrecognized")}</span>
                   {/if}
                 </span>
 

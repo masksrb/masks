@@ -54,6 +54,6 @@ es:
       newest: "Solo se muestran los %{count} más recientes."
       choose: "Elegir %{label}"
       blocked: "bloqueado"
-      unrecognised: "no reconocido"
+      unrecognized: "no reconocido"
       signed_in: "sesión iniciada"
       nobody_yet: "nadie todavía"

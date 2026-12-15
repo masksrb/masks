@@ -95,13 +95,13 @@ module Masks
 
           held = cookies.signed[Device::COOKIE].presence
 
-          @current_device = held && recognise(held)
+          @current_device = held && recognize(held)
         end
 
         def establish_device
           return refuse_blocked_agent if blocked_agent?
 
-          @current_device = recognise(cookies.signed[Device::COOKIE].presence)
+          @current_device = recognize(cookies.signed[Device::COOKIE].presence)
         end
 
         def blocked_agent?
@@ -129,7 +129,7 @@ module Masks
           render "masks/server/refusals/show", status: :forbidden
         end
 
-        def recognise(public_id)
+        def recognize(public_id)
           device = Device.identify(
             public_id,
             user_agent: request.user_agent,
