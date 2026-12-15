@@ -139,7 +139,7 @@ module Masks
                 return scope if search.blank?
 
                 term = "%#{Client.sanitize_sql_like(search.strip)}%"
-                scope.where("#{Masks::Server::Dialect.matches('name')} OR client_id = :exact", term: term, exact: search.strip)
+                scope.where(Masks::Server::Dialect.matches("name"), term: term).or(scope.where(client_id: search.strip))
               end
 
               def granted

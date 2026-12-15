@@ -41,7 +41,7 @@ module Masks
       before_create { self.root_id ||= parent && (parent.root_id || parent.id) }
 
       scope :live, -> { where(consumed_at: nil).where("expires_at > ?", Time.current) }
-      scope :ended_before, ->(cutoff) { where("#{Dialect.ended_at} < ?", cutoff) }
+      scope :ended_before, ->(cutoff) { where(Dialect.ended("<"), cutoff) }
 
       attr_reader :secret
 

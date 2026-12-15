@@ -14,7 +14,7 @@ module Masks
       scope :unexpired, -> { where(revoked_at: nil).where("expires_at > ?", Time.current) }
       scope :live, -> {
         unexpired.where(
-          "idle_timeout IS NULL OR last_seen_at IS NULL OR #{Dialect.seconds_after('last_seen_at', 'idle_timeout')}",
+          Dialect.idle_within("last_seen_at", "idle_timeout"),
           Time.current
         )
       }

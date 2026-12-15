@@ -42,7 +42,7 @@ module Masks
         def sweep_tokens(cutoff)
           Token.where(root_id: nil).ended_before(cutoff).in_batches(of: BATCH) do |roots|
             ids = roots.pluck(:id)
-            kept = Token.where(root_id: ids).where("#{Dialect.ended_at} >= ?", cutoff).distinct.pluck(:root_id)
+            kept = Token.where(root_id: ids).where(Dialect.ended(">="), cutoff).distinct.pluck(:root_id)
 
             Token.families(ids - kept).delete_all
           end

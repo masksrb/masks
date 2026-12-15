@@ -17,7 +17,7 @@ module Masks
         end
 
         def elements(column, array: false)
-          return "json_each(#{column})" if sqlite?
+          return "json_each(CASE json_type(#{column}) WHEN 'array' THEN #{column} ELSE '[]' END)" if sqlite?
 
           return "unnest(#{column}) AS value" if array
 
@@ -34,6 +34,16 @@ module Masks
 
         def matches(*columns)
           columns.map { |column| "lower(#{column}) #{LIKE.sub('?', 'lower(:term)')}" }.join(" OR ")
+        end
+
+        def ended(comparison)
+          raise ArgumentError, "#{comparison} is not a comparison" unless %w[< >=].include?(comparison)
+
+          "#{ended_at} #{comparison} ?"
+        end
+
+        def idle_within(column, seconds)
+          "#{seconds} IS NULL OR #{column} IS NULL OR #{seconds_after(column, seconds)}"
         end
 
         def seconds_after(column, seconds)
