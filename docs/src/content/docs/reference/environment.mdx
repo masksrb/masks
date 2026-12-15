@@ -203,7 +203,8 @@ The image runs the Puma web server in front of Rails, on `PORT`. See
 | `MASKS_QUEUE_WAIT` | `600` | Seconds a background job may wait to start before `/up` answers `down`. `0` turns the check off. |
 | `MASKS_FINISHED_JOB_RETENTION` | `604800` (7 days) | How long a finished background job stays in the job queue before the daily prune removes it. In seconds. |
 | `MASKS_FAILED_JOB_RETENTION` | `2592000` (30 days) | How long a failed background job stays in the job queue before the daily prune removes it. In seconds. |
-| `RAILS_MAX_THREADS` | `3` | Puma threads in each process. It also sets the size of each database connection pool. When it is unset, each pool holds `5` connections. |
+| `WEB_CONCURRENCY` | one for each CPU the container may use, up to 4 | Puma worker processes. `1` runs one process with no workers. Production only. See [system requirements](/build/self-hosting/#system-requirements). |
+| `RAILS_MAX_THREADS` | `3` | Puma threads in each process. Each database connection pool holds this many connections plus 2 for LDAP, so LDAP never takes a connection a web request is waiting for. |
 | `PORT` | `3000` | The port Puma listens on. |
 | `PIDFILE` | none | The file where Puma writes its process ID. |
 | `MASKS_RELEASE_CHECK` | `false` | `true` reads the list of releases from GitHub once a day, and the overview says when a newer version is out. The request carries this server's version and nothing else. See [the health panel](/build/self-hosting/#the-health-panel). |

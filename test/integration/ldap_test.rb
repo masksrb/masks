@@ -88,6 +88,24 @@ module Masks
         assert_empty found
       end
 
+      test "LDAP works within connections of its own, so a busy directory never holds one a web request needs" do
+        assert_equal Integer(ENV.fetch("RAILS_MAX_THREADS", 3)) + LDAP_DATABASE_SLOTS, Server.pool_size
+
+        bound = service
+        Ldap::Connection::SLOTS.acquire(LDAP_DATABASE_SLOTS)
+        held = true
+        answered = Thread.new { bound.search(base, scope: 0) }
+
+        assert_nil answered.join(0.5), "a search waits while every LDAP slot is taken"
+
+        Ldap::Connection::SLOTS.release(LDAP_DATABASE_SLOTS)
+        held = false
+
+        assert answered.join(5), "the search goes on once a slot is free"
+      ensure
+        Ldap::Connection::SLOTS.release(LDAP_DATABASE_SLOTS) if held
+      end
+
       test "a service bind names its own tenant in the root DSE" do
         _result, found = service.search("", scope: 0)
 

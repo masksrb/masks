@@ -39,8 +39,13 @@ module Masks
   module Server
     NOTIFIED = ".masks".freeze
     NOTIFIED_PATTERN = /\.masks\z/
+    LDAP_DATABASE_SLOTS = 2
 
     class << self
+      def pool_size(threads = ENV.fetch("RAILS_MAX_THREADS", 3))
+        Integer(threads) + LDAP_DATABASE_SLOTS
+      end
+
       def table_name_prefix
         ""
       end

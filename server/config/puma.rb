@@ -1,6 +1,17 @@
 threads_count = ENV.fetch("RAILS_MAX_THREADS", 3)
 threads threads_count, threads_count
 
+if ENV["RAILS_ENV"] == "production"
+  require "concurrent"
+
+  worker_count = Integer(ENV.fetch("WEB_CONCURRENCY") { Concurrent.available_processor_count.floor.clamp(1, 4) })
+
+  if worker_count > 1
+    workers worker_count
+    preload_app!
+  end
+end
+
 port ENV.fetch("PORT", 3000)
 
 plugin :tmp_restart

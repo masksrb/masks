@@ -5,6 +5,7 @@ module Masks
         LARGEST_MESSAGE = 64.kilobytes
         MOST_ENTRIES = 10_000
         AGENT = "LDAP".freeze
+        SLOTS = Concurrent::Semaphore.new(LDAP_DATABASE_SLOTS)
 
         def initialize(socket, ip_address:, logger: ::Rails.logger)
           @socket = socket
@@ -41,8 +42,14 @@ module Masks
           end
 
           def within(&block)
-            ::Rails.application.executor.wrap do
-              Current.set(ip_address: @ip_address, user_agent: AGENT, &block)
+            SLOTS.acquire
+
+            begin
+              ::Rails.application.executor.wrap do
+                Current.set(ip_address: @ip_address, user_agent: AGENT, &block)
+              end
+            ensure
+              SLOTS.release
             end
           end
 

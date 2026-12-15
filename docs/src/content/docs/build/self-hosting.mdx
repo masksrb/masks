@@ -685,9 +685,25 @@ by that nickname or email.
 
 ## System requirements
 
-masks has no fixed CPU or memory minimum. `RAILS_MAX_THREADS` sizes Puma's threads, and
-`JOB_CONCURRENCY` sizes the background job workers. Raise either one if requests or jobs queue up.
-See [processes](/reference/environment/#processes).
+masks has no fixed CPU or memory minimum. The image sizes itself to the CPUs its container may
+use, counting a limit such as `docker run --cpus 2`:
+
+- One CPU runs one Puma process.
+- More than one runs a Puma worker for each CPU, up to 4, so requests use every core.
+  `WEB_CONCURRENCY` sets the number.
+- Each process runs `RAILS_MAX_THREADS` threads, 3 by default, and its database pool holds that
+  many connections plus 2 for LDAP. LDAP never takes a connection a web request is waiting for.
+- `JOB_CONCURRENCY` sets the background job workers.
+
+What to expect, measured on the image with its own Postgres, after a few requests:
+
+| Puma processes | Memory   |
+| -------------- | -------- |
+| 1              | 410 MB   |
+| 4 workers      | 580 MB   |
+
+Each worker adds about 55 MB at first and grows as it serves more requests. Raise the threads or the
+workers if requests queue up. See [processes](/reference/environment/#processes).
 
 ## Next steps
 
