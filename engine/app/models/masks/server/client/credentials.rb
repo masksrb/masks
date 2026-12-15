@@ -44,8 +44,13 @@ module Masks
 
         def issue_secret!
           @secret = SecureRandom.urlsafe_base64(48)
-          self.secret_digest = BCrypt::Password.create(@secret)
+          secret!(@secret)
           @secret
+        end
+
+        def secret!(value)
+          self.secret_digest = BCrypt::Password.create(value, cost: ActiveModel::SecurePassword.min_cost ? BCrypt::Engine::MIN_COST : BCrypt::Engine.cost)
+          self.secret_check = secret_check_for(value)
         end
 
         def issue_registration_token!
@@ -64,7 +69,12 @@ module Masks
           return false unless secret?
           return false if secret_digest.blank? || candidate.blank?
 
-          BCrypt::Password.new(secret_digest) == candidate.to_s
+          check = secret_check_for(candidate)
+          return true if secret_check.present? && ActiveSupport::SecurityUtils.secure_compare(secret_check, check)
+          return false unless BCrypt::Password.new(secret_digest) == candidate.to_s
+
+          update_column(:secret_check, check) if persisted?
+          true
         rescue BCrypt::Errors::InvalidHash
           false
         end
@@ -74,6 +84,12 @@ module Masks
         end
 
         private
+
+          def secret_check_for(value)
+            key = Server.key_generator.generate_key("masks/server client secret", 32)
+
+            OpenSSL::HMAC.hexdigest("SHA256", key, "#{secret_digest}\n#{value}")
+          end
 
           def client_credentials_are_confidential
             return unless grants?(CLIENT_CREDENTIALS)

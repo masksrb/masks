@@ -108,7 +108,7 @@ module Masks
               end
 
               client.token_endpoint_auth_method = method
-              client.secret_digest = nil unless client.secret?
+              client.assign_attributes(secret_digest: nil, secret_check: nil) unless client.secret?
             end
         end
       end

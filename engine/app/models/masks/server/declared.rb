@@ -461,7 +461,7 @@ module Masks
 
           if named
             value = ENV[named].presence || raise(Invalid, "#{named} holds no secret for #{client.client_id}")
-            client.secret_digest = BCrypt::Password.create(value) unless client.authenticate_secret(value)
+            client.secret!(value) unless client.authenticate_secret(value)
             return nil
           end
 
