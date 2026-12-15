@@ -23,7 +23,7 @@ module Masks
 
           held = names.each_with_index.to_h { |name, index| [ :"name#{index}", name ] }
 
-          where(held.keys.map { |key| "(substr(name, 1, length(:#{key})) = :#{key} OR substr(:#{key}, 1, length(name)) = name)" }.join(" OR "), held)
+          where(held.keys.map { |key| Dialect.overlaps("name", key) }.join(" OR "), held)
         end
 
         def taken(handshake)

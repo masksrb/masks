@@ -46,12 +46,22 @@ module Masks
         Integer(threads) + LDAP_DATABASE_SLOTS
       end
 
+      DATABASES = %w[postgres sqlite mysql].freeze
+
+      def database
+        held = ENV.fetch("MASKS_DATABASE", "postgres")
+
+        raise ArgumentError, "MASKS_DATABASE is #{held}. Set it to postgres, sqlite, or mysql." unless DATABASES.include?(held)
+
+        held
+      end
+
       def sqlite?
-        case ENV.fetch("MASKS_DATABASE", "postgres")
-        when "sqlite" then true
-        when "postgres" then false
-        else raise ArgumentError, "MASKS_DATABASE is #{ENV['MASKS_DATABASE']}. Set it to postgres or sqlite."
-        end
+        database == "sqlite"
+      end
+
+      def mysql?
+        database == "mysql"
       end
 
       def table_name_prefix
@@ -157,6 +167,7 @@ require_relative "server/log_tags"
 require_relative "server/json_log_formatter"
 require_relative "server/dialect"
 require_relative "server/sqlite"
+require_relative "server/mysql"
 require_relative "server/tenancy"
 require_relative "server/tenancy/migration"
 require_relative "server/tenancy/job"

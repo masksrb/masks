@@ -11,10 +11,14 @@ ROOT = File.expand_path("../..", __dir__)
 TEMPLATE = File.join(ROOT, "docs", "public", "rails", "template.rb")
 PORT = ENV.fetch("MASKS_TEMPLATE_PORT", "5559")
 BOOT_BUDGET = 120
-POSTGRES = { "PGHOST" => "127.0.0.1", "PGPORT" => "5435", "PGUSER" => "masks", "PGPASSWORD" => "masks" }.freeze
+DATABASES = { "PGHOST" => "127.0.0.1", "PGPORT" => "5435", "PGUSER" => "masks", "PGPASSWORD" => "masks", "DB_HOST" => "127.0.0.1" }.freeze
 UNBUNDLED = { "BUNDLE_GEMFILE" => nil, "BUNDLE_BIN_PATH" => nil, "BUNDLER_SETUP" => nil, "RUBYOPT" => nil, "RUBYLIB" => nil }.freeze
 KEEP = ARGV.include?("--keep")
-DATABASE = ARGV.include?("--sqlite") ? "sqlite3" : "postgresql"
+DATABASE =
+  if ARGV.include?("--sqlite") then "sqlite3"
+  elsif ARGV.include?("--mysql") then "trilogy"
+  else "postgresql"
+  end
 
 $stdout.sync = true
 
@@ -27,7 +31,7 @@ end
 def run!(*command, chdir:, env: {})
   output = +""
 
-  Open3.popen2e(UNBUNDLED.merge(POSTGRES).merge(env), *command, chdir: chdir) do |stdin, out, wait|
+  Open3.popen2e(UNBUNDLED.merge(DATABASES).merge(env), *command, chdir: chdir) do |stdin, out, wait|
     stdin.close
     out.each_line do |line|
       output << line
@@ -121,7 +125,7 @@ begin
   at, nickname, password = output.match(/Sign in at (\S+) as (\S+) with the password (\S+)\./)&.captures
   raise Failed, "the generator did not say where to sign in, so the database was not prepared" unless at
 
-  server = Process.spawn(UNBUNDLED.merge(POSTGRES), "bin/rails", "server", "-p", PORT, "-b", "127.0.0.1", chdir: app, pgroup: true)
+  server = Process.spawn(UNBUNDLED.merge(DATABASES), "bin/rails", "server", "-p", PORT, "-b", "127.0.0.1", chdir: app, pgroup: true)
   wait_for("http://127.0.0.1:#{PORT}#{at.delete_suffix('login')}up", budget: BOOT_BUDGET)
   booted = clock
 
@@ -158,7 +162,7 @@ ensure
   if KEEP
     puts "the app is kept at #{app}"
   else
-    system(UNBUNDLED.merge(POSTGRES), "bin/rails", "db:drop", chdir: app, out: File::NULL, err: File::NULL) if File.exist?(File.join(app, "bin", "rails"))
+    system(UNBUNDLED.merge(DATABASES), "bin/rails", "db:drop", chdir: app, out: File::NULL, err: File::NULL) if File.exist?(File.join(app, "bin", "rails"))
     FileUtils.rm_rf(dir)
   end
 end

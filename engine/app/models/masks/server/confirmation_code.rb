@@ -18,13 +18,13 @@ module Masks
         end
 
         def open!(actor:, channel:, address:)
-          where(actor_id: actor.id).live.where("payload->>'channel' = ?", channel).update_all(consumed_at: Time.current)
+          where(actor_id: actor.id).live.where(Dialect.field_is("payload", "channel"), channel).update_all(consumed_at: Time.current)
 
           mint_code!(actor: actor, channel: channel, address: address)
         end
 
         def open_inbox!(address:, ip: nil)
-          inbox.where("payload->>'address' = ?", address).live.update_all(consumed_at: Time.current)
+          inbox.where(Dialect.field_is("payload", "address"), address).live.update_all(consumed_at: Time.current)
 
           mint_code!(actor: nil, channel: INBOX, address: address, ip: ip)
         end
@@ -33,18 +33,18 @@ module Masks
           recent = inbox.where(created_at: WINDOW.ago..)
           limit = Throttle.limit(:recovery)
 
-          recent.where("payload->>'address' = ?", address).count >= limit ||
-            (ip.present? && recent.where("payload->>'ip' = ?", ip).count >= limit * INBOX_PER_IP)
+          recent.where(Dialect.field_is("payload", "address"), address).count >= limit ||
+            (ip.present? && recent.where(Dialect.field_is("payload", "ip"), ip).count >= limit * INBOX_PER_IP)
         end
 
         def crowded?(actor:, channel:)
           where(actor_id: actor.id, created_at: WINDOW.ago..)
-            .where("payload->>'channel' = ?", channel)
+            .where(Dialect.field_is("payload", "channel"), channel)
             .count >= Throttle.limit(:recovery)
         end
 
         def inbox
-          where(actor_id: nil).where("payload->>'channel' = ?", INBOX)
+          where(actor_id: nil).where(Dialect.field_is("payload", "channel"), INBOX)
         end
 
         def digest(salt, code)

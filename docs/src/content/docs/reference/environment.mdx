@@ -164,9 +164,10 @@ In [Engine mode](/rails/overview/), masks also sends through the app's own Actio
 
 ### Database
 
-masks keeps the accounts, the cache, and the job queue in one database, in PostgreSQL or SQLite.
+masks keeps the accounts, the cache, and the job queue in one database, in PostgreSQL, SQLite, or
+MySQL.
 
-On PostgreSQL, it connects as two database roles (database users):
+On PostgreSQL and MySQL, it connects as two database roles (database users):
 
 - One role owns the schema and runs migrations.
 - The other role serves requests. It has only the table access that `bin/rails masks:grants` gives
@@ -175,21 +176,28 @@ On PostgreSQL, it connects as two database roles (database users):
 Tenants are kept apart by row-level security, a PostgreSQL feature that limits which rows a role
 can see. A superuser skips row-level security, and a table's owner can turn it off. For that
 reason, the production server refuses to serve requests as a role that is either one. See
-[the database roles](/build/self-hosting/#database-roles).
+[the database roles](/build/self-hosting/#database-roles). MySQL has no row-level security, so masks
+keeps tenants apart with triggers, and refuses to serve requests as a user that can drop them. See
+[MySQL](/build/self-hosting/#mysql).
 
 | Variable | Default | |
 | --- | --- | --- |
-| `MASKS_DATABASE` | `postgres` | `sqlite` keeps everything in `storage/production.sqlite3` and ignores the other variables here. See [SQLite](/build/self-hosting/#sqlite). |
+| `MASKS_DATABASE` | `postgres` | `postgres`, `sqlite`, or `mysql`. `sqlite` keeps everything in `storage/production.sqlite3` and ignores the other variables here. See [SQLite](/build/self-hosting/#sqlite). `mysql` reads the `MYSQL_` variables and `MASKS_MIGRATION_USER`. See [MySQL](/build/self-hosting/#mysql). |
 | `POSTGRES_HOST` | `127.0.0.1` | When it is unset, the container image runs its own PostgreSQL inside the container. See [one container](/build/self-hosting/#one-container). |
 | `POSTGRES_PORT` | `5432` in production, `5435` otherwise | Development and test use the port the dev stack publishes by default. |
 | `POSTGRES_USER` | `masks` | The role that serves requests. |
 | `POSTGRES_PASSWORD` | `masks` | Derived from the master key when masks creates the roles. |
-| `MASKS_MIGRATION_USER` | none | The role that owns the schema. Before it starts the server, the container image's entrypoint runs `db:prepare` and `masks:grants` as this role. The entrypoint does not start without it. It is `masks_owner` when masks creates the roles. |
+| `MASKS_MIGRATION_USER` | none | The role that owns the schema. On MySQL, the user that holds every privilege on the database. Before it starts the server, the container image's entrypoint runs `db:prepare` and `masks:grants` as this role. The entrypoint does not start without it. It is `masks_owner` when masks creates the roles. |
 | `MASKS_MIGRATION_PASSWORD` | none | The password for `MASKS_MIGRATION_USER`. Derived from the master key when masks creates the roles. |
 | `POSTGRES_ADMIN_USER` | `postgres` | A role that can create roles on your PostgreSQL server. With `POSTGRES_ADMIN_PASSWORD`, the entrypoint creates the two roles masks connects as, and sets their passwords, on every boot. |
 | `POSTGRES_ADMIN_PASSWORD` | none | The password for `POSTGRES_ADMIN_USER`. Leave it unset to create the roles yourself. |
-| `MASKS_SERVING_USER` | none | The role that `bin/rails masks:grants` gives table access to. The entrypoint sets it to `POSTGRES_USER`. |
+| `MASKS_SERVING_USER` | none | The role that `bin/rails masks:grants` gives table access to. The entrypoint sets it to `POSTGRES_USER`, or to `MYSQL_USER` on MySQL. |
 | `POSTGRES_DATABASE` | `masks_production` | The database's name in production. It holds the cache and the job queue too. When it already exists, the entrypoint grants the migration role the schema and does not create it. Development and test use fixed names. |
+| `MYSQL_HOST` | `127.0.0.1` | The MySQL server, with `MASKS_DATABASE=mysql`. |
+| `MYSQL_PORT` | `3306` | |
+| `MYSQL_USER` | `masks` | The MySQL user that serves requests. |
+| `MYSQL_PASSWORD` | `masks` | |
+| `MYSQL_DATABASE` | `masks_production` | The database's name in production. It holds the cache and the job queue too. Development and test use fixed names. |
 
 ### Processes
 

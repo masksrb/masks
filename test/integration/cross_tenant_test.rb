@@ -376,6 +376,8 @@ module Masks
         end
 
         def snapshot(tenant)
+          ApplicationRecord.connection.execute("SET SESSION group_concat_max_len = 1073741824") if Dialect.mysql?
+
           within(tenant) { @scoped.map(&:name).zip(ApplicationRecord.connection.select_rows(snapshot_sql(tenant)).first).to_h }
         end
 
@@ -388,7 +390,10 @@ module Masks
           table = connection.quote_table_name(model.table_name)
           columns = (model.column_names - VOLATILE_COLUMNS).map { |column| connection.quote_column_name(column) }
 
-          if Dialect.sqlite?
+          if Dialect.mysql?
+            "(SELECT CONCAT('[', COALESCE(GROUP_CONCAT(JSON_ARRAY(#{columns.join(', ')}) ORDER BY id SEPARATOR ','), ''), ']') " \
+              "FROM #{table} WHERE tenant_id = #{tenant.id})"
+          elsif Dialect.sqlite?
             "(SELECT json_group_array(json_array(#{columns.map { |column| "quote(#{column})" }.join(', ')})) " \
               "FROM (SELECT * FROM #{table} WHERE tenant_id = #{tenant.id} ORDER BY id))"
           else

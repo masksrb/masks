@@ -70,6 +70,15 @@ class EngineModeTest
       assert_not Masks::Server::SQLite.guards?(ActiveRecord::Base.connection), "masks guards the host app's database"
       assert_empty ActiveRecord::Base.connection.select_values("SELECT name FROM sqlite_master WHERE type = 'trigger'")
       assert_empty Masks::Server::SQLite.unguarded(Masks::Server::ApplicationRecord.connection)
+    elsif Masks::Server::Dialect.mysql?
+      assert_not Masks::Server::MySQL.guards?(ActiveRecord::Base.connection), "masks guards the host app's database"
+      assert_empty ActiveRecord::Base.connection.select_values("SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA = DATABASE()")
+      assert_empty Masks::Server::MySQL.unguarded(Masks::Server::ApplicationRecord.connection)
+      assert_nil ActiveRecord::Base.connection.select_value("SELECT #{Masks::Server::MySQL::TENANT}"),
+                 "the checkout hook named a tenant on the host app's pool"
+      assert_equal tenant.id, Masks::Server::Tenancy.switch(tenant) {
+        Masks::Server::ApplicationRecord.connection.select_value("SELECT #{Masks::Server::MySQL::TENANT}")
+      }
     else
       assert_nil ActiveRecord::Base.connection.select_value("SELECT current_setting('masks.tenant_id', true)"),
                  "the checkout hook named a tenant on the host app's pool"

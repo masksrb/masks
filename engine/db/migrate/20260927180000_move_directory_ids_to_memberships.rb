@@ -5,6 +5,8 @@ class MoveDirectoryIdsToMemberships < ActiveRecord::Migration[8.1]
     add_column :memberships, :external_id, :string
     add_index :memberships, %i[organization_id external_id], unique: true, where: "external_id IS NOT NULL"
 
+    return unless postgres?
+
     across_tenants(:memberships) do
       across_tenants(:actors) do
         execute <<~SQL
@@ -28,16 +30,18 @@ class MoveDirectoryIdsToMemberships < ActiveRecord::Migration[8.1]
   end
 
   def down
-    across_tenants(:memberships) do
-      across_tenants(:actors) do
-        execute <<~SQL
-          UPDATE actors
-             SET external_id = memberships.external_id
-            FROM memberships
-           WHERE memberships.actor_id = actors.id
-             AND memberships.external_id IS NOT NULL
-             AND actors.external_id IS NULL
-        SQL
+    if postgres?
+      across_tenants(:memberships) do
+        across_tenants(:actors) do
+          execute <<~SQL
+            UPDATE actors
+               SET external_id = memberships.external_id
+              FROM memberships
+             WHERE memberships.actor_id = actors.id
+               AND memberships.external_id IS NOT NULL
+               AND actors.external_id IS NULL
+          SQL
+        end
       end
     end
 

@@ -16,6 +16,29 @@ test:
 production:
   <<: *default
   database: storage/production.sqlite3
+<% elsif Masks::Server.mysql? %>
+default: &default
+  adapter: trilogy
+  encoding: utf8mb4
+  collation: utf8mb4_bin
+  pool: <%= Masks::Server.pool_size %>
+  host: <%= ENV.fetch("MYSQL_HOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("MYSQL_PORT", 3306) %>
+  username: <%= ENV.fetch("MYSQL_USER", "masks") %>
+  password: <%= ENV.fetch("MYSQL_PASSWORD", "masks") %>
+  schema_dump: false
+
+development:
+  <<: *default
+  database: masks_development
+
+test:
+  <<: *default
+  database: masks_test<%= ENV["TEST_ENV_NUMBER"] %>
+
+production:
+  <<: *default
+  database: <%= ENV.fetch("MYSQL_DATABASE", "masks_production") %>
 <% else %>
 default: &default
   adapter: postgresql

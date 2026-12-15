@@ -13,10 +13,14 @@ module Masks
       end
 
       def job_rows(count, finished_at:, created_at: finished_at)
-        SolidQueue::Job.insert_all(Array.new(count) do
-          { queue_name: "maintenance", class_name: "Masks::Server::CleanupJob", active_job_id: SecureRandom.uuid,
+        ids = Array.new(count) { SecureRandom.uuid }
+
+        SolidQueue::Job.insert_all(ids.map do |id|
+          { queue_name: "maintenance", class_name: "Masks::Server::CleanupJob", active_job_id: id,
             finished_at: finished_at, created_at: created_at, updated_at: created_at }
-        end, returning: [ :id ]).rows.flatten
+        end)
+
+        SolidQueue::Job.where(active_job_id: ids).order(:id).pluck(:id)
       end
 
       test "finished jobs older than the retention are removed and younger ones stay" do

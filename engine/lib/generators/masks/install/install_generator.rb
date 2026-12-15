@@ -309,8 +309,9 @@ module Masks
         def say_server_database
           say "masks keeps its tables in the primary database. On Postgres, connect as a role holding"
           say "neither SUPERUSER nor BYPASSRLS, and set config.active_record.schema_format = :sql, since"
-          say "row-level security does not survive a schema.rb. On SQLite, masks guards each tenant table"
-          say "with triggers, and bin/rails db:migrate puts them back after every migration."
+          say "row-level security does not survive a schema.rb. On SQLite and MySQL, masks guards each tenant"
+          say "table with triggers, and bin/rails db:migrate puts them back after every migration. On MySQL,"
+          say "migrate as a user holding TRIGGER, and serve as one holding only SELECT, INSERT, UPDATE, DELETE, and EXECUTE."
           say ""
         end
     end

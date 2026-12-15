@@ -12,6 +12,24 @@ test:
     database: <%= File.join(Dir.tmpdir, "masks_host_masks_test.sqlite3") %>
     migrations_paths: <%= Masks::Server::Engine.root.join("db/migrate") %>
     schema_dump: false
+<% elsif Masks::Server.mysql? %>
+default: &default
+  adapter: trilogy
+  encoding: utf8mb4
+  host: <%= ENV.fetch("MYSQL_HOST", "127.0.0.1") %>
+  port: <%= ENV.fetch("MYSQL_PORT", 3306) %>
+  username: <%= ENV.fetch("MYSQL_USER", "masks") %>
+  password: <%= ENV.fetch("MYSQL_PASSWORD", "masks") %>
+
+test:
+  primary:
+    <<: *default
+    database: masks_host_test
+  masks:
+    <<: *default
+    database: masks_host_masks_test
+    migrations_paths: <%= Masks::Server::Engine.root.join("db/migrate") %>
+    schema_dump: false
 <% else %>
 default: &default
   adapter: postgresql

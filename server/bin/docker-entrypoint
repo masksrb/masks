@@ -14,8 +14,18 @@ if [ "$MASKS_DATABASE" == "sqlite" ]; then
   sqlite=true
 fi
 
+mysql=false
+if [ "$MASKS_DATABASE" == "mysql" ]; then
+  mysql=true
+fi
+
+postgres=false
+if [ "$sqlite" == "false" ] && [ "$mysql" == "false" ]; then
+  postgres=true
+fi
+
 export MASKS_HOLDS_ROLES=false
-if [ "$sqlite" == "false" ] && { [ -z "$POSTGRES_HOST" ] || [ -n "$POSTGRES_ADMIN_PASSWORD" ]; }; then
+if [ "$postgres" == "true" ] && { [ -z "$POSTGRES_HOST" ] || [ -n "$POSTGRES_ADMIN_PASSWORD" ]; }; then
   MASKS_HOLDS_ROLES=true
 fi
 
@@ -25,7 +35,7 @@ if [ -z "$SECRET_KEY_BASE_DUMMY" ]; then
 fi
 
 bundled=false
-if [ "$sqlite" == "false" ] && [ -z "$POSTGRES_HOST" ] && [ -z "$SECRET_KEY_BASE_DUMMY" ]; then
+if [ "$postgres" == "true" ] && [ -z "$POSTGRES_HOST" ] && [ -z "$SECRET_KEY_BASE_DUMMY" ]; then
   bundled=true
   export POSTGRES_HOST="$bundled_socket"
 fi
@@ -97,6 +107,16 @@ admin_database() {
   exit 1
 }
 
+wait_for_mysql() {
+  for _ in $(seq 1 120); do
+    (exec 3<>"/dev/tcp/${MYSQL_HOST:-127.0.0.1}/${MYSQL_PORT:-3306}") 2>/dev/null && return 0
+    sleep 0.5
+  done
+
+  echo "masks: MySQL at ${MYSQL_HOST:-127.0.0.1} did not answer within 60 seconds." >&2
+  exit 1
+}
+
 hold_roles() {
   psql -X -q -v ON_ERROR_STOP=1 -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -d "$(admin_database "$@")" "$@" <<'SQL'
 \getenv owner MASKS_MIGRATION_USER
@@ -118,6 +138,29 @@ SQL
 
 if [ "$serving" == "true" ] && [ "$sqlite" == "true" ]; then
   ./bin/rails db:prepare
+  ./bin/rails masks:tenants
+elif [ "$serving" == "true" ] && [ "$mysql" == "true" ]; then
+  if [ -z "$MASKS_MIGRATION_USER" ]; then
+    echo "masks: MASKS_MIGRATION_USER is not set. masks migrates as one MySQL user and serves as another," >&2
+    echo "masks: so the user that answers requests cannot drop the triggers that keep tenants apart." >&2
+    echo "masks: Set MASKS_MIGRATION_USER and MASKS_MIGRATION_PASSWORD to a user holding TRIGGER on the database." >&2
+    exit 1
+  fi
+
+  serving_user="${MYSQL_USER:-masks}"
+
+  if [ "$MASKS_MIGRATION_USER" == "$serving_user" ]; then
+    echo "masks: MASKS_MIGRATION_USER and MYSQL_USER are both $serving_user. They name two users." >&2
+    exit 1
+  fi
+
+  wait_for_mysql
+
+  MASKS_SERVING_USER="$serving_user" \
+    MYSQL_USER="$MASKS_MIGRATION_USER" \
+    MYSQL_PASSWORD="$MASKS_MIGRATION_PASSWORD" \
+    ./bin/rails db:prepare masks:grants
+
   ./bin/rails masks:tenants
 elif [ "$serving" == "true" ]; then
   if [ -z "$MASKS_MIGRATION_USER" ]; then

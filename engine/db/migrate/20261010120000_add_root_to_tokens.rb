@@ -5,6 +5,8 @@ class AddRootToTokens < ActiveRecord::Migration[8.1]
     add_reference :tokens, :root, foreign_key: { to_table: :tokens, on_delete: :nullify }, index: false
     add_index :tokens, %i[tenant_id root_id]
 
+    return unless postgres?
+
     across_tenants(:tokens) do
       execute <<~SQL
         WITH RECURSIVE chains(id, root_id) AS (

@@ -5,10 +5,12 @@ module Masks
 
       TABLES = "SELECT, INSERT, UPDATE, DELETE".freeze
       SEQUENCES = "USAGE, SELECT, UPDATE".freeze
+      MYSQL = "#{TABLES}, EXECUTE".freeze
 
       class << self
         def grant!(connection, role)
           raise Refused, "MASKS_SERVING_USER names no role to grant to" if role.blank?
+          return grant_mysql!(connection, role) if MySQL.mysql?(connection)
 
           if role == connection.select_value("SELECT current_user")
             raise Refused, "#{role} migrates and serves, so it owns every table and grants would change nothing. " \
@@ -26,13 +28,25 @@ module Masks
           SQL
         end
 
+        def grant_mysql!(connection, role)
+          user, host = role.split("@", 2)
+          held = "#{connection.quote(user)}@#{connection.quote(host.presence || '%')}"
+
+          if user == connection.select_value("SELECT SUBSTRING_INDEX(CURRENT_USER(), '@', 1)")
+            raise Refused, "#{user} migrates and serves, so it holds TRIGGER and grants would change nothing. " \
+                           "Set MASKS_MIGRATION_USER to a user of its own."
+          end
+
+          connection.execute("GRANT #{MYSQL} ON #{connection.quote_table_name(connection.current_database)}.* TO #{held}")
+        end
+
         def grant_everywhere!(role)
           configurations.each do |config|
             next puts("masks: #{config.database} is SQLite, which has no roles to grant to") if config.adapter.to_s.start_with?("sqlite")
 
             ActiveRecord::Base.establish_connection(config)
             grant!(ActiveRecord::Base.connection, role)
-            puts "masks: #{role} holds #{TABLES} on #{config.database}"
+            puts "masks: #{role} holds #{MySQL.mysql?(ActiveRecord::Base.connection) ? MYSQL : TABLES} on #{config.database}"
           end
         ensure
           ActiveRecord::Base.establish_connection

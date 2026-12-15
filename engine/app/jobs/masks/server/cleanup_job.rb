@@ -44,12 +44,12 @@ module Masks
             ids = roots.pluck(:id)
             kept = Token.where(root_id: ids).where(Dialect.ended(">="), cutoff).distinct.pluck(:root_id)
 
-            Token.families(ids - kept).delete_all
+            Token.families(ids - kept).order(id: :desc).delete_all
           end
 
           Token.where.not(kind: RefreshToken.sti_name).ended_before(cutoff)
             .where("NOT EXISTS (SELECT 1 FROM tokens children WHERE children.tenant_id = tokens.tenant_id AND children.parent_id = tokens.id)")
-            .in_batches(of: BATCH).delete_all
+            .in_batches(of: BATCH) { |childless| Token.where(id: childless.ids).delete_all }
         end
     end
   end

@@ -2,18 +2,19 @@ module Masks
   module Server
     require "test_helper"
 
-    class SQLiteGuardTest < ActiveSupport::TestCase
+    class TriggerGuardTest < ActiveSupport::TestCase
       setup do
-        skip "this suite runs on Postgres, where RowLevelSecurityTest covers isolation" unless Dialect.sqlite?
+        skip "this suite runs on Postgres, where RowLevelSecurityTest covers isolation" if Dialect.database == :postgres
 
         @connection = ApplicationRecord.connection
+        @guard = Dialect.sqlite? ? SQLite : MySQL
       end
 
       test "every table carrying a tenant_id is guarded" do
-        tables = SQLite.guarded_tables(@connection)
+        tables = @guard.guarded_tables(@connection)
 
         assert_includes tables, "actors"
-        assert_empty SQLite.unguarded(@connection)
+        assert_empty @guard.unguarded(@connection)
       end
 
       test "every table carrying a tenant_id has a model that scopes itself to one" do
@@ -21,7 +22,7 @@ module Masks
 
         scoped = ApplicationRecord.descendants.select { |model| model.include?(TenantScoped) }.map(&:table_name)
 
-        assert_empty SQLite.guarded_tables(@connection) - scoped
+        assert_empty @guard.guarded_tables(@connection) - scoped
       end
 
       test "a tenant cannot update or delete a row belonging to another" do
@@ -52,14 +53,16 @@ module Masks
       end
 
       test "a table that lost its guard stops the server before any tenant is entered" do
+        skip "MySQL commits a transaction before DROP TRIGGER, so MySQLTriggerTest runs this outside one" if Dialect.mysql?
+
         @connection.execute("DROP TRIGGER masks_tenant_insert_actors")
         Tenancy.recheck!
 
-        error = assert_raises(SQLite::Unguarded) { within { flunk "entered a tenant with an unguarded table" } }
+        error = assert_raises(@guard::Unguarded) { within { flunk "entered a tenant with an unguarded table" } }
 
         assert_match "actors", error.message
       ensure
-        SQLite.guard!(@connection)
+        @guard.guard!(@connection)
         Tenancy.recheck!
       end
 

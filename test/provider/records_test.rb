@@ -38,7 +38,7 @@ class RecordsTest < ActionDispatch::IntegrationTest
     Post.create!(title: "Three", author: ada)
 
     queries = []
-    callback = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] if payload[:sql].include?('"actors"') && !payload[:cached] }
+    callback = ->(_name, _start, _finish, _id, payload) { queries << payload[:sql] if payload[:sql].match?(/["`]actors["`]/) && !payload[:cached] }
 
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") { get "/posts" }
 

@@ -34,7 +34,7 @@ module Masks
             case condition["kind"]
             when EMAIL_DOMAIN
               scope.where.not(email_verified_at: nil)
-                   .where("LOWER(actors.email) #{Dialect::LIKE}", "%@#{Actor.sanitize_sql_like(condition['value'])}")
+                   .where("LOWER(actors.email) #{Dialect.like}", "%@#{Actor.sanitize_sql_like(condition['value'])}")
             when PROFILE
               scope.merge(Actor.directed).where(condition["field"] => condition["value"])
             else

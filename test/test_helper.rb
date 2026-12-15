@@ -24,11 +24,11 @@ module Masks
       end
 
       def postgres_only!
-        skip "SQLite has no row-level security, roles, or advisory locks. SQLiteGuardTest covers what masks uses there." if Dialect.sqlite?
+        skip "#{Dialect.database} has no row-level security. TriggerGuardTest covers what masks uses there." unless Dialect.database == :postgres
       end
 
       def assert_unscoped_sees_no_other_tenant(model, message = nil)
-        if Dialect.sqlite?
+        if Dialect.database != :postgres
           assert_raises(Tenancy::Crossed, *message) { model.unscoped.to_a } if Tenancy.across_tenants { model.unscoped.exists? }
         else
           assert_equal 0, model.unscoped.count, message

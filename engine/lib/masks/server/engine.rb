@@ -57,6 +57,7 @@ module Masks
         end
 
         SQLite.install
+        MySQL.install
       end
 
       initializer "masks_server.static" do |app|

@@ -4,6 +4,7 @@ gem "rails", "~> 8.1.4"
 gem "propshaft"
 gem "pg", "~> 1.7"
 gem "sqlite3", ">= 2.1"
+gem "trilogy", "~> 2.9"
 gem "puma", ">= 5.0"
 gem "json", "< 4"
 

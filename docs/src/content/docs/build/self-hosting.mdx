@@ -4,8 +4,8 @@ description: Run the masks server in production.
 ---
 
 masks comes as a container image, `ghcr.io/masksrb/masks`. It keeps its data in Postgres, inside the
-container or on a server of yours, or in [SQLite](#sqlite). It migrates its database each time it
-boots.
+container or on a server of yours, in [SQLite](#sqlite), or in [MySQL](#mysql). It migrates its
+database each time it boots.
 
 ## One container
 
@@ -55,8 +55,8 @@ See [the public address](#public-address).
 ## The image
 
 The image runs Puma, the web server, in front of Rails, on port 3000. It keeps the accounts, the
-cache, and the job queue in one database: a Postgres database named by `POSTGRES_DATABASE`, or a
-[SQLite](#sqlite) file.
+cache, and the job queue in one database: a Postgres database named by `POSTGRES_DATABASE`, a
+[SQLite](#sqlite) file, or a [MySQL](#mysql) database named by `MYSQL_DATABASE`.
 
 When `POSTGRES_HOST` is unset, the image runs Postgres 17 inside the container. It listens only on a
 socket inside the container, and its files are in `/rails/storage/postgres`. When the server stops,
@@ -189,6 +189,58 @@ docker cp masks:/rails/storage/backup.sqlite3 masks.sqlite3
 To restore, stop masks, put the backup in the volume as `production.sqlite3`, delete
 `production.sqlite3-wal` and `production.sqlite3-shm` beside it, and start masks with the same master
 key.
+
+## MySQL
+
+masks runs on MySQL 8.4 with `MASKS_DATABASE=mysql`. It keeps the accounts, the cache, and the job
+queue in the database named by `MYSQL_DATABASE`, and runs no Postgres.
+
+Create the database and two users first:
+
+```sql
+CREATE DATABASE masks CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+CREATE USER 'masks_owner'@'%' IDENTIFIED BY '...';
+CREATE USER 'masks'@'%' IDENTIFIED BY '...';
+GRANT ALL ON masks.* TO 'masks_owner'@'%' WITH GRANT OPTION;
+SET PERSIST log_bin_trust_function_creators = ON;
+```
+
+Then start masks:
+
+```yaml
+services:
+  masks:
+    image: ghcr.io/masksrb/masks:0.12.0
+    environment:
+      MASKS_DATABASE: mysql
+      MYSQL_HOST: mysql
+      MYSQL_DATABASE: masks
+      MYSQL_USER: masks
+      MYSQL_PASSWORD: ...
+      MASKS_MIGRATION_USER: masks_owner
+      MASKS_MIGRATION_PASSWORD: ...
+    volumes:
+      - masks:/rails/storage
+```
+
+On every boot, the entrypoint waits for MySQL, runs `db:prepare` and `masks:grants` as
+`MASKS_MIGRATION_USER`, runs `masks:tenants`, and then starts the server as `MYSQL_USER`.
+
+- The migration user creates the tables, their triggers, and the `masks_triggers()` function.
+  `masks:grants` gives the serving user `SELECT`, `INSERT`, `UPDATE`, `DELETE`, and `EXECUTE` on
+  the database.
+- With binary logging on, which is the MySQL 8.4 default, a user without `SUPER` can create
+  triggers only when `log_bin_trust_function_creators` is `ON`. Without it, the first migration
+  fails with error 1419.
+- The entrypoint refuses to start when `MASKS_MIGRATION_USER` is unset or names `MYSQL_USER`. The
+  server refuses to answer a request while its user holds `TRIGGER`.
+- `MYSQL_PORT` sets the port. It is 3306 by default.
+
+MySQL has no row-level security. masks keeps tenants apart with triggers and checks of its own. See
+[tenant isolation on MySQL](/build/security/#on-mysql).
+
+To back up, run `mysqldump --single-transaction --no-tablespaces --triggers --routines masks` as the migration user,
+and keep the master key with the file.
 
 ## Public address
 

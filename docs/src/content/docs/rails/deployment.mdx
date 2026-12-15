@@ -3,7 +3,7 @@ title: Deployment
 description: What masks needs from the database, the job runner, and the cache, the public address, and what runs on each deploy.
 ---
 
-masks needs Ruby 3.4, Rails 8.1, and Postgres or SQLite.
+masks needs Ruby 3.4, Rails 8.1, and Postgres, SQLite, or MySQL 8.4.
 
 ## On each deploy
 
@@ -72,13 +72,13 @@ GET /.well-known/oauth-authorization-server/auth
 
 ## Database
 
-masks keeps its tables in a database of its own, on Postgres or SQLite. The generator adds a `masks`
+masks keeps its tables in a database of its own, on Postgres, SQLite, or MySQL. The generator adds a `masks`
 entry to `config/database.yml` in each environment, merged from that environment's primary database,
 so it connects the same way the app does. An environment that named one database gains a `primary`
 entry around it. `bin/rails db:prepare` creates and migrates it with the rest. The generator leaves a
 `database.yml` that already names `masks` alone.
 
-Both databases run every masks feature. They differ in how they keep tenants apart.
+All three databases run every masks feature. They differ in how they keep tenants apart.
 
 ### Postgres
 
@@ -129,6 +129,31 @@ development:
   not work over a network file system.
 - To back up while the app runs, run `VACUUM INTO` on masks' connection, as
   [self-hosting on SQLite](/build/self-hosting/#sqlite) shows.
+
+### MySQL
+
+```yaml
+development:
+  primary: &primary_development
+    <<: *default
+    database: myapp_development
+  masks:
+    <<: *primary_development
+    database: myapp_development_masks
+    migrations_paths: <%= Masks::Server::Engine.root.join("db/migrate") %>
+    schema_dump: false
+```
+
+- masks works with the `mysql2` and `trilogy` adapters, on MySQL 8.4.
+- masks creates its tables with `utf8mb4` and the case-sensitive `utf8mb4_bin` collation, whatever
+  the database's default is.
+- Each table that holds a tenant's rows has triggers that refuse a write for any other tenant.
+  `bin/rails db:migrate`, `db:prepare`, and `db:schema:load` put them back, and masks refuses to
+  start without them. See [tenant isolation on MySQL](/build/security/#on-mysql).
+- The user that migrates needs `TRIGGER` and `CREATE ROUTINE`. With binary logging on, it also
+  needs `log_bin_trust_function_creators` set to `ON`.
+- `bin/rails masks:grants` gives the user that serves `SELECT`, `INSERT`, `UPDATE`, `DELETE`, and
+  `EXECUTE`. A user holding `TRIGGER` can drop the triggers.
 
 ## Jobs
 
@@ -246,7 +271,8 @@ In Server mode, your app is a masks server and nothing else, with masks mounted 
    `config/puma.rb`, so Puma serves [LDAP](/build/ldap/).
 
 3. On Postgres, set `config.active_record.schema_format = :sql`. Row-level security does not survive
-   a `schema.rb`. On SQLite, `schema.rb` works: masks puts its triggers back after the schema loads.
+   a `schema.rb`. On SQLite and MySQL, `schema.rb` works: masks puts its triggers back after the
+   schema loads.
 4. Set the Active Record encryption keys, `config.active_record.encryption.primary_key` and
    `key_derivation_salt`. masks encrypts each tenant's secret columns under a key derived from them.
 5. Set `MASKS_PUBLIC_ORIGIN_TEMPLATE`, such as `https://auth.example.com`, or let each tenant keep
@@ -258,7 +284,8 @@ In Server mode, your app is a masks server and nothing else, with masks mounted 
 
 masks keeps its tables in the primary database. On Postgres, migrate as one role and serve as
 another, as [database roles](/build/self-hosting/#database-roles) describes. On SQLite there are no
-roles, and the triggers in [SQLite](#sqlite) keep tenants apart.
+roles, and the triggers in [SQLite](#sqlite) keep tenants apart. On MySQL, migrate as a user that
+holds `TRIGGER` and serve as one that does not, as [MySQL](#mysql) describes.
 
 | A role that                            |                                                                               |
 | -------------------------------------- | ----------------------------------------------------------------------------- |

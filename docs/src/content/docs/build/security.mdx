@@ -18,8 +18,8 @@ masks keeps each tenant's data apart in four ways:
 
 - The app limits every query to the current tenant.
 - Postgres row-level security filters every row by tenant, so a query the app forgets to limit
-  still sees one tenant's rows. On SQLite, triggers and a check on every record take its place. See
-  [On SQLite](#on-sqlite).
+  still sees one tenant's rows. On SQLite and MySQL, triggers and a check on every record take its
+  place. See [On SQLite](#on-sqlite) and [On MySQL](#on-mysql).
 - Each tenant signs tokens with its own keys. A token from one tenant fails verification in every
   other.
 - Each tenant's encrypted columns use a key made from the primary key and the tenant's ID. A value
@@ -58,6 +58,45 @@ The triggers and checks run inside the masks process, and anyone who can write t
 remove them. On Postgres, the database server enforces row-level security for a role that cannot
 turn it off. Use Postgres when the tenants on one server must stay apart from each other's
 operators.
+
+### On MySQL
+
+MySQL has no row-level security. When masks keeps its tables in MySQL, it keeps tenants apart in
+these ways:
+
+- masks stores the current tenant in two session variables, `@masks_tenant_id` and
+  `@masks_across_tenants`, each time it enters or leaves a tenant.
+- Each table that holds a tenant's rows has three triggers. They refuse an insert, update, or delete
+  of a row whose `tenant_id` differs from the current tenant. `bin/rails db:migrate` and
+  `bin/rails db:schema:load` put them back afterward.
+- The first time it enters a tenant, masks checks that every such table has its triggers, with the
+  body masks wrote. It refuses to go on when one is missing or changed.
+- When a query loads a record that belongs to another tenant, masks raises an error, and the record
+  goes no further. MySQL does not filter reads, and this check covers only queries that load
+  records. A query that returns values, such as a count or a list of IDs, is not checked.
+
+A MySQL user with the `TRIGGER` privilege can drop the triggers. masks migrates as one user and
+serves as another:
+
+- The migration user holds every privilege on the masks database, `TRIGGER` included, so it can
+  create and drop the triggers. Trust it as you trust a Postgres role that owns the tables.
+- `bin/rails masks:grants` gives the serving user `SELECT`, `INSERT`, `UPDATE`, `DELETE`, and
+  `EXECUTE`. MySQL answers `TRIGGER command denied` when that user tries to drop a trigger. The
+  test suite checks this.
+- Outside development and test, masks refuses to serve as a user that holds `TRIGGER`. Engine mode
+  skips this check.
+- The serving user cannot read the trigger list in `information_schema`. The migration user creates
+  a function, `masks_triggers()`, that lists them with the migration user's rights, and the serving
+  user calls it for the check.
+
+Some limits remain:
+
+- Foreign key cascades do not fire triggers. A cascade starts from a row the triggers already
+  checked.
+- SQL that an attacker injects into a query can set the session variables, as it can call
+  `set_config` on Postgres.
+- When binary logging is on, MySQL lets a user without `SUPER` create triggers only when
+  `log_bin_trust_function_creators` is `ON`. See [MySQL](/build/self-hosting/#mysql).
 
 ### Entering a tenant
 

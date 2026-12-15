@@ -107,6 +107,7 @@ module Masks
           wanted = details.deep_stringify_keys
           held = if details.none? then scope.exists?
           elsif Server::Dialect.sqlite? then scope.any? { |event| Server::Dialect.contains?(event.details, wanted) }
+          elsif Server::Dialect.mysql? then scope.exists?([ "JSON_CONTAINS(details, ?)", wanted.to_json ])
           else scope.exists?([ "details @> ?", wanted.to_json ])
           end
 

@@ -156,7 +156,7 @@ module Masks
           end
 
           def lowered(node)
-            Arel::Nodes::NamedFunction.new("lower", [ Arel::Nodes::NamedFunction.new("CAST", [ node.as("text") ]) ])
+            Arel::Nodes::NamedFunction.new("lower", [ Arel::Nodes::NamedFunction.new("CAST", [ node.as(Dialect.text_type) ]) ])
           end
       end
     end

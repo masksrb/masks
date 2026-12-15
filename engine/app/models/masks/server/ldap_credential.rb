@@ -16,7 +16,7 @@ module Masks
         end
 
         def named(label)
-          live.find_by("payload->>'label' = ?", label.to_s.downcase)
+          live.find_by([ Dialect.field_is("payload", "label"), label.to_s.downcase ])
         end
 
         def check(label, secret)

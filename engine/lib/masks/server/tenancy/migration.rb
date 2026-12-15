@@ -3,7 +3,7 @@ module Masks
     module Tenancy
       module Migration
         def enable_row_level_security(table)
-          return if SQLite.sqlite?(connection)
+          return unless postgres?
 
           execute <<~SQL
             ALTER TABLE #{table} ENABLE ROW LEVEL SECURITY;
@@ -17,6 +17,7 @@ module Masks
 
         def across_tenants(table, &block)
           return Tenancy.across_tenants(&block) if SQLite.sqlite?(connection)
+          return across_mysql_tenants(&block) if MySQL.mysql?(connection)
 
           begin
             execute "ALTER TABLE #{table} NO FORCE ROW LEVEL SECURITY"
@@ -28,7 +29,7 @@ module Masks
         end
 
         def disable_row_level_security(table)
-          return if SQLite.sqlite?(connection)
+          return unless postgres?
 
           execute <<~SQL
             DROP POLICY IF EXISTS tenant_isolation ON #{table};
@@ -38,8 +39,18 @@ module Masks
         end
 
         def postgres?
-          !SQLite.sqlite?(connection)
+          Dialect.of(connection) == :postgres
         end
+
+        private
+
+          def across_mysql_tenants(&block)
+            MySQL.enter(connection, nil, across: true)
+
+            Tenancy.across_tenants(&block)
+          ensure
+            MySQL.enter(connection, Current.tenant&.id)
+          end
       end
     end
   end

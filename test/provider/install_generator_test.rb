@@ -218,6 +218,21 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  test "a MySQL app gains a masks database of its own, on either MySQL adapter" do
+    %w[trilogy mysql2].each do |adapter|
+      mysql = "default: &default\n  adapter: #{adapter}\n  encoding: utf8mb4\n\ndevelopment:\n  <<: *default\n  database: app_development\n"
+      File.write(File.join(destination_root, "config/database.yml"), mysql)
+
+      output = run_generator %w[--at /auth --no-database-tasks]
+
+      assert_match "gained a masks entry", output
+      assert_file "config/database.yml" do |yml|
+        assert_match(/^  masks:\n    <<: \*primary_development\n    database: \w+_development_masks\n/, yml)
+        assert_match(/adapter: #{adapter}/, yml)
+      end
+    end
+  end
+
   test "a database.yml the generator cannot read is left alone, and the generator says so" do
     four_spaces = "default: &default\n    adapter: postgresql\n\ndevelopment:\n    <<: *default\n    database: shop_development\n"
     File.write(File.join(destination_root, "config/database.yml"), four_spaces)

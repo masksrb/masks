@@ -57,13 +57,19 @@ module Masks
         def across_tenants
           held = ActiveSupport::IsolatedExecutionState[ACROSS]
           ActiveSupport::IsolatedExecutionState[ACROSS] = true
+          share_across
           yield
         ensure
           ActiveSupport::IsolatedExecutionState[ACROSS] = held
+          share_across
+        end
+
+        def across?
+          ActiveSupport::IsolatedExecutionState[ACROSS] == true
         end
 
         def holds?(tenant_id)
-          ActiveSupport::IsolatedExecutionState[ACROSS] == true || (!tenant_id.nil? && tenant_id == Current.tenant&.id)
+          across? || (!tenant_id.nil? && tenant_id == Current.tenant&.id)
         end
 
         def switch(tenant)
@@ -91,6 +97,7 @@ module Masks
         def isolated!
           return true if @isolated
           return @isolated = guarded! if sqlite?
+          return @isolated = mysql_isolated! if mysql?
 
           held = role_privileges
 
@@ -110,11 +117,11 @@ module Masks
 
           POOL_PROBE_ROUNDS.times do
             mine = SecureRandom.hex(8)
-            connection.exec_query("SELECT set_config($1, $2, false)", "probe", [ POOL_PROBE, mine ])
+            write_probe(connection, mine)
 
             return false unless touched_another_connection?
 
-            return true unless connection.select_value("SELECT current_setting('#{POOL_PROBE}', true)") == mine
+            return true unless read_probe(connection) == mine
           end
 
           false
@@ -136,6 +143,7 @@ module Masks
 
         def adopt(connection)
           return unless masks?(connection) && !SQLite.sqlite?(connection)
+          return MySQL.enter(connection, Current.tenant&.id) if MySQL.mysql?(connection)
 
           connection.exec_query("SELECT set_config($1, $2, false)", "tenant", [ SETTING, Current.tenant&.id.to_s ])
         rescue ActiveRecord::NoDatabaseError, ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
@@ -166,15 +174,55 @@ module Masks
             SQLite.sqlite?(connection)
           end
 
+          def mysql?
+            MySQL.mysql?(connection)
+          end
+
           def guarded!
             SQLite.guarded!(connection)
             true
+          end
+
+          def mysql_isolated!
+            MySQL.guarded!(connection)
+
+            raise MySQL::Exposed, MySQL.current_user(connection) if guards_ownership? && MySQL.drops_triggers?(connection)
+
+            raise Pooled if pooled?
+
+            true
+          end
+
+          def share_across
+            return unless ApplicationRecord.connection_pool.active_connection? && mysql?
+
+            MySQL.enter(connection, Current.tenant&.id)
+            connection.clear_query_cache
+          rescue ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
+            nil
+          end
+
+          def write_probe(held, value)
+            return held.execute("SET #{MySQL::POOL_PROBE} = #{held.quote(value)}") if MySQL.mysql?(held)
+
+            held.exec_query("SELECT set_config($1, $2, false)", "probe", [ POOL_PROBE, value ])
+          end
+
+          def read_probe(held)
+            return held.select_value("SELECT #{MySQL::POOL_PROBE}") if MySQL.mysql?(held)
+
+            held.select_value("SELECT current_setting('#{POOL_PROBE}', true)")
           end
 
           def enter(tenant, for_transaction: connection.transaction_open?)
             Current.tenant = tenant
 
             return connection.clear_query_cache if sqlite?
+
+            if mysql?
+              MySQL.enter(connection, tenant&.id)
+              return connection.clear_query_cache
+            end
 
             connection.exec_query(
               "SELECT set_config($1, $2, $3)", "tenant",
@@ -191,7 +239,7 @@ module Masks
 
             return false if other.equal?(connection)
 
-            other.exec_query("SELECT set_config($1, $2, false)", "probe", [ POOL_PROBE, "another connection" ])
+            write_probe(other, "another connection")
             true
           ensure
             connection_pool.checkin(other) if other

@@ -22,7 +22,7 @@ module Masks
         end
 
         def waiting
-          live.where("payload->>'approved_at' IS NULL AND payload->>'denied_at' IS NULL")
+          live.where(Dialect.fields_missing("payload", "approved_at", "denied_at"))
         end
 
         def approvers?(actor:, except:)

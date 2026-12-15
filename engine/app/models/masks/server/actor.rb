@@ -82,16 +82,30 @@ module Masks
 
       scope :directed, -> { where.not(external_id: nil).or(where(id: Membership.where.not(external_id: nil).select(:actor_id))) }
       SQLITE_HOLDING = "#{SQLite::HOLDS_SCOPE}(actors.scopes, :held, :standard) = 1".freeze
+      MYSQL_ENTRIES = "CONCAT(' ', REGEXP_REPLACE(actors.scopes, '[\\\\s,]+', ' '), ' ')".freeze
+      MYSQL_STANDARD = "(TRIM(actors.scopes) = '' AND :held IN (:standard))".freeze
 
       scope :holding, lambda { |held|
-        if Dialect.sqlite?
-          where(SQLITE_HOLDING, held: held.to_s.strip, standard: Scopes::STANDARD.to_json)
-        else
-          where(HOLDING, held: held.to_s.strip, standard: Scopes::STANDARD)
+        held = held.to_s.strip
+
+        case Dialect.database
+        when :sqlite then where(SQLITE_HOLDING, held: held, standard: Scopes::STANDARD.to_json)
+        when :mysql then holding_on_mysql(held)
+        else where(HOLDING, held: held, standard: Scopes::STANDARD)
         end
       }
 
       class << self
+        def holding_on_mysql(held)
+          return none if held.empty? || held.match?(/[\s,]/)
+
+          granting = [ held, *(1...held.length).select { |at| held[at - 1] == ":" }.map { |at| held[0, at] } ]
+          entries = granting.each_with_index.to_h { |entry, index| [ :"entry#{index}", entry ] }
+          found = entries.keys.map { |key| "LOCATE(CONCAT(' ', :#{key}, ' '), #{MYSQL_ENTRIES}) > 0" }
+
+          where([ *found, MYSQL_STANDARD ].join(" OR "), held: held, standard: Scopes::STANDARD, **entries)
+        end
+
         def locate(identifier)
           wanted = identifier.to_s.strip
           return nil if wanted.blank?
