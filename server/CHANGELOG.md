@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.25.0](https://github.com/masksrb/masks/compare/server-v0.24.0...server-v0.25.0) (2026-12-15)
+
+
+### Features
+
+* **engine:** every log line names its tenant and route, queries name what ran them, and MASKS_LOG_FORMAT=json writes JSON ([a7d67d4](https://github.com/masksrb/masks/commit/a7d67d4d5d098a2f88df50417d7934895242d40c)), refs [#199](https://github.com/masksrb/masks/issues/199)
+* **engine:** masks runs on SQLite, and triggers and a check on every record keep its tenants apart there ([ad8c820](https://github.com/masksrb/masks/commit/ad8c820911898d968f847a17e13fb71b214580e9))
+* **server:** the image runs a Puma worker for each CPU it may use, up to 4, and LDAP keeps database connections of its own ([d5b7425](https://github.com/masksrb/masks/commit/d5b74255db66b84627b4852512e07ccd797da0e5)), refs [#198](https://github.com/masksrb/masks/issues/198)
+* **server:** the image upgrades its Debian packages on every build, CI fails on a fixable critical or high CVE, and each pushed image carries a signed package list ([f17338e](https://github.com/masksrb/masks/commit/f17338edfd4ddb7347da0ed4e01fe4bbf0d0cc47)), refs [#187](https://github.com/masksrb/masks/issues/187)
+
+
+### Fixes
+
+* **engine:** event times read in the manager's own time zone, every detail the console records has a label, and the device list says when it stops at 100 ([d53dde4](https://github.com/masksrb/masks/commit/d53dde4f6e0c32d7d4de49c742d8aeb946dbc370))
+* **server:** /metrics adds up every Puma worker, queries carry no comments, and LDAP writes its replies after giving back its database slot ([3bc3cbe](https://github.com/masksrb/masks/commit/3bc3cbe26c7e225ac51b5e9e5b252e4f2d8914ea))
+
+
+### Performance
+
+* **engine:** a client's right secret is checked with a keyed SHA-256, so the token, introspection, and revocation endpoints stop spending 230 ms in bcrypt ([713da9f](https://github.com/masksrb/masks/commit/713da9f185b2de24751ca7b78c3f9442de484b17))
+
+
+### Refactoring
+
+* the code spells in American English, and ./dev fmt refuses the British forms ([2bd0f8d](https://github.com/masksrb/masks/commit/2bd0f8d285d9a2b25b58ce833999d50afd3c19ad)), refs [#153](https://github.com/masksrb/masks/issues/153)
+
 ## [0.24.0](https://github.com/masksrb/masks/compare/server-v0.23.0...server-v0.24.0) (2026-12-14)
 
 
