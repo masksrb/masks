@@ -55,11 +55,18 @@ module Masks
           tenant = current_tenant&.uuid
           held = session[SESSION_TENANT]
 
-          reset_session if tenant && (held ? held != tenant : session_written?)
+          start_session_over(unmarked: held.nil?) if tenant && (held ? held != tenant : session_written?)
 
           yield
         ensure
           session[SESSION_TENANT] = tenant if tenant && session_written?
+        end
+
+        def start_session_over(unmarked:)
+          token = session[:_csrf_token] if unmarked
+
+          reset_session
+          session[:_csrf_token] = token if token
         end
 
         def session_written?
