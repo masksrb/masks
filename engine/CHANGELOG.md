@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.26.0](https://github.com/masksrb/masks/compare/masks-server-v0.25.0...masks-server-v0.26.0) (2026-12-15)
+
+
+### Features
+
+* **engine:** access tokens, client keys, DPoP proofs, and passkeys take ML-DSA-65 ([278f816](https://github.com/masksrb/masks/commit/278f8164e05665a324ff8fa5d12ed05a0e458b69))
+
+
+### Fixes
+
+* **engine:** a browser session belongs to the tenant that wrote it, and starts over on any other tenant's host ([6ce2b89](https://github.com/masksrb/masks/commit/6ce2b893c3cb31d965c06b1b6d02934badf02c94))
+* **engine:** a session from before tenant marking keeps its form token when it starts over, so an open form still submits after an upgrade ([a1415ff](https://github.com/masksrb/masks/commit/a1415ff736e72359e314521316b6a59dc5dcbaa3))
+
 ## [0.25.0](https://github.com/masksrb/masks/compare/masks-server-v0.24.0...masks-server-v0.25.0) (2026-12-15)
 
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.26.0](https://github.com/masksrb/masks/compare/server-v0.25.0...server-v0.26.0) (2026-12-15)
+
+
+### Features
+
+* **engine:** access tokens, client keys, DPoP proofs, and passkeys take ML-DSA-65 ([278f816](https://github.com/masksrb/masks/commit/278f8164e05665a324ff8fa5d12ed05a0e458b69))
+
 ## [0.25.0](https://github.com/masksrb/masks/compare/server-v0.24.0...server-v0.25.0) (2026-12-15)
 
 
