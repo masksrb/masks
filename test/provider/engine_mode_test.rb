@@ -66,11 +66,17 @@ class EngineModeTest
   test "the host's own connections never carry a tenant, only the provider's do" do
     actor = create_actor
 
-    assert_nil ActiveRecord::Base.connection.select_value("SELECT current_setting('masks.tenant_id', true)"),
-               "the checkout hook named a tenant on the host app's pool"
-    assert_equal tenant.id.to_s, Masks::Server::Tenancy.switch(tenant) {
-      Masks::Server::ApplicationRecord.connection.select_value("SELECT current_setting('masks.tenant_id', true)")
-    }
+    if Masks::Server::Dialect.sqlite?
+      assert_not Masks::Server::SQLite.guards?(ActiveRecord::Base.connection), "masks guards the host app's database"
+      assert_empty ActiveRecord::Base.connection.select_values("SELECT name FROM sqlite_master WHERE type = 'trigger'")
+      assert_empty Masks::Server::SQLite.unguarded(Masks::Server::ApplicationRecord.connection)
+    else
+      assert_nil ActiveRecord::Base.connection.select_value("SELECT current_setting('masks.tenant_id', true)"),
+                 "the checkout hook named a tenant on the host app's pool"
+      assert_equal tenant.id.to_s, Masks::Server::Tenancy.switch(tenant) {
+        Masks::Server::ApplicationRecord.connection.select_value("SELECT current_setting('masks.tenant_id', true)")
+      }
+    end
     assert_equal actor.id, Masks::Server::Tenancy.switch(tenant) { Masks::Server::Actor.find(actor.id).id }
   end
 
@@ -176,8 +182,8 @@ class EngineModeTest
   end
 
   test "the provider runs on a database of its own" do
-    assert_equal "masks_host_masks_test", Masks::Server::Tenant.connection_db_config.database
-    assert_equal "masks_host_test", ActiveRecord::Base.connection_db_config.database
+    assert_equal "masks_host_masks_test", File.basename(Masks::Server::Tenant.connection_db_config.database, ".sqlite3")
+    assert_equal "masks_host_test", File.basename(ActiveRecord::Base.connection_db_config.database, ".sqlite3")
   end
 end
 

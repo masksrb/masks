@@ -15,6 +15,7 @@ module Masks
         @lines = text.lines(chomp: true)
         @entry = entry
         @prefix = prefix
+        @sqlite = self.class.sqlite?(text)
         @changed = []
         @present = []
         add_everywhere
@@ -78,11 +79,15 @@ module Masks
           "primary_#{name}"
         end
 
+        def database(name)
+          @sqlite ? "storage/#{name}_#{@entry}.sqlite3" : "#{@prefix}_#{name}_#{@entry}"
+        end
+
         def entry_lines(name, anchor)
           [
             "  #{@entry}:",
             "    <<: *#{anchor}",
-            "    database: #{@prefix}_#{name}_#{@entry}",
+            "    database: #{database(name)}",
             "    migrations_paths: #{MIGRATIONS}",
             "    schema_dump: false"
           ]

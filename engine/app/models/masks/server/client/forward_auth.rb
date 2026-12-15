@@ -16,7 +16,7 @@ module Masks
             origin = Forwarded.origin(uri)
             return nil if origin.nil?
 
-            speaking(FORWARD).approved.where("redirect_uris @> ?", [ "#{origin}#{FORWARD_CALLBACK}" ].to_json).first
+            speaking(FORWARD).approved.where(Dialect.includes("clients.redirect_uris"), "#{origin}#{FORWARD_CALLBACK}").first
           end
         end
 

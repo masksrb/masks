@@ -3,7 +3,7 @@ title: Deployment
 description: What masks needs from the database, the job runner, and the cache, the public address, and what runs on each deploy.
 ---
 
-masks needs Ruby 3.4, Rails 8.1, and Postgres.
+masks needs Ruby 3.4, Rails 8.1, and Postgres or SQLite.
 
 ## On each deploy
 
@@ -89,9 +89,11 @@ development:
 ```
 
 `bin/rails db:prepare` creates and migrates it with the rest. The generator leaves a `database.yml`
-that already names `masks` alone, and stops with a message when the app uses SQLite.
+that already names `masks` alone. When the app uses SQLite, the `masks` entry is a file of its own,
+such as `storage/development_masks.sqlite3`, and masks guards its tables with triggers. See
+[tenant isolation on SQLite](/build/security/#on-sqlite).
 
-The role must hold neither `SUPERUSER` nor `BYPASSRLS`. Both get around
+On Postgres, the role must hold neither `SUPERUSER` nor `BYPASSRLS`. Both get around
 [row-level security](/build/security/#tenant-isolation), which limits each query to one tenant's
 rows.
 

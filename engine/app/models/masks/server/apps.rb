@@ -40,7 +40,7 @@ module Masks
       def self.launchable(actor, issuer)
         Client.active.approved.includes(:logo)
               .where("clients.client_uri IS NOT NULL OR clients.saml_idp_initiated")
-              .where.not("clients.resources @> ?", [ issuer.manage_resource ].to_json)
+              .where.not(Dialect.includes("clients.resources"), issuer.manage_resource)
               .order(:name).select { |client| client.admits?(actor) }
       end
 

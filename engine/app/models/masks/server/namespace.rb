@@ -21,7 +21,9 @@ module Masks
           names = prefixes(scopes)
           return none if names.empty?
 
-          where(names.map { "(starts_with(name, ?) OR starts_with(?, name))" }.join(" OR "), *names.flat_map { |name| [ name, name ] })
+          held = names.each_with_index.to_h { |name, index| [ :"name#{index}", name ] }
+
+          where(held.keys.map { |key| "(substr(name, 1, length(:#{key})) = :#{key} OR substr(:#{key}, 1, length(name)) = name)" }.join(" OR "), held)
         end
 
         def taken(handshake)

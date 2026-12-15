@@ -1,6 +1,8 @@
 require "test_helper"
 
 class DatabaseGrantsTest < ActiveSupport::TestCase
+  setup { postgres_only! }
+
   ANOTHER_ROLE = "masks_owner".freeze
 
   test "the serving role is handed table and sequence access" do

@@ -65,6 +65,7 @@ module Masks
                 .where(authenticated_at: from.beginning_of_day..)
                 .group(Arel.sql("DATE(authenticated_at)"))
                 .count
+                .transform_keys(&:to_date)
 
               (from..Date.current).map do |on|
                 { date: on, sign_ins: counted[on] || 0 }

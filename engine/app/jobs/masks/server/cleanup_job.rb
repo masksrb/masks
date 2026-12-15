@@ -42,13 +42,13 @@ module Masks
         def sweep_tokens(cutoff)
           Token.where(root_id: nil).ended_before(cutoff).in_batches(of: BATCH) do |roots|
             ids = roots.pluck(:id)
-            kept = Token.where(root_id: ids).where("LEAST(consumed_at, expires_at) >= ?", cutoff).distinct.pluck(:root_id)
+            kept = Token.where(root_id: ids).where("#{Dialect.ended_at} >= ?", cutoff).distinct.pluck(:root_id)
 
             Token.families(ids - kept).delete_all
           end
 
           Token.where.not(kind: RefreshToken.sti_name).ended_before(cutoff)
-            .where.not(Token.where("children.parent_id = tokens.id").from("tokens children").arel.exists)
+            .where("NOT EXISTS (SELECT 1 FROM tokens children WHERE children.tenant_id = tokens.tenant_id AND children.parent_id = tokens.id)")
             .in_batches(of: BATCH).delete_all
         end
     end

@@ -23,6 +23,8 @@ module Masks
 
     class RowLevelSecurityTest < ActiveSupport::TestCase
       setup do
+        postgres_only!
+
         ::Rails.application.eager_load!
 
         @tables = ApplicationRecord.descendants

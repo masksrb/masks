@@ -43,9 +43,8 @@ module Masks
         get "/login"
 
         assert_response :success
-        assert_equal 0, Actor.unscoped.count,
-                     "the request left its tenant on the connection, and the next request to " \
-                     "borrow it would read this tenant's rows before resolving its own"
+        assert_unscoped_sees_no_other_tenant(Actor, "the request left its tenant on the connection, and the next request to " \
+                                                    "borrow it would read this tenant's rows before resolving its own")
       end
 
       test "one tenant's request cannot see another's actors" do

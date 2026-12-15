@@ -34,7 +34,7 @@ docker run --name masks -p 3000:3000 -v masks:/rails/storage ghcr.io/masksrb/mas
 
 Open `http://localhost:3000` and enter the setup token from the output.
 
-- [Host it yourself](https://masks.pages.dev/guides/self-hosting/) behind HTTPS, with its own Postgres or yours.
+- [Host it yourself](https://masks.pages.dev/guides/self-hosting/) behind HTTPS, with its own Postgres, yours, or SQLite.
 - [Mount it inside a Rails app](https://masks.pages.dev/reference/ruby/engine-mode/) with the `masks` gem.
 - [Build your own masks server](https://masks.pages.dev/reference/ruby/server-mode/) as a Rails app, the way the image is built.
 - [Put it in front of an app](https://masks.pages.dev/guides/forward-auth/) that has no sign-in, with Caddy, Traefik, or nginx.

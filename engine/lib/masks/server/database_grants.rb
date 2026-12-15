@@ -28,6 +28,8 @@ module Masks
 
         def grant_everywhere!(role)
           configurations.each do |config|
+            next puts("masks: #{config.database} is SQLite, which has no roles to grant to") if config.adapter.to_s.start_with?("sqlite")
+
             ActiveRecord::Base.establish_connection(config)
             grant!(ActiveRecord::Base.connection, role)
             puts "masks: #{role} holds #{TABLES} on #{config.database}"

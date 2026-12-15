@@ -46,6 +46,14 @@ module Masks
         Integer(threads) + LDAP_DATABASE_SLOTS
       end
 
+      def sqlite?
+        case ENV.fetch("MASKS_DATABASE", "postgres")
+        when "sqlite" then true
+        when "postgres" then false
+        else raise ArgumentError, "MASKS_DATABASE is #{ENV['MASKS_DATABASE']}. Set it to postgres or sqlite."
+        end
+      end
+
       def table_name_prefix
         ""
       end
@@ -146,6 +154,8 @@ require_relative "testing"
 require_relative "server/well_known"
 require_relative "server/log_tags"
 require_relative "server/json_log_formatter"
+require_relative "server/dialect"
+require_relative "server/sqlite"
 require_relative "server/tenancy"
 require_relative "server/tenancy/migration"
 require_relative "server/tenancy/job"

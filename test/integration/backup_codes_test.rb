@@ -31,7 +31,7 @@ module Masks
 
         within(@tenant) do
           raw = Actor.connection.select_value(
-            "SELECT backup_code_digests::text FROM actors WHERE id = #{@actor.id}"
+            "SELECT CAST(backup_code_digests AS text) FROM actors WHERE id = #{@actor.id}"
           )
 
           @codes.each { |code| assert_not_includes raw, code }

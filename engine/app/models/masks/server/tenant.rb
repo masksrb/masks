@@ -83,7 +83,7 @@ module Masks
       normalizes :custom_host, with: ->(value) { value.to_s.strip.downcase.delete_suffix(".").presence }
 
       scope :active, -> { where(archived_at: nil) }
-      scope :ldap, -> { active.where("settings->>'ldap_enabled' = 'true'") }
+      scope :ldap, -> { active.where(Dialect.flag("tenants.settings", "ldap_enabled")) }
       scope :idling, -> { where.not(suspend_after: nil).or(where.not(delete_after: nil)) }
 
       before_create { self.keys_derived_at ||= Time.current }

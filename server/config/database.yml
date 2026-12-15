@@ -1,3 +1,22 @@
+<% if Masks::Server.sqlite? %>
+default: &default
+  adapter: sqlite3
+  pool: <%= Masks::Server.pool_size %>
+  timeout: 5000
+  schema_dump: false
+
+development:
+  <<: *default
+  database: storage/development.sqlite3
+
+test:
+  <<: *default
+  database: storage/test<%= ENV["TEST_ENV_NUMBER"] %>.sqlite3
+
+production:
+  <<: *default
+  database: storage/production.sqlite3
+<% else %>
 default: &default
   adapter: postgresql
   encoding: unicode
@@ -19,3 +38,4 @@ production:
   <<: *default
   port: <%= ENV.fetch("POSTGRES_PORT", 5432) %>
   database: <%= ENV.fetch("POSTGRES_DATABASE", "masks_production") %>
+<% end %>

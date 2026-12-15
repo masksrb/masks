@@ -101,8 +101,7 @@ module Masks
         assert_equal 0, events(other_tenant, action: Event::SESSION_STARTED).length
 
         within(other_tenant) do
-          assert_equal 0, Event.unscoped.count,
-                       "the database, not the default scope, has to be what isolates the log"
+          assert_unscoped_sees_no_other_tenant(Event, "the database, not the default scope, has to be what isolates the log")
         end
       end
 

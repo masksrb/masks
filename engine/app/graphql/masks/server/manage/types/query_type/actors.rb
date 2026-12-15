@@ -100,7 +100,7 @@ module Masks
 
                 if search.present?
                   term = "%#{Actor.sanitize_sql_like(search.strip)}%"
-                  scope = scope.where("nickname ILIKE :term OR email ILIKE :term OR name ILIKE :term", term: term)
+                  scope = scope.where(Masks::Server::Dialect.matches("nickname", "email", "name"), term: term)
                 end
 
                 scope = activated ? scope.where.not(activated_at: nil) : scope.where(activated_at: nil) unless activated.nil?

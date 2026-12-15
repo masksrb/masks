@@ -45,6 +45,8 @@ module Masks
       end
 
       test "each task holds its own lock while it runs" do
+        postgres_only!
+
         task = task_name
         held = nil
 

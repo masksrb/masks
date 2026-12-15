@@ -55,6 +55,8 @@ module Masks
         ActiveSupport.on_load(:active_record_postgresqladapter) do
           set_callback :checkout, :after, -> { Tenancy.adopt(self) }
         end
+
+        SQLite.install
       end
 
       initializer "masks_server.static" do |app|

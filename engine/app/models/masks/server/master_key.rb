@@ -19,7 +19,7 @@ module Masks
           tenants.find_each do |tenant|
             Tenancy.switch(tenant) do
               Tenant.transaction do
-                encrypted_models.each { |model| model.unscoped.find_each(&:encrypt) }
+                encrypted_models.each { |model| model.unscoped.where(tenant_id: tenant.id).find_each(&:encrypt) }
                 tenant.encrypt
                 tenant.update_columns(keys_derived_at: Time.current)
               end

@@ -104,9 +104,13 @@ module Masks
         Server::Tenancy.switch(masks_tenant) do
           scope = Server::Event.where(action: action.to_s)
           scope = scope.where(actor_id: actor.id) if actor
-          scope = scope.where("details @> ?", details.deep_stringify_keys.to_json) if details.any?
+          wanted = details.deep_stringify_keys
+          held = if details.none? then scope.exists?
+          elsif Server::Dialect.sqlite? then scope.any? { |event| Server::Dialect.contains?(event.details, wanted) }
+          else scope.exists?([ "details @> ?", wanted.to_json ])
+          end
 
-          [ scope.exists?, Server::Event.distinct.pluck(:action).sort ]
+          [ held, Server::Event.distinct.pluck(:action).sort ]
         end
       end
 

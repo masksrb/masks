@@ -68,8 +68,6 @@ module Masks
 
         held = File.read(path)
 
-        return @database = :sqlite if DatabaseYml.sqlite?(held)
-
         yml = DatabaseYml.new(held, entry: options[:database], prefix: app_prefix)
 
         return @database = :present if yml.changed.empty? && yml.present.any?
@@ -265,10 +263,6 @@ module Masks
             say "environment's primary database. masks keeps its tables there."
           when :present
             say "config/database.yml already names a #{options[:database]} database. masks keeps its tables there."
-          when :sqlite
-            say "This app's database.yml uses SQLite. masks needs Postgres, whose row-level security keeps", :yellow
-            say "one tenant's accounts and keys away from another's. Switch the app to Postgres, then run", :yellow
-            say "this generator again.", :yellow
           when :exposed
             say "This app connects to Postgres as a role holding SUPERUSER or BYPASSRLS, which sees through", :yellow
             say "row-level security, so masks refuses every request that needs a tenant. Create a role without", :yellow
@@ -313,9 +307,10 @@ module Masks
         end
 
         def say_server_database
-          say "masks keeps its tables in the primary database. Connect as a role holding neither"
-          say "SUPERUSER nor BYPASSRLS, and set config.active_record.schema_format = :sql, since"
-          say "row-level security does not survive a schema.rb."
+          say "masks keeps its tables in the primary database. On Postgres, connect as a role holding"
+          say "neither SUPERUSER nor BYPASSRLS, and set config.active_record.schema_format = :sql, since"
+          say "row-level security does not survive a schema.rb. On SQLite, masks guards each tenant table"
+          say "with triggers, and bin/rails db:migrate puts them back after every migration."
           say ""
         end
     end

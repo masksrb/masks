@@ -18,7 +18,8 @@ masks keeps each tenant's data apart in four ways:
 
 - The app limits every query to the current tenant.
 - Postgres row-level security filters every row by tenant, so a query the app forgets to limit
-  still sees one tenant's rows.
+  still sees one tenant's rows. On SQLite, triggers and a check on every record take its place. See
+  [On SQLite](#on-sqlite).
 - Each tenant signs tokens with its own keys. A token from one tenant fails verification in every
   other.
 - Each tenant's encrypted columns use a key made from the primary key and the tenant's ID. A value
@@ -39,6 +40,24 @@ So masks checks its database role the first time it enters a tenant:
 
 This is why the server migrates as one role and serves as another. See
 [database roles](/build/self-hosting/#database-roles).
+
+### On SQLite
+
+SQLite has no row-level security and no database roles. When masks keeps its tables in SQLite, it
+keeps tenants apart in these ways:
+
+- Each table that holds a tenant's rows has three triggers. They refuse an insert, update, or delete
+  of a row that belongs to a tenant other than the current one. `bin/rails db:migrate` puts them back
+  after every migration.
+- The first time it enters a tenant, masks checks that every such table has its triggers. It
+  refuses to go on when one is missing.
+- When a query loads a record that belongs to another tenant, masks raises an error, and the record
+  goes no further. This check runs on Postgres too.
+
+The triggers and checks run inside the masks process, and anyone who can write the SQLite file can
+remove them. On Postgres, the database server enforces row-level security for a role that cannot
+turn it off. Use Postgres when the tenants on one server must stay apart from each other's
+operators.
 
 ### Entering a tenant
 

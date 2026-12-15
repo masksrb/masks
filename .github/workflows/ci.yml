@@ -169,7 +169,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [unit, integration, provider, engine, client, web]
+        suite: [unit, integration, provider, sqlite, engine, client, web]
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -232,6 +232,28 @@ jobs:
           ENCRYPTION_DETERMINISTIC_KEY: boot_check_deterministic_key_not_real
           ENCRYPTION_KEY_DERIVATION_SALT: boot_check_key_derivation_salt_fake
         run: bin/rails zeitwerk:check masks:tenants
+
+  boot-sqlite:
+    needs: lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+          working-directory: server
+      - name: Migrate, eager load, and declare a tenant on SQLite the way production does
+        working-directory: server
+        env:
+          RAILS_ENV: production
+          MASKS_DATABASE: sqlite
+          MASKS_TENANTS: boot
+          MASKS_PUBLIC_ORIGIN_TEMPLATE: https://%{subdomain}.auth.invalid
+          SECRET_KEY_BASE: boot_check_secret_key_base_not_for_real_deployments
+          ENCRYPTION_PRIMARY_KEY: boot_check_primary_key_not_for_credentials
+          ENCRYPTION_DETERMINISTIC_KEY: boot_check_deterministic_key_not_real
+          ENCRYPTION_KEY_DERIVATION_SALT: boot_check_key_derivation_salt_fake
+        run: bin/rails db:prepare zeitwerk:check masks:tenants
 
   frontend:
     needs: lint
@@ -304,6 +326,8 @@ jobs:
         run: gem install rails --no-document
       - name: A fresh app from the template boots and signs in
         run: ./dev template
+      - name: A fresh SQLite app from the template boots and signs in
+        run: ./dev template --sqlite
 
   reference:
     needs: lint

@@ -104,7 +104,7 @@ module Masks
       end
 
       test "a passkey may use P-384 or P-521, and P-256 still works for the authenticators that offer nothing else" do
-        offered = RelyingParty.for(@tenant, origin_for(@tenant)).registration_options(@actor).pub_key_cred_params.map { |held| held[:alg] }
+        offered = within { RelyingParty.for(@tenant, origin_for(@tenant)).registration_options(@actor) }.pub_key_cred_params.map { |held| held[:alg] }
 
         assert_equal [ -35, -36, -7, -37, -257 ], offered
       end

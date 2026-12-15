@@ -26,7 +26,7 @@ class CreateMasksSchema < ActiveRecord::Migration[8.1]
             "Dump what it holds, drop it, and let db:prepare load db/structure.sql"
     end
 
-    enable_extension "pgcrypto" unless extension_enabled?("pgcrypto")
+    enable_extension "pgcrypto" if postgres? && !extension_enabled?("pgcrypto")
 
     create_table :tenants do |t|
       t.uuid :uuid, null: false, default: -> { "gen_random_uuid()" }

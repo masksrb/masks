@@ -81,7 +81,15 @@ module Masks
       SQL
 
       scope :directed, -> { where.not(external_id: nil).or(where(id: Membership.where.not(external_id: nil).select(:actor_id))) }
-      scope :holding, ->(held) { where(HOLDING, held: held.to_s.strip, standard: Scopes::STANDARD) }
+      SQLITE_HOLDING = "#{SQLite::HOLDS_SCOPE}(actors.scopes, :held, :standard) = 1".freeze
+
+      scope :holding, lambda { |held|
+        if Dialect.sqlite?
+          where(SQLITE_HOLDING, held: held.to_s.strip, standard: Scopes::STANDARD.to_json)
+        else
+          where(HOLDING, held: held.to_s.strip, standard: Scopes::STANDARD)
+        end
+      }
 
       class << self
         def locate(identifier)

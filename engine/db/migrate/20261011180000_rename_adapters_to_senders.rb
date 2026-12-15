@@ -16,6 +16,8 @@ class RenameAdaptersToSenders < ActiveRecord::Migration[8.1]
   private
 
     def rename_actions(from, to)
+      return unless postgres?
+
       across_tenants(:events) do
         execute <<~SQL
           UPDATE events

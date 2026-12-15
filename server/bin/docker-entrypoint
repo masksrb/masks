@@ -9,8 +9,13 @@ if [ "${*: -2:1}" == "./bin/rails" ] && [ "${*: -1:1}" == "server" ]; then
   serving=true
 fi
 
+sqlite=false
+if [ "$MASKS_DATABASE" == "sqlite" ]; then
+  sqlite=true
+fi
+
 export MASKS_HOLDS_ROLES=false
-if [ -z "$POSTGRES_HOST" ] || [ -n "$POSTGRES_ADMIN_PASSWORD" ]; then
+if [ "$sqlite" == "false" ] && { [ -z "$POSTGRES_HOST" ] || [ -n "$POSTGRES_ADMIN_PASSWORD" ]; }; then
   MASKS_HOLDS_ROLES=true
 fi
 
@@ -20,7 +25,7 @@ if [ -z "$SECRET_KEY_BASE_DUMMY" ]; then
 fi
 
 bundled=false
-if [ -z "$POSTGRES_HOST" ] && [ -z "$SECRET_KEY_BASE_DUMMY" ]; then
+if [ "$sqlite" == "false" ] && [ -z "$POSTGRES_HOST" ] && [ -z "$SECRET_KEY_BASE_DUMMY" ]; then
   bundled=true
   export POSTGRES_HOST="$bundled_socket"
 fi
@@ -111,7 +116,10 @@ SELECT 'GRANT ALL ON SCHEMA public TO ' || quote_ident(:'owner') WHERE current_d
 SQL
 }
 
-if [ "$serving" == "true" ]; then
+if [ "$serving" == "true" ] && [ "$sqlite" == "true" ]; then
+  ./bin/rails db:prepare
+  ./bin/rails masks:tenants
+elif [ "$serving" == "true" ]; then
   if [ -z "$MASKS_MIGRATION_USER" ]; then
     echo "masks: MASKS_MIGRATION_USER is not set. masks migrates as one Postgres role and serves as another," >&2
     echo "masks: so the role that answers requests never owns the tables row-level security protects." >&2

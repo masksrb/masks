@@ -29,7 +29,7 @@ module Masks
         end
 
         def for_organization(organization)
-          open.joins(:client).where("EXISTS (SELECT 1 FROM unnest(clients.allowed_groups) AS held WHERE held LIKE ?)",
+          open.joins(:client).where(Dialect.includes_like("clients.allowed_groups", array: true),
                                    "#{sanitize_sql_like(organization.key)}:%")
         end
       end

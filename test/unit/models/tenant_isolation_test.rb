@@ -16,8 +16,7 @@ module Masks
         create_actor(@tenant, nickname: "owner")
 
         within(other_tenant) do
-          assert_equal 0, Actor.unscoped.count,
-                       "the database, not the default scope, must be what isolates tenants"
+          assert_unscoped_sees_no_other_tenant(Actor, "the database, not the default scope, must be what isolates tenants")
         end
       end
 
@@ -42,6 +41,8 @@ module Masks
       end
 
       test "a switch inside a transaction names the tenant for that transaction, and a switch outside one for the session" do
+        postgres_only!
+
         local = []
         other = other_tenant
 

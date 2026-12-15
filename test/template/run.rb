@@ -14,6 +14,7 @@ BOOT_BUDGET = 120
 POSTGRES = { "PGHOST" => "127.0.0.1", "PGPORT" => "5435", "PGUSER" => "masks", "PGPASSWORD" => "masks" }.freeze
 UNBUNDLED = { "BUNDLE_GEMFILE" => nil, "BUNDLE_BIN_PATH" => nil, "BUNDLER_SETUP" => nil, "RUBYOPT" => nil, "RUBYLIB" => nil }.freeze
 KEEP = ARGV.include?("--keep")
+DATABASE = ARGV.include?("--sqlite") ? "sqlite3" : "postgresql"
 
 $stdout.sync = true
 
@@ -113,7 +114,7 @@ server = nil
 started = clock
 
 begin
-  output = run!("rails", "new", "app", "-d", "postgresql", "-m", TEMPLATE, "--skip-git", chdir: dir,
+  output = run!("rails", "new", "app", "-d", DATABASE, "-m", TEMPLATE, "--skip-git", chdir: dir,
                                                                                           env: { "MASKS_TEMPLATE_GEM_PATH" => File.join(ROOT, "engine") })
   generated = clock
 

@@ -28,7 +28,8 @@ One command makes a new app with masks in it:
 rails new app -d postgresql -m https://masks.pages.dev/rails/template.rb
 ```
 
-The template adds the gem, runs the generator, and prints where to sign in. To add masks to an
+The template adds the gem, runs the generator, and prints where to sign in. Leave out
+`-d postgresql` to make the app on SQLite. To add masks to an
 app you have:
 
 1. Add the gem to your Gemfile:

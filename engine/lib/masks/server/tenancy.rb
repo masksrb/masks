@@ -41,7 +41,31 @@ module Masks
         end
       end
 
+      class Crossed < StandardError
+        def initialize(model)
+          super(
+            "#{model} read a row that belongs to another tenant. masks reads a tenant's rows only inside " \
+            "Tenancy.switch for that tenant, so a row from any other tenant means a query lost its tenant " \
+            "scope. The request stops here so that the row goes no further."
+          )
+        end
+      end
+
+      ACROSS = :masks_across_tenants
+
       class << self
+        def across_tenants
+          held = ActiveSupport::IsolatedExecutionState[ACROSS]
+          ActiveSupport::IsolatedExecutionState[ACROSS] = true
+          yield
+        ensure
+          ActiveSupport::IsolatedExecutionState[ACROSS] = held
+        end
+
+        def holds?(tenant_id)
+          ActiveSupport::IsolatedExecutionState[ACROSS] == true || (!tenant_id.nil? && tenant_id == Current.tenant&.id)
+        end
+
         def switch(tenant)
           raise ArgumentError, "no tenant" if tenant.nil?
 
@@ -66,6 +90,7 @@ module Masks
 
         def isolated!
           return true if @isolated
+          return @isolated = guarded! if sqlite?
 
           held = role_privileges
 
@@ -81,7 +106,7 @@ module Masks
         end
 
         def pooled?
-          return false if connection_pool.size < 2
+          return false if sqlite? || connection_pool.size < 2
 
           POOL_PROBE_ROUNDS.times do
             mine = SecureRandom.hex(8)
@@ -110,7 +135,7 @@ module Masks
         end
 
         def adopt(connection)
-          return unless masks?(connection)
+          return unless masks?(connection) && !SQLite.sqlite?(connection)
 
           connection.exec_query("SELECT set_config($1, $2, false)", "tenant", [ SETTING, Current.tenant&.id.to_s ])
         rescue ActiveRecord::NoDatabaseError, ActiveRecord::ConnectionNotEstablished, ActiveRecord::ConnectionFailed
@@ -137,8 +162,19 @@ module Masks
             ApplicationRecord.connection_pool
           end
 
+          def sqlite?
+            SQLite.sqlite?(connection)
+          end
+
+          def guarded!
+            SQLite.guarded!(connection)
+            true
+          end
+
           def enter(tenant, for_transaction: connection.transaction_open?)
             Current.tenant = tenant
+
+            return connection.clear_query_cache if sqlite?
 
             connection.exec_query(
               "SELECT set_config($1, $2, $3)", "tenant",

@@ -24,10 +24,10 @@ module Masks
       scope :sourced, -> { where(source: SOURCED) }
       scope :ruled, -> { where(source: RULE) }
       scope :filled_by, ->(provider) { where(source: PROVIDER, provider_id: provider.id) }
-      scope :nested_under, ->(label) { where(source: NESTED).where("groups.parent_labels @> ?", [ label ].to_json) }
+      scope :nested_under, ->(label) { where(source: NESTED).where(Dialect.includes("groups.parent_labels"), label) }
       scope :nested_under_organization, lambda { |key|
         where(source: NESTED).where(
-          "EXISTS (SELECT 1 FROM jsonb_array_elements_text(groups.parent_labels) AS label WHERE label LIKE ?)",
+          Dialect.includes_like("groups.parent_labels"),
           "#{sanitize_sql_like(key)}:%"
         )
       }
@@ -155,7 +155,7 @@ module Masks
         def provider_connections
           return Connection.none if provider_id.nil?
 
-          Connection.live.where(provider_id: provider_id).where("connections.upstream_groups @> ?", [ upstream_group ].to_json)
+          Connection.live.where(provider_id: provider_id).where(Dialect.includes("connections.upstream_groups"), upstream_group)
         end
 
         def parent_members

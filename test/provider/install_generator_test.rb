@@ -206,14 +206,16 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_equal written, File.read(File.join(destination_root, "config/database.yml"))
   end
 
-  test "a SQLite app is told masks needs Postgres, and its database.yml is not touched" do
+  test "a SQLite app gains a masks database in a file of its own" do
     sqlite = "default: &default\n  adapter: sqlite3\n\ndevelopment:\n  <<: *default\n  database: storage/development.sqlite3\n"
     File.write(File.join(destination_root, "config/database.yml"), sqlite)
 
-    output = run_generator %w[--at /auth]
+    output = run_generator %w[--at /auth --no-database-tasks]
 
-    assert_match "masks needs Postgres", output
-    assert_equal sqlite, File.read(File.join(destination_root, "config/database.yml"))
+    assert_match "gained a masks entry", output
+    assert_file "config/database.yml" do |yml|
+      assert_match(/^  masks:\n    <<: \*primary_development\n    database: storage\/development_masks\.sqlite3\n/, yml)
+    end
   end
 
   test "a database.yml the generator cannot read is left alone, and the generator says so" do

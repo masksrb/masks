@@ -164,9 +164,9 @@ In [Engine mode](/rails/overview/), masks also sends through the app's own Actio
 
 ### Database
 
-masks uses three PostgreSQL databases: the primary database, a cache, and a job queue.
+masks keeps the accounts, the cache, and the job queue in one database, in PostgreSQL or SQLite.
 
-It connects as two database roles (database users):
+On PostgreSQL, it connects as two database roles (database users):
 
 - One role owns the schema and runs migrations.
 - The other role serves requests. It has only the table access that `bin/rails masks:grants` gives
@@ -179,6 +179,7 @@ reason, the production server refuses to serve requests as a role that is either
 
 | Variable | Default | |
 | --- | --- | --- |
+| `MASKS_DATABASE` | `postgres` | `sqlite` keeps everything in `storage/production.sqlite3` and ignores the other variables here. See [SQLite](/build/self-hosting/#sqlite). |
 | `POSTGRES_HOST` | `127.0.0.1` | When it is unset, the container image runs its own PostgreSQL inside the container. See [one container](/build/self-hosting/#one-container). |
 | `POSTGRES_PORT` | `5432` in production, `5435` otherwise | Development and test use the port the dev stack publishes by default. |
 | `POSTGRES_USER` | `masks` | The role that serves requests. |

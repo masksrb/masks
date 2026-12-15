@@ -17,7 +17,7 @@ module Masks
           outcome = nil
 
           ActiveRecord::Base.transaction do
-            ActiveRecord::Base.connection.execute("SELECT pg_advisory_xact_lock(#{lock_id(name)})")
+            hold(name)
             done_by = ::Rails.cache.read(key)
 
             if done_by
@@ -30,6 +30,16 @@ module Masks
           end
 
           outcome
+        end
+
+        def hold(name)
+          connection = ActiveRecord::Base.connection
+
+          if SQLite.sqlite?(connection)
+            connection.materialize_transactions
+          else
+            connection.execute("SELECT pg_advisory_xact_lock(#{lock_id(name)})")
+          end
         end
 
         def lock_id(name)

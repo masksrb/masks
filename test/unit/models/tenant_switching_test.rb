@@ -167,9 +167,8 @@ module Masks
 
         within(@tenant) { assert_equal 1, Actor.count }
 
-        assert_equal 0, Actor.unscoped.count,
-                     "the setting outlived the switch, so the next request to pick up this " \
-                     "connection would read the last one's rows"
+        assert_unscoped_sees_no_other_tenant(Actor, "the setting outlived the switch, so the next request to pick up " \
+                                                    "this connection would read the last one's rows")
       end
 
       test "a switch that raises leaves nothing behind either" do
@@ -177,12 +176,14 @@ module Masks
 
         assert_raises(RuntimeError) { within(@tenant) { raise "boom" } }
 
-        assert_equal 0, Actor.unscoped.count
+        assert_unscoped_sees_no_other_tenant(Actor)
       end
     end
 
     class TenantSettingCheckoutTest < ActiveSupport::TestCase
       self.use_transactional_tests = false
+
+      setup { postgres_only! }
 
       teardown do
         [ @tenant, other_tenant ].each do |tenant|

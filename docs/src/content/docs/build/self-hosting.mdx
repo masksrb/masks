@@ -3,8 +3,9 @@ title: Self-hosting
 description: Run the masks server in production.
 ---
 
-masks comes as a container image, `ghcr.io/masksrb/masks`. It runs on its own, or with a Postgres
-server of yours. It migrates its databases each time it boots.
+masks comes as a container image, `ghcr.io/masksrb/masks`. It keeps its data in Postgres, inside the
+container or on a server of yours, or in [SQLite](#sqlite). It migrates its database each time it
+boots.
 
 ## One container
 
@@ -53,8 +54,9 @@ See [the public address](#public-address).
 
 ## The image
 
-The image runs Puma, the web server, in front of Rails, on port 3000. It needs one Postgres
-database, named by `POSTGRES_DATABASE`, which holds the accounts, the cache, and the job queue.
+The image runs Puma, the web server, in front of Rails, on port 3000. It keeps the accounts, the
+cache, and the job queue in one database: a Postgres database named by `POSTGRES_DATABASE`, or a
+[SQLite](#sqlite) file.
 
 When `POSTGRES_HOST` is unset, the image runs Postgres 17 inside the container. It listens only on a
 socket inside the container, and its files are in `/rails/storage/postgres`. When the server stops,
@@ -156,6 +158,37 @@ volumes:
   entrypoint then grants the migration role the database and its `public` schema.
 - The `logging` options cap the masks container's log, so a repeating fault cannot fill the disk.
 - Every variable the server reads is in [ENV vars](/reference/environment/).
+
+## SQLite
+
+```sh
+docker run --name masks -p 3000:3000 -v masks:/rails/storage -e MASKS_DATABASE=sqlite ghcr.io/masksrb/masks
+```
+
+With `MASKS_DATABASE=sqlite`, masks keeps the accounts, the cache, and the job queue in one file,
+`/rails/storage/production.sqlite3`, and runs no Postgres. On every boot, the entrypoint runs
+`db:prepare` and `masks:tenants`, then starts the server.
+
+- Keep the file on a disk on the same computer as masks. SQLite does not work over a network file
+  system.
+- Run every masks process for one file on that computer.
+- masks uses no database roles on SQLite, so the `POSTGRES_` variables and `MASKS_MIGRATION_USER` do
+  nothing.
+
+SQLite has no row-level security. masks keeps tenants apart with triggers and checks of its own. See
+[tenant isolation on SQLite](/build/security/#on-sqlite).
+
+To back up, copy the database to a file while masks runs, then copy that file out with the master
+key:
+
+```sh
+docker exec masks ./bin/rails runner "ActiveRecord::Base.connection.execute(\"VACUUM INTO '/rails/storage/backup.sqlite3'\")"
+docker cp masks:/rails/storage/backup.sqlite3 masks.sqlite3
+```
+
+To restore, stop masks, put the backup in the volume as `production.sqlite3`, delete
+`production.sqlite3-wal` and `production.sqlite3-shm` beside it, and start masks with the same master
+key.
 
 ## Public address
 
@@ -358,9 +391,6 @@ The image logs to standard output. Each line carries tags in brackets:
 
 The `Started` line that opens a request carries only the request ID.
 
-Each database query ends in a comment that names the controller and action, or the job, that ran
-it. Postgres prints that comment in its slow query log.
-
 For a log collector, set `MASKS_LOG_FORMAT=json`. Each line is then one JSON object:
 
 ```json
@@ -410,6 +440,7 @@ own figures, so scrape every replica.
 | `masks_requests_total`  | The requests answered, by route and by status class: `2xx`, `3xx`, `4xx`, or `5xx`.     |
 
 The `route` label is `authorize`, `token`, `userinfo`, `login`, `manage`, `discovery`, or `other`.
+The numbers count every Puma worker in the container, and they start from zero when it restarts.
 `authorize` covers `/authorize`, `/par`, and `/device_authorization`. `login` covers `/login` and
 `/logout`. `discovery` covers the `.well-known` documents and the key set. `manage` covers the
 console and its API. Scrapes of `/metrics` and `/up` are not counted.

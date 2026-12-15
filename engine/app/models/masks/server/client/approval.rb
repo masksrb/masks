@@ -78,7 +78,7 @@ module Masks
           def approved_for(resource)
             return nil if resource.blank?
 
-            active.approved.where(enrolled_by_id: nil).where("resources @> ?", [ resource.to_s ].to_json).first
+            active.approved.where(enrolled_by_id: nil).where(Dialect.includes("clients.resources"), resource.to_s).first
           end
         end
 
