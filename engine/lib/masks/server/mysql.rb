@@ -61,7 +61,7 @@ module Masks
         end
 
         def triggers(connection)
-          listed = connection.uncached { connection.select_value("SELECT #{TRIGGERS}()") }
+          listed = fresh(connection) { connection.select_value("SELECT #{TRIGGERS}()") }
 
           JSON.parse(listed.to_s).to_h { |name, table, body| [ name, [ table, body ] ] }
         rescue ActiveRecord::StatementInvalid
@@ -109,17 +109,17 @@ module Masks
         end
 
         def drops_triggers?(connection)
-          connection.select_value(<<~SQL).to_i.positive?
-            SELECT COUNT(*) FROM (
-              SELECT PRIVILEGE_TYPE, GRANTEE FROM information_schema.USER_PRIVILEGES
-              UNION ALL
-              SELECT PRIVILEGE_TYPE, GRANTEE FROM information_schema.SCHEMA_PRIVILEGES WHERE DATABASE() LIKE TABLE_SCHEMA
-              UNION ALL
-              SELECT PRIVILEGE_TYPE, GRANTEE FROM information_schema.TABLE_PRIVILEGES WHERE TABLE_SCHEMA = DATABASE()
-            ) AS held
-            WHERE PRIVILEGE_TYPE = 'TRIGGER'
-              AND GRANTEE = CONCAT('''', SUBSTRING_INDEX(CURRENT_USER(), '@', 1), '''@''', SUBSTRING_INDEX(CURRENT_USER(), '@', -1), '''')
-          SQL
+          held = triggers(connection)
+
+          guarded_tables(connection).any? do |table|
+            name = trigger_name(table, "insert")
+            next false unless held.key?(name)
+
+            fresh(connection) { connection.select_all("SHOW CREATE TRIGGER #{connection.quote_table_name(name)}") }
+            true
+          rescue ActiveRecord::StatementInvalid
+            false
+          end
         end
 
         def current_user(connection)
@@ -169,6 +169,12 @@ module Masks
 
         private
 
+          def fresh(connection, &block)
+            return yield unless connection.pool.respond_to?(:disable_query_cache)
+
+            connection.uncached(&block)
+          end
+
           def list!(connection)
             written = connection.select_value(<<~SQL)
               SELECT ROUTINE_DEFINITION FROM information_schema.ROUTINES
@@ -208,7 +214,7 @@ module Masks
         include ColumnTypes
 
         def new_column_definition(name, type, **options)
-          type = :json if options.delete(:array)
+          type = :json if MySQL.guards?(@conn) && options.delete(:array)
 
           super
         end
@@ -225,12 +231,13 @@ module Masks
         end
 
         def add_column(table_name, column_name, type, **options)
-          type = :json if options.delete(:array)
+          type = :json if MySQL.guards?(self) && options.delete(:array)
 
           super
         end
 
         def quote_default_expression(value, column)
+          return super unless MySQL.guards?(self)
           return "(#{UUID})" if value.is_a?(Proc) && value.call == RANDOM_UUID
           return super unless !value.nil? && !value.is_a?(Proc) && column.respond_to?(:sql_type) && column.sql_type.to_s.match?(EXPRESSION_DEFAULT)
 
@@ -265,6 +272,8 @@ module Masks
         private
 
           def new_column_from_field(table_name, field, definitions)
+            return super unless MySQL.guards?(self)
+
             literal = MySQL.literal_default(field["Default"]) if field["Extra"].to_s.include?("DEFAULT_GENERATED")
             return super if literal.nil?
 

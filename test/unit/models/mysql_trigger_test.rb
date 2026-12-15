@@ -16,6 +16,7 @@ module Masks
       self.use_transactional_tests = false
 
       SERVING = "masks_serving_test".freeze
+      ROLE = "masks_trigger_role_test".freeze
 
       setup do
         skip "this suite runs on MySQL" unless Dialect.mysql?
@@ -28,6 +29,7 @@ module Masks
           MySQL.guard!(@connection)
           Tenancy.recheck!
           @connection.execute("DROP USER IF EXISTS #{@connection.quote(SERVING)}@'%'")
+          @connection.execute("DROP ROLE IF EXISTS #{@connection.quote(ROLE)}")
         end
 
         @tenant.destroy
@@ -63,6 +65,22 @@ module Masks
         assert_not MySQL.drops_triggers?(serving)
         assert_raises(ActiveRecord::StatementInvalid) { serving.execute("DROP TRIGGER masks_tenant_insert_actors") }
         assert_empty MySQL.unguarded(@connection)
+      ensure
+        serving&.disconnect!
+      end
+
+      test "a serving user that holds TRIGGER through a role counts as able to drop a guard" do
+        database = @connection.quote_table_name(@connection.current_database)
+        @connection.execute("CREATE USER #{@connection.quote(SERVING)}@'%' IDENTIFIED BY 'serving'")
+        DatabaseGrants.grant!(@connection, SERVING)
+        @connection.execute("CREATE ROLE #{@connection.quote(ROLE)}")
+        @connection.execute("GRANT TRIGGER ON #{database}.* TO #{@connection.quote(ROLE)}")
+        @connection.execute("GRANT #{@connection.quote(ROLE)} TO #{@connection.quote(SERVING)}@'%'")
+        @connection.execute("SET DEFAULT ROLE #{@connection.quote(ROLE)} TO #{@connection.quote(SERVING)}@'%'")
+
+        serving = @connection.class.new(@connection.pool.db_config.configuration_hash.merge(username: SERVING, password: "serving"))
+
+        assert MySQL.drops_triggers?(serving)
       ensure
         serving&.disconnect!
       end

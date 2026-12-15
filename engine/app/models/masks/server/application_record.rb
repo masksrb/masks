@@ -15,7 +15,7 @@ module Masks
         super(*names, **options.reverse_merge(key_provider: Server.key_provider))
       end
 
-      def self.validate_column_size(_name) = nil
+      def self.validate_column_size(name) = Dialect.mysql? ? nil : super
       private_class_method :validate_column_size
 
       private

@@ -20,7 +20,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pmysql"]
+      test:
+        ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pmysql"]
       interval: 5s
       timeout: 5s
       retries: 20

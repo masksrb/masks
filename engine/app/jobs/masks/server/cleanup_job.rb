@@ -6,6 +6,8 @@ module Masks
 
       GRACE = 7.days
       BATCH = 10_000
+      CHILDLESS = "NOT EXISTS (SELECT 1 FROM tokens children WHERE children.tenant_id = tokens.tenant_id AND children.parent_id = tokens.id)".freeze
+      STILL_CHILDLESS = "tokens.id NOT IN (SELECT parent_id FROM (SELECT parent_id FROM tokens WHERE parent_id IN (?)) AS children)".freeze
 
       class Incomplete < StandardError; end
 
@@ -48,8 +50,11 @@ module Masks
           end
 
           Token.where.not(kind: RefreshToken.sti_name).ended_before(cutoff)
-            .where("NOT EXISTS (SELECT 1 FROM tokens children WHERE children.tenant_id = tokens.tenant_id AND children.parent_id = tokens.id)")
-            .in_batches(of: BATCH) { |childless| Token.where(id: childless.ids).delete_all }
+            .where(CHILDLESS)
+            .in_batches(of: BATCH) do |childless|
+              ids = childless.ids
+              Token.where(id: ids).where(STILL_CHILDLESS, ids).delete_all
+            end
         end
     end
   end
