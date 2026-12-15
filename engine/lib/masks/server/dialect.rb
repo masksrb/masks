@@ -19,7 +19,9 @@ module Masks
         def elements(column, array: false)
           return "json_each(#{column})" if sqlite?
 
-          array ? "unnest(#{column}) AS value" : "jsonb_array_elements_text(#{column}) AS value"
+          return "unnest(#{column}) AS value" if array
+
+          "jsonb_array_elements_text(CASE jsonb_typeof(#{column}) WHEN 'array' THEN #{column} ELSE '[]' END) AS value"
         end
 
         def includes(column, array: false)

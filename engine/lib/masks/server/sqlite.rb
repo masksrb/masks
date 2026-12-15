@@ -10,7 +10,7 @@ module Masks
       TYPES = { jsonb: { name: "json" }, uuid: { name: "varchar" } }.freeze
       RANDOM_UUID = "gen_random_uuid()".freeze
       UUID = "lower(hex(randomblob(4)) || '-' || hex(randomblob(2)) || '-4' || substr(hex(randomblob(2)), 2) || '-' || " \
-             "substr('89ab', 1 + abs(random()) % 4, 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))".freeze
+             "substr('89ab', 1 + (random() & 3), 1) || substr(hex(randomblob(2)), 2) || '-' || hex(randomblob(6)))".freeze
 
       class Unguarded < StandardError
         def initialize(tables)
