@@ -20,6 +20,12 @@ module Masks
       UNCOUNTED = %w[Masks::Server::MetricsController Masks::Server::HealthController].freeze
 
       class << self
+        def route(controller)
+          return "manage" if controller.start_with?("Masks::Server::Manage::")
+
+          CONTROLLERS.fetch(controller, "other")
+        end
+
         def collector
           @collector ||= new
         end
@@ -64,9 +70,7 @@ module Masks
       private
 
         def route_for(controller)
-          return "manage" if controller.start_with?("Masks::Server::Manage::")
-
-          CONTROLLERS.fetch(controller, "other")
+          self.class.route(controller)
         end
 
         def status_class(payload)

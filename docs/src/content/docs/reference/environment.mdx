@@ -226,6 +226,7 @@ some apps use to look up accounts and check passwords. See [LDAP](/build/ldap/).
 | --- | --- | --- |
 | `RAILS_ENV` | `production` in the image | `production`, `development`, or `test`. |
 | `RAILS_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`, or `fatal`. Production only. |
+| `MASKS_LOG_FORMAT` | unset | `json` writes each log line as one JSON object with `time`, `level`, `message`, and `tags`. Unset writes plain lines. Production only. See [logs](/build/self-hosting/#logs). |
 | `RAILS_ASSUME_SSL` | `true` | Treats every request as HTTPS, except a request to `localhost`, a `.localhost` name, `127.0.0.1`, or `[::1]`. Use it when a proxy in front of masks handles TLS. Production only. |
 | `RAILS_FORCE_SSL` | `true` | Redirects HTTP to HTTPS and sends the `Strict-Transport-Security` header. It skips the same local names as `RAILS_ASSUME_SSL`. Production only. |
 | `MASKS_TRUSTED_PROXIES` | unset | The addresses or address ranges of the proxies in front of masks, separated by commas, or `none`. When it is set, masks trusts only these addresses and its own loopback. When it is unset, masks trusts the private ranges Rails trusts by default. |

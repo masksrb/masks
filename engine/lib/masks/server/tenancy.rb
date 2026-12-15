@@ -54,7 +54,7 @@ module Masks
           enter(tenant)
 
           begin
-            yield tenant
+            LogTags.with("tenant=#{tenant.subdomain}") { yield tenant }
           ensure
             enter(held)
           end

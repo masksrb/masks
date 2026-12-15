@@ -343,6 +343,30 @@ minutes, so a replica that starts later runs the task again.
 
 A new `SECRET_KEY_BASE` comes with the new key, so everyone signs in again after the restart.
 
+## Logs
+
+The image logs to standard output. Each line carries tags in brackets:
+
+```text
+[4f1c2a9e-…] [tenant=acme] [route=token] Completed 200 OK in 12ms
+```
+
+- The request ID comes first.
+- `tenant=` names the tenant's subdomain. A background job that runs for a tenant carries it too.
+- `route=` is the same route the [metrics](#metrics) group requests by: `authorize`, `token`,
+  `userinfo`, `login`, `discovery`, `manage`, or `other`.
+
+The `Started` line that opens a request carries only the request ID.
+
+Each database query ends in a comment that names the controller and action, or the job, that ran
+it. Postgres prints that comment in its slow query log.
+
+For a log collector, set `MASKS_LOG_FORMAT=json`. Each line is then one JSON object:
+
+```json
+{"time":"2026-12-14T21:30:00.000Z","level":"INFO","message":"Completed 200 OK in 12ms","tags":["4f1c2a9e-…","tenant=acme","route=token"]}
+```
+
 ## Metrics
 
 masks can report figures to Prometheus, a tool that collects numbers from services over time.

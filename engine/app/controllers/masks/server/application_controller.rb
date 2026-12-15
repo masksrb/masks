@@ -47,6 +47,10 @@ module Masks
 
       private
 
+        def process_action(...)
+          LogTags.with("route=#{RequestMetrics.route(self.class.name)}") { super }
+        end
+
         def current_tenant
           Current.tenant
         end
