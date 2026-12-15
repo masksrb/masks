@@ -31,7 +31,7 @@ module Masks
           expires_at: ceiling
         )
 
-        token.instance_variable_set(:@jwt, issuer.sign(token.claims(issuer, act: act), typ: TYPE))
+        token.instance_variable_set(:@jwt, issuer.sign(token.claims(issuer, act: act), typ: TYPE, algorithm: issuer.access_algorithm(client, token.audience)))
         token
       end
 

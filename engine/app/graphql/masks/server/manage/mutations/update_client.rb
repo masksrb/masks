@@ -25,6 +25,8 @@ module Masks
           argument :token_endpoint_auth_method, String, required: false
           argument :id_token_signed_response_alg, String, required: false,
                                                     description: "RS256, ES384, ES256, or ML-DSA-65 for this client's ID and logout tokens. Null follows the tenant. An ML-DSA-65 token is about 3.7 KB longer than an RS256 one."
+          argument :access_token_signed_response_alg, String, required: false,
+                                                        description: "RS256, ES384, ES256, or ML-DSA-65 for this client's access tokens. Null follows the tenant. Pick ML-DSA-65 only when every API these tokens go to checks ML-DSA-65. An ML-DSA-65 token is about 3.7 KB longer than an RS256 one."
           argument :saml_entity_id, String, required: false
           argument :saml_certificate, String, required: false
           argument :saml_name_id_format, String, required: false

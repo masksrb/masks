@@ -149,6 +149,7 @@ module Masks
             "scope" => Scopes.join(scope_list),
             "token_endpoint_auth_method" => token_endpoint_auth_method,
             "id_token_signed_response_alg" => id_token_algorithm,
+            "access_token_signed_response_alg" => access_token_signed_response_alg,
             "subject_type" => subject_type,
             "dpop_bound_access_tokens" => dpop_bound_access_tokens,
             "sector_identifier_uri" => sector_identifier_uri,

@@ -265,6 +265,13 @@ type Client {
   accessTokenLifetime: Int
 
   """
+  The algorithm this client's access tokens are signed with, or null for the
+  tenant's. Access tokens for the manage API alone are signed with ML-DSA-65
+  unless this is set.
+  """
+  accessTokenSignedResponseAlg: String
+
+  """
   Group keys, or organization roles as key:role, whose people may sign in. Empty lets everyone in.
   """
   allowedGroups: [String!]!
@@ -1382,6 +1389,13 @@ type Mutation {
     Seconds an access token lasts, from 60 to a day. Zero goes back to an hour.
     """
     accessTokenLifetime: Int
+
+    """
+    RS256, ES384, ES256, or ML-DSA-65 for this client's access tokens. Null
+    follows the tenant. Pick ML-DSA-65 only when every API these tokens go to
+    checks ML-DSA-65. An ML-DSA-65 token is about 3.7 KB longer than an RS256 one.
+    """
+    accessTokenSignedResponseAlg: String
 
     """
     Group keys, or organization roles as key:role, whose people may sign in to this client. Empty lets everyone in.

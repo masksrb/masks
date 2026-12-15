@@ -17,7 +17,7 @@ module Masks
         Passkey.register!(actor: current_actor, credential: credential, name: params[:name])
 
         redirect_to root_path, notice: t("passkeys.added")
-      rescue WebAuthn::Error, ActiveRecord::RecordInvalid, JSON::ParserError
+      rescue WebAuthn::Error, COSE::Error, ActiveRecord::RecordInvalid, JSON::ParserError
         refuse(t("passkeys.unusable"))
       end
 

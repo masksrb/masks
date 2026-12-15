@@ -6,7 +6,13 @@ module Masks
       end
 
       def dpop_jwk(key = dpop_key)
+        return MlDsa.jwk(key).merge("alg" => MlDsa::ALGORITHM).transform_keys(&:to_sym) if post_quantum?(key)
+
         JWT::JWK.new(key).export
+      end
+
+      def post_quantum?(key)
+        key.instance_of?(OpenSSL::PKey::PKey)
       end
 
       def dpop_jkt(key = dpop_key)
@@ -25,7 +31,7 @@ module Masks
 
         JWT.encode(
           payload.merge(claims.transform_keys(&:to_s)),
-          key, "ES256",
+          key, (post_quantum?(key) ? MlDsa::ALGORITHM : "ES256"),
           { "typ" => Proof::TYPE, "jwk" => dpop_jwk(key) }
         )
       end

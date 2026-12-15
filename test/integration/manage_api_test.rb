@@ -1202,12 +1202,12 @@ module Masks
       end
 
       test "a staged key is published before it signs anything" do
-        signing = within(@tenant) { SigningKey.active.first.kid }
+        signing = within(@tenant) { SigningKey.active.signing(@tenant.signing_algorithm).first.kid }
         staged = stage(bearer)
 
         assert_equal "staged", staged["state"]
         assert_not_equal signing, staged["kid"]
-        assert_equal signing, within(@tenant) { SigningKey.active.first.kid }
+        assert_equal signing, within(@tenant) { SigningKey.active.signing(@tenant.signing_algorithm).first.kid }
 
         get "/.well-known/jwks.json"
 
@@ -1226,7 +1226,7 @@ module Masks
 
       test "activating a staged key retires the outgoing one after an overlap" do
         held = bearer
-        outgoing = within(@tenant) { SigningKey.active.first }
+        outgoing = within(@tenant) { SigningKey.active.signing(@tenant.signing_algorithm).first }
         staged = stage(held)
 
         body = ask(
@@ -1234,7 +1234,7 @@ module Masks
         )
 
         assert_equal "active", body.dig("data", "activateSigningKey", "signingKey", "state")
-        assert_equal staged["kid"], within(@tenant) { SigningKey.active.first.kid }
+        assert_equal staged["kid"], within(@tenant) { SigningKey.active.signing(@tenant.signing_algorithm).first.kid }
 
         retired = within(@tenant) { outgoing.reload.retired_at }
 
@@ -1246,7 +1246,7 @@ module Masks
 
       test "a key already signing cannot be activated again" do
         held = bearer
-        signing = within(@tenant) { SigningKey.active.first.kid }
+        signing = within(@tenant) { SigningKey.active.signing(@tenant.signing_algorithm).first.kid }
 
         body = ask(%(mutation { activateSigningKey(kid: "#{signing}") { signingKey { state } } }), held)
 
@@ -1258,7 +1258,7 @@ module Masks
         staged = stage(held)
 
         refused = ask(
-          %(mutation { discardSigningKey(kid: "#{within(@tenant) { SigningKey.active.first.kid }}") { kid } }),
+          %(mutation { discardSigningKey(kid: "#{within(@tenant) { SigningKey.active.signing(@tenant.signing_algorithm).first.kid }}") { kid } }),
           held
         )
 
@@ -1272,14 +1272,14 @@ module Masks
 
       test "rotating stages and activates in one step" do
         held = bearer
-        outgoing = within(@tenant) { SigningKey.active.first }
+        outgoing = within(@tenant) { SigningKey.active.signing(@tenant.signing_algorithm).first }
 
         body = ask(%(mutation { rotateSigningKey { signingKey { kid state } } }), held)
         minted = body.dig("data", "rotateSigningKey", "signingKey")
 
         assert_equal "active", minted["state"]
         assert_not_equal outgoing.kid, minted["kid"]
-        assert_equal minted["kid"], within(@tenant) { SigningKey.active.first.kid }
+        assert_equal minted["kid"], within(@tenant) { SigningKey.active.signing(@tenant.signing_algorithm).first.kid }
         assert_empty within(@tenant) { SigningKey.staged.to_a }
 
         get "/.well-known/jwks.json"
@@ -1294,8 +1294,8 @@ module Masks
         stage(held)
         within(@tenant) { SigningKey.rotate!(tenant: @tenant) }
 
-        states = ask("{ tenant { signingKeys { state } } }", held)
-          .dig("data", "tenant", "signingKeys").map { |key| key["state"] }
+        states = ask("{ tenant { signingKeys { state algorithm } } }", held)
+          .dig("data", "tenant", "signingKeys").select { |key| key["algorithm"] == @tenant.signing_algorithm }.map { |key| key["state"] }
 
         assert_equal %w[active retiring staged].sort, states.sort
       end

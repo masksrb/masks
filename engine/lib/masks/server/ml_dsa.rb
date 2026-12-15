@@ -4,6 +4,7 @@ module Masks
       include JWT::JWA::SigningAlgorithm
 
       ALGORITHM = "ML-DSA-65".freeze
+      OBJECT_ID = "2.16.840.1.101.3.4.3.18".freeze
 
       class << self
         def generate
@@ -12,6 +13,20 @@ module Masks
 
         def public_key(jwk)
           OpenSSL::PKey.new_raw_public_key(ALGORITHM, Base64.urlsafe_decode64(jwk["pub"].to_s))
+        end
+
+        def pkey?(pkey)
+          pkey.instance_of?(OpenSSL::PKey::PKey) &&
+            OpenSSL::ASN1.decode(pkey.public_to_der).value.first.value.first.oid == OBJECT_ID
+        rescue OpenSSL::PKey::PKeyError, OpenSSL::ASN1::ASN1Error, NoMethodError
+          false
+        end
+
+        def verify_key(jwk)
+          return JWT::JWK.new(jwk).verify_key unless jwk["kty"] == "AKP"
+          raise ArgumentError, "#{jwk['alg'].presence || 'that'} is not an ML-DSA masks reads" unless jwk["alg"] == ALGORITHM
+
+          public_key(jwk)
         end
 
         def jwk(pkey)
@@ -28,6 +43,8 @@ module Masks
       end
 
       def verify(data:, signature:, verification_key:)
+        return false unless self.class.pkey?(verification_key)
+
         verification_key.verify(nil, signature, data)
       rescue OpenSSL::PKey::PKeyError
         false

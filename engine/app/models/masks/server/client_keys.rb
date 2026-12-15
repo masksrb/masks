@@ -6,9 +6,9 @@ module Masks
       LIFETIME = 5.minutes
       OPEN_TIMEOUT = 2
       READ_TIMEOUT = 3
-      SECRET = %w[d p q dp dq qi k].freeze
-      ALGORITHMS = %w[RS256 RS384 RS512 PS256 PS384 PS512 ES256 ES384 ES512].freeze
-      KINDS = %w[RSA EC].freeze
+      SECRET = %w[d p q dp dq qi k priv].freeze
+      ALGORITHMS = [ *%w[RS256 RS384 RS512 PS256 PS384 PS512 ES256 ES384 ES512], MlDsa::ALGORITHM ].freeze
+      KINDS = %w[RSA EC AKP].freeze
       CURVES = %w[P-256 P-384 P-521].freeze
       SHORTEST_RSA = 2048
       LEEWAY = 30
@@ -26,8 +26,9 @@ module Masks
             raise Refused, "#{key['kty'].presence || 'that'} is not a kind of key a client signs with" unless KINDS.include?(key["kty"])
             raise Refused, "a client's keys must be public" if key.keys.any? { |field| SECRET.include?(field.to_s) }
             raise Refused, "#{key['crv'].presence || 'that'} is not a curve a client signs with" if key["kty"] == "EC" && !CURVES.include?(key["crv"])
+            raise Refused, "#{key['alg'].presence || 'that'} is not an algorithm a client signs with" if key["kty"] == "AKP" && key["alg"] != MlDsa::ALGORITHM
 
-            verified = JWT::JWK.new(key).verify_key
+            verified = MlDsa.verify_key(key)
 
             raise Refused, "an RSA key must be at least #{SHORTEST_RSA} bits" if verified.is_a?(OpenSSL::PKey::RSA) && verified.n.num_bits < SHORTEST_RSA
           end
@@ -112,7 +113,7 @@ module Masks
 
         def attempt(token, header, algorithm, fresh:)
           candidates(header, fresh).each do |jwk|
-            return [ *JWT.decode(token.to_s, JWT::JWK.new(jwk).verify_key, true, algorithms: [ algorithm ], verify_expiration: false) ]
+            return [ *JWT.decode(token.to_s, MlDsa.verify_key(jwk), true, algorithms: [ algorithm ], verify_expiration: false) ]
           rescue JWT::VerificationError, JWT::IncorrectAlgorithm, JWT::JWKError, OpenSSL::PKey::PKeyError, ArgumentError
             next
           end

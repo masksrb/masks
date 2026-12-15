@@ -54,6 +54,12 @@ module Masks
         key(algorithm || tenant.signing_algorithm).sign(claims, typ: typ)
       end
 
+      def access_algorithm(client, audience)
+        client&.access_token_signed_response_alg.presence ||
+          (SigningKey::POST_QUANTUM if Array(audience) == [ manage_resource ]) ||
+          tenant.signing_algorithm
+      end
+
       def verify(token, typ:, required:, verify_expiration: true)
         claims, header = JWT.decode(
           token.to_s, nil, true,
@@ -79,7 +85,7 @@ module Masks
 
         raise JWT::DecodeError, "no published key fits that token" if jwk.nil?
 
-        jwk["kty"] == "AKP" ? MlDsa.public_key(jwk) : JWT::JWK.new(jwk).verify_key
+        MlDsa.verify_key(jwk)
       end
 
       def half_hash(value, algorithm = SigningKey::RSA)

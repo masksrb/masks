@@ -36,6 +36,7 @@ module Masks
                            dpop_bound_access_tokens sector_identifier_uri backchannel_logout_uri
                            backchannel_logout_session_required require_pushed_authorization_requests jwks jwks_uri
                            require_signed_request_object token_endpoint_auth_method id_token_signed_response_alg
+                           access_token_signed_response_alg
                            saml_entity_id saml_certificate saml_name_id_format saml_requests_signed saml_idp_initiated
                            saml_attributes saml_slo_url consent_required app_passwords forward_auth_rules logo_uri tos_uri
                            policy_uri consent_lifetime authorization_details_types authorization_details_schemas].freeze

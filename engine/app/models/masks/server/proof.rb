@@ -7,9 +7,10 @@ module Masks
       HEADER = "HTTP_DPOP".freeze
       TYPE = "dpop+jwt".freeze
 
-      ALGORITHMS = %w[ES256 ES384 ES512 PS256 PS384 PS512 RS256].freeze
-      SECRET = %w[d p q dp dq qi k].freeze
+      ALGORITHMS = [ *%w[ES256 ES384 ES512 PS256 PS384 PS512 RS256], MlDsa::ALGORITHM ].freeze
+      SECRET = %w[d p q dp dq qi k priv].freeze
       THUMBED = {
+        "AKP" => %w[alg kty pub],
         "EC" => %w[crv kty x y],
         "RSA" => %w[e kty n]
       }.freeze
@@ -100,7 +101,7 @@ module Masks
         end
 
         def verified(header, jwk)
-          key = JWT::JWK.new(jwk).verify_key
+          key = MlDsa.verify_key(jwk)
 
           if key.is_a?(OpenSSL::PKey::RSA) && key.n.num_bits < ClientKeys::SHORTEST_RSA
             raise Refused, "an RSA proof key must be at least #{ClientKeys::SHORTEST_RSA} bits"

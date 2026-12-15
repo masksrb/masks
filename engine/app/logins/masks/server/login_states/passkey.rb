@@ -77,7 +77,7 @@ module Masks
             passkey.used!(credential.sign_count, user_verified: verified)
 
             accept(passkey, verified)
-          rescue WebAuthn::Error, JSON::ParserError
+          rescue WebAuthn::Error, COSE::Error, JSON::ParserError
             refused! "passkey"
             warn! "invalid-passkey"
           end

@@ -548,7 +548,11 @@ DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
 - a proof older than 90 seconds, or more than 30 seconds in the future
 - a proof with no `jti`, or one already seen
 - a proof that holds a private key, a symmetric key, or `alg: none`
-- any algorithm except `ES256`, `ES384`, `ES512`, `PS256`, `PS384`, `PS512`, and `RS256`
+- any algorithm except `ML-DSA-65`, `ES256`, `ES384`, `ES512`, `PS256`, `PS384`, `PS512`, and `RS256`
+
+A proof signed with `ML-DSA-65` carries an `AKP` key, and its thumbprint covers `alg`, `kty`, and
+`pub` ([RFC 9964](https://www.rfc-editor.org/rfc/rfc9964)). Such a proof is about 7 KB, so a proxy
+in front of masks has to allow a header that long.
 
 A refused proof returns:
 

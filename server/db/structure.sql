@@ -329,7 +329,8 @@ CREATE TABLE public.clients (
     app_passwords boolean DEFAULT false NOT NULL,
     forward_auth_rules jsonb DEFAULT '[]'::jsonb NOT NULL,
     id_token_signed_response_alg character varying,
-    secret_check character varying
+    secret_check character varying,
+    access_token_signed_response_alg character varying
 );
 
 ALTER TABLE ONLY public.clients FORCE ROW LEVEL SECURITY;
@@ -5222,6 +5223,7 @@ ALTER TABLE public.tokens ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215100000'),
 ('20261214100000'),
 ('20261206100000'),
 ('20261206030000'),

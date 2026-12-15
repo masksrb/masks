@@ -14,13 +14,13 @@ module Masks
         @device = FakeAuthenticator.new(origin_for(@tenant))
       end
 
-      def add_passkey(user_verified: true, name: "This laptop")
+      def add_passkey(user_verified: true, name: "This laptop", algorithm: nil)
         sign_in_as(@actor)
 
         post "/account/passkeys/challenge"
         options = JSON.parse(response.body)
 
-        credential = @device.register(options, user_verified: user_verified)
+        credential = @device.register(options, user_verified: user_verified, algorithm: algorithm)
 
         post "/account/passkeys",
              params: { credential: JSON.generate(credential), name: name }
@@ -135,6 +135,21 @@ module Masks
 
         get root_path
         assert_select ".item", text: /This laptop/
+      end
+
+      test "an ML-DSA-65 passkey is enrolled and signs in" do
+        passkey = add_passkey(algorithm: "ML-DSA-65")
+
+        assert_redirected_to root_path
+        assert_equal MlDsa::COSE_ALGORITHM, COSE::Key.deserialize(Base64.urlsafe_decode64(passkey.public_key)).alg
+
+        reset!
+        host! host_for(@tenant)
+
+        body = sign_in_with_passkey
+
+        assert_equal "settled", body["prompt"], body
+        assert_equal @actor.nickname, body.dig("actor", "nickname")
       end
 
       test "enrolling needs a session" do

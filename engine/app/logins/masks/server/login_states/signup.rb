@@ -233,7 +233,7 @@ module Masks
             settle(actor, :passkey)
             factored! :second_factor, expiry: EXPIRY
             login.noted! "swk", "user", "mfa"
-          rescue WebAuthn::Error, JSON::ParserError
+          rescue WebAuthn::Error, COSE::Error, JSON::ParserError
             refused! "signup_passkey"
             warn! "passkey-unusable"
           end

@@ -217,9 +217,19 @@ A client may ask for any of the three for its own ID and logout tokens with
 `id_token_signed_response_alg`.
 
 A client may also ask for `ML-DSA-65`, a signature that a quantum computer cannot forge
-([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)). Its access tokens stay on the tenant's
-algorithm. An `ML-DSA-65` token is about 3.7 KB longer than an `RS256` one, and its ID tokens carry
-no `at_hash` or `c_hash`. The SDKs check it where the platform can:
+([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)). It asks with `id_token_signed_response_alg`
+for its ID and logout tokens, and with `access_token_signed_response_alg` for its access tokens. Each
+API that gets those access tokens has to check `ML-DSA-65`. An `ML-DSA-65` token is about 3.7 KB
+longer than an `RS256` one, so it does not fit in a 4 KB browser cookie. Its ID tokens carry no
+`at_hash` or `c_hash`.
+
+Access tokens for the manage API alone are signed with `ML-DSA-65`, because masks checks them
+itself. A client's `access_token_signed_response_alg` decides for its own tokens.
+
+A tenant cannot sign every token with `ML-DSA-65`. Browsers do not check it yet, and the
+console checks its ID token in the browser.
+
+The SDKs check `ML-DSA-65` where the platform can:
 
 | SDK    | Checks `ML-DSA-65` on                   |
 | ------ | --------------------------------------- |
@@ -231,6 +241,14 @@ no `at_hash` or `c_hash`. The SDKs check it where the platform can:
 | Web    | Browsers that have ML-DSA in Web Crypto |
 
 Elsewhere the SDK refuses the token with `algorithm_unavailable`.
+
+masks also checks `ML-DSA-65` in what apps and people sign:
+
+- A client's `jwks` may hold an `AKP` key with `alg: ML-DSA-65`, for `private_key_jwt` and signed
+  requests.
+- A DPoP proof may be signed with `ML-DSA-65`.
+- A passkey may use `ML-DSA-65`. masks asks for it first, and an authenticator that does not offer
+  it picks the next algorithm on the list.
 
 Each algorithm has its own active key, and all of them are published together, so an app that
 verifies by `kid` and accepts every algorithm keeps working through a change. The masks SDKs

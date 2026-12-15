@@ -49,6 +49,30 @@ module Masks
         assert_equal @service.client_id, claims_in(body["access_token"])["sub"]
       end
 
+      test "a client signs in with an assertion made with its ML-DSA-65 key" do
+        key = MlDsa.generate
+        kid = SecureRandom.uuid
+        held = service(client_id: SecureRandom.uuid, jwks: { "keys" => [ MlDsa.jwk(key).merge("alg" => "ML-DSA-65", "kid" => kid) ] })
+
+        body = grant(assertion(held, key: key, kid: kid, alg: "ML-DSA-65"))
+
+        assert_equal held.client_id, claims_in(body["access_token"])["sub"], body
+      end
+
+      test "an assertion that says ML-DSA-65 but was signed with the client's RSA key is refused" do
+        assert_equal "invalid_client", grant(assertion(alg: "ML-DSA-65"))["error"]
+      end
+
+      test "an ML-DSA key with its private part, or another ML-DSA size, is refused" do
+        key = MlDsa.generate
+        public = MlDsa.jwk(key).merge("alg" => "ML-DSA-65")
+
+        assert_raises(ClientKeys::Refused) { ClientKeys.check!({ "keys" => [ public.merge("priv" => "c2VjcmV0") ] }) }
+        refused = assert_raises(ClientKeys::Refused) { ClientKeys.check!({ "keys" => [ public.merge("alg" => "ML-DSA-44") ] }) }
+        assert_equal "ML-DSA-44 is not an algorithm a client signs with", refused.message
+        assert ClientKeys.check!({ "keys" => [ public ] })
+      end
+
       test "the token endpoint itself is an audience an assertion may name" do
         assert grant(assertion(aud: "#{origin_for(@tenant)}/token"))["access_token"]
       end

@@ -27,6 +27,8 @@ module Masks
           field :namespaces, [ "Masks::Server::Manage::Types::NamespaceType" ], null: false
           field :token_endpoint_auth_method, String, null: false
           field :id_token_signed_response_alg, String, description: "The algorithm this client's ID and logout tokens are signed with, or null for the tenant's."
+          field :access_token_signed_response_alg, String,
+                description: "The algorithm this client's access tokens are signed with, or null for the tenant's. Access tokens for the manage API alone are signed with ML-DSA-65 unless this is set."
           field :subject_type, String, null: false
           field :dpop_bound_access_tokens, Boolean, null: false
           field :sector_identifier_uri, String

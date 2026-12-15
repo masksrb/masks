@@ -183,7 +183,7 @@ module Masks
             Masks::Server::Passkey.register!(actor: actor, credential: credential)
 
             factor_added! "swk", "user", "mfa"
-          rescue WebAuthn::Error, JSON::ParserError, ActiveRecord::RecordInvalid
+          rescue WebAuthn::Error, COSE::Error, JSON::ParserError, ActiveRecord::RecordInvalid
             refused! "protect_passkey"
             warn! "passkey-unusable"
           end

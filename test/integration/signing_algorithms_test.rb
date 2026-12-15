@@ -95,6 +95,44 @@ module Masks
         assert_equal @actor.uuid, within { issuer_for(@tenant).verify(logout, typ: "logout+jwt", required: %w[sub]) }["sub"]
       end
 
+      test "a client that asks for ML-DSA-65 access tokens gets them, and masks accepts them" do
+        registration = register(access_token_signed_response_alg: "ML-DSA-65")
+        assert_equal "ML-DSA-65", registration["access_token_signed_response_alg"]
+
+        granted = access_token_for(actor: @actor, registration: registration)
+        assert_equal "ML-DSA-65", header_of(granted["access_token"])["alg"]
+        assert_equal "RS256", header_of(granted["id_token"])["alg"], "ID tokens follow their own setting"
+
+        get "/userinfo", headers: { "HTTP_AUTHORIZATION" => "Bearer #{granted['access_token']}" }
+        assert_response :success
+        assert_equal @actor.uuid, response.parsed_body["sub"]
+
+        refreshed = token(grant_type: "refresh_token", refresh_token: granted["refresh_token"],
+                          client_id: registration["client_id"], client_secret: registration["client_secret"])
+        assert_equal "ML-DSA-65", header_of(refreshed["access_token"])["alg"]
+      end
+
+      test "access tokens for the manage API alone are signed with ML-DSA-65, and the manage API accepts them" do
+        owner = create_actor(@tenant, nickname: "boss", scopes: "openid profile email masks:manage")
+        console = create_client(@tenant, allowed_scopes: "openid profile email masks:manage", approved_at: Time.current,
+                                         grant_types: [ "authorization_code" ])
+
+        bearer = manage_bearer(owner, console)
+        assert_equal "ML-DSA-65", header_of(bearer)["alg"]
+
+        reset!
+        host! host_for(@tenant)
+        answer = manage("{ tenant { subdomain } }", bearer: bearer)
+        assert_equal @tenant.subdomain, answer.dig("data", "tenant", "subdomain")
+      end
+
+      test "a client's own choice wins over the manage API's ML-DSA-65" do
+        console = create_client(@tenant, allowed_scopes: "openid masks:manage", access_token_signed_response_alg: "ES384")
+
+        assert_equal "ES384", within { issuer_for(@tenant).access_algorithm(console, [ issuer_for(@tenant).manage_resource ]) }
+        assert_equal "RS256", within { issuer_for(@tenant).access_algorithm(nil, [ issuer_for(@tenant).manage_resource, "https://api.example.com" ]) }
+      end
+
       test "a tenant does not sign every token with ML-DSA-65" do
         assert_raises(ActiveRecord::RecordInvalid) { within { @tenant.update!(signing_algorithm: "ML-DSA-65") } }
       end
@@ -103,10 +141,10 @@ module Masks
         assert_equal 4096, within { SigningKey.rotate!(tenant: @tenant, algorithm: SigningKey::RSA).private_key.n.num_bits }
       end
 
-      test "a passkey may use P-384 or P-521, and P-256 still works for the authenticators that offer nothing else" do
+      test "a passkey may use ML-DSA-65, P-384, or P-521, and P-256 still works for the authenticators that offer nothing else" do
         offered = within { RelyingParty.for(@tenant, origin_for(@tenant)).registration_options(@actor) }.pub_key_cred_params.map { |held| held[:alg] }
 
-        assert_equal [ -35, -36, -7, -37, -257 ], offered
+        assert_equal [ -49, -35, -36, -7, -37, -257 ], offered
       end
 
       test "an algorithm masks does not sign with is refused at registration and in the tenant settings" do

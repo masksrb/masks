@@ -33,6 +33,26 @@ module Masks
         assert_equal dpop_jkt, claims.dig("cnf", "jkt")
       end
 
+      test "a proof signed with ML-DSA-65 binds the token, and its thumbprint covers alg, kty, and pub" do
+        key = MlDsa.generate
+        code = authorized_code(actor: @actor, registration: @registration, scope: "openid profile email offline_access")
+        granted = redeem(code, with_dpop(method: :post, url: "#{@origin}/token", key: key))
+        jwk = MlDsa.jwk(key).merge("alg" => MlDsa::ALGORITHM)
+        expected = Base64.urlsafe_encode64(OpenSSL::Digest::SHA256.digest(JSON.generate(jwk.slice("alg", "kty", "pub").sort.to_h)), padding: false)
+
+        assert_equal "DPoP", granted["token_type"], granted
+        assert_equal expected, claims_in(granted["access_token"]).dig("cnf", "jkt")
+
+        get "/userinfo",
+            headers: { "Authorization" => "DPoP #{granted['access_token']}" }
+              .merge(with_dpop(method: :get, url: "#{@origin}/userinfo", key: key, access_token: granted["access_token"]))
+
+        assert_response :success
+
+        get "/.well-known/openid-configuration"
+        assert_includes JSON.parse(response.body)["dpop_signing_alg_values_supported"], "ML-DSA-65"
+      end
+
       test "a token asked for without a proof is a bearer token as before" do
         granted = access_token_for(actor: @actor, registration: @registration)
 
