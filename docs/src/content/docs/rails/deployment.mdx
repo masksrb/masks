@@ -98,11 +98,10 @@ The role must hold neither `SUPERUSER` nor `BYPASSRLS`. Both get around
 [row-level security](/build/security/#tenant-isolation), which limits each query to one tenant's
 rows.
 
-| Check                                                                              | When                                                        |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| The generator                                                                      | Before it prepares the database. It stops and says so.      |
-| masks                                                                              | The first time it enters a tenant. It refuses to go on.     |
-| A [connection pooler in transaction mode](/build/self-hosting/#connection-poolers) | Refused too. It drops the tenant between statements.        |
+- The generator checks the role before it prepares the database, and stops if the role holds either.
+- masks checks it again the first time it enters a tenant, and refuses to go on.
+- masks also refuses a [connection pooler in transaction mode](/build/self-hosting/#connection-poolers),
+  which drops the tenant between statements.
 
 masks names the tenant on its own connections only. Your app's connections are left alone: the
 checkout hook that names it runs on the pool `config.masks.database` names, and nowhere else.
