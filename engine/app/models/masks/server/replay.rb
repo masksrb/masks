@@ -3,6 +3,14 @@ module Masks
     class Replay < ApplicationRecord
       include TenantScoped
 
+      MYSQL_UPSERT = <<~SQL.squish.freeze
+        INSERT INTO replays (tenant_id, kind, digest, expires_at, created_at) VALUES (?, ?, ?, ?, ?) AS fresh
+        ON DUPLICATE KEY UPDATE
+          id = IF(replays.expires_at <= ?, LAST_INSERT_ID(replays.id), LAST_INSERT_ID(0) + replays.id),
+          created_at = IF(replays.expires_at <= ?, fresh.created_at, replays.created_at),
+          expires_at = IF(replays.expires_at <= ?, fresh.expires_at, replays.expires_at)
+      SQL
+
       class << self
         def first?(kind, id, expires_in:, within: nil)
           now = Time.current
@@ -23,14 +31,9 @@ module Masks
         private
 
           def first_on_mysql?(kind, digest, expires_at, now)
-            held = where(kind: kind, digest: digest)
+            connection.exec_update(sanitize_sql_array([ MYSQL_UPSERT, Current.tenant.id, kind, digest, expires_at, now, now, now, now ]), "Replay")
 
-            return true if held.where(expires_at: ..now).update_all(expires_at: expires_at, created_at: now).positive?
-
-            transaction(requires_new: true) { create!(kind: kind, digest: digest, expires_at: expires_at, created_at: now) }
-            true
-          rescue ActiveRecord::RecordNotUnique
-            false
+            connection.uncached { connection.select_value("SELECT LAST_INSERT_ID()") }.to_i.positive?
           end
 
           def digest(within, id)

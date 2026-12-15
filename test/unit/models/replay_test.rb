@@ -44,5 +44,34 @@ module Masks
         end
       end
     end
+
+    class ReplayRaceTest < ActiveSupport::TestCase
+      self.use_transactional_tests = false
+
+      teardown do
+        Tenancy.switch(@tenant) { Replay.delete_all }
+        @tenant.destroy
+      end
+
+      test "racing first sightings of one id, each inside a transaction, find exactly one first" do
+        gate = Concurrent::CountDownLatch.new(1)
+
+        sightings = 4.times.map do
+          Thread.new do
+            gate.wait(5)
+
+            ActiveRecord::Base.connection_pool.with_connection do
+              Tenancy.switch(@tenant) do
+                ApplicationRecord.transaction { Replay.first?("dpop", "jti-raced", within: "key-1", expires_in: 1.minute) }
+              end
+            end
+          end
+        end
+
+        gate.count_down
+
+        assert_equal [ false, false, false, true ], sightings.map(&:value).sort_by { |first| first ? 1 : 0 }
+      end
+    end
   end
 end
