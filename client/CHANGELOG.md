@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.1](https://github.com/masksrb/masks/compare/gem/v0.20.0...gem/v0.20.1) (2026-12-15)
+
+
+### Refactoring
+
+* the code spells in American English, and ./dev fmt refuses the British forms ([2bd0f8d](https://github.com/masksrb/masks/commit/2bd0f8d285d9a2b25b58ce833999d50afd3c19ad)), refs [#153](https://github.com/masksrb/masks/issues/153)
+
 ## [0.20.0](https://github.com/masksrb/masks/compare/gem/v0.19.0...gem/v0.20.0) (2026-12-14)
 
 
