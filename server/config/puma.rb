@@ -9,6 +9,8 @@ if ENV["RAILS_ENV"] == "production"
   if worker_count > 1
     workers worker_count
     preload_app!
+
+    before_fork { Masks::Server::RequestMetrics.share }
   end
 end
 

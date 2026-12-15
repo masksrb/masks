@@ -73,7 +73,7 @@ module Masks
           return true if secret_check.present? && ActiveSupport::SecurityUtils.secure_compare(secret_check, check)
           return false unless BCrypt::Password.new(secret_digest) == candidate.to_s
 
-          update_column(:secret_check, check) if persisted?
+          remember_secret_check(check)
           true
         rescue BCrypt::Errors::InvalidHash
           false
@@ -84,6 +84,12 @@ module Masks
         end
 
         private
+
+          def remember_secret_check(check)
+            update_column(:secret_check, check) if persisted? && !readonly?
+          rescue ActiveRecord::ActiveRecordError => e
+            ::Rails.logger.warn("masks: kept no secret check for #{client_id}: #{e.class}")
+          end
 
           def secret_check_for(value)
             key = Server.key_generator.generate_key("masks/server client secret", 32)

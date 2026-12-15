@@ -1,3 +1,5 @@
+require "tmpdir"
+
 module Masks
   module Server
     class RequestMetrics
@@ -30,6 +32,10 @@ module Masks
           @collector ||= new
         end
 
+        def share(dir = nil)
+          collector.share(dir)
+        end
+
         def subscribe
           ActiveSupport::Notifications.subscribe(EVENT) { |event| collector.record(event) }
         end
@@ -42,6 +48,11 @@ module Masks
         @buckets = ROUTES.to_h { |route| [ route, Array.new(BUCKETS.size + 1, 0) ] }
         @sums = ROUTES.to_h { |route| [ route, 0.0 ] }
         @totals = Hash.new(0)
+        @shared = nil
+      end
+
+      def share(dir = nil)
+        @shared ||= Pathname.new(dir || Dir.mktmpdir("masks-metrics")).tap(&:mkpath)
       end
 
       def record(event)
@@ -59,15 +70,51 @@ module Masks
           @sums[route] += seconds
           @totals[[ route, status ]] += 1
         end
+
+        write if @shared
       end
 
       def to_s
-        buckets, sums, totals = @lock.synchronize { [ @buckets.transform_values(&:dup), @sums.dup, @totals.dup ] }
+        buckets, sums, totals = @shared ? gathered : snapshot
 
         [ histogram(buckets, sums), counter(totals) ].join("\n")
       end
 
       private
+
+        def snapshot
+          @lock.synchronize { [ @buckets.transform_values(&:dup), @sums.dup, @totals.dup ] }
+        end
+
+        def write
+          buckets, sums, totals = snapshot
+          held = @shared.join("#{Process.pid}-#{object_id}.json")
+          fresh = @shared.join("#{Process.pid}-#{object_id}.json.#{Thread.current.object_id}")
+
+          fresh.write(JSON.generate("buckets" => buckets, "sums" => sums, "totals" => totals.map { |key, count| [ *key, count ] }))
+          File.rename(fresh, held)
+        end
+
+        def gathered
+          write
+          buckets = ROUTES.to_h { |route| [ route, Array.new(BUCKETS.size + 1, 0) ] }
+          sums = ROUTES.to_h { |route| [ route, 0.0 ] }
+          totals = Hash.new(0)
+
+          @shared.glob("*.json").each do |file|
+            held = JSON.parse(file.read)
+
+            ROUTES.each do |route|
+              Array(held.dig("buckets", route)).each_with_index { |count, index| buckets[route][index] += count }
+              sums[route] += held.dig("sums", route).to_f
+            end
+            held["totals"].each { |route, status, count| totals[[ route, status ]] += count }
+          rescue Errno::ENOENT, JSON::ParserError
+            next
+          end
+
+          [ buckets, sums, totals ]
+        end
 
         def route_for(controller)
           self.class.route(controller)
@@ -90,7 +137,7 @@ module Masks
             lines << %(masks_request_seconds_count{route="#{route}"} #{counts.last})
           end
 
-          [ "# HELP masks_request_seconds How long this process took to answer each request, by route.",
+          [ "# HELP masks_request_seconds How long this server took to answer each request, by route.",
             "# TYPE masks_request_seconds histogram", *rows ].join("\n")
         end
 
@@ -99,7 +146,7 @@ module Masks
             %(masks_requests_total{route="#{route}",status="#{status}"} #{count})
           end
 
-          [ "# HELP masks_requests_total Requests this process answered, by route and status class.",
+          [ "# HELP masks_requests_total Requests this server answered, by route and status class.",
             "# TYPE masks_requests_total counter", *rows ].join("\n")
         end
     end

@@ -23,8 +23,6 @@ Rails.application.configure do
     STDOUT, formatter: (Masks::Server::JsonLogFormatter.new if ENV["MASKS_LOG_FORMAT"] == "json")
   )
 
-  config.active_record.query_log_tags_enabled = true
-  config.active_record.query_log_tags = %i[controller action job]
 
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info")
 

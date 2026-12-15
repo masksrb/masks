@@ -42,6 +42,7 @@ module Masks
           end
 
           def within(&block)
+            @held = []
             SLOTS.acquire
 
             begin
@@ -51,6 +52,9 @@ module Masks
             ensure
               SLOTS.release
             end
+          ensure
+            held, @held = @held, nil
+            held&.each { |bytes| @socket.write(bytes) }
           end
 
           def unsupported(message)
@@ -148,7 +152,7 @@ module Masks
           end
 
           def write(bytes)
-            @socket.write(bytes)
+            @held ? @held << bytes : @socket.write(bytes)
             nil
           end
       end
