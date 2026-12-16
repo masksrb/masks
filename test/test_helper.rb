@@ -7,6 +7,7 @@ module Masks
     require_relative "support/offline"
     require_relative "support/signing_keys"
     require_relative "support/deployed"
+    require_relative "support/pinned_connection_lock"
 
     SignInPolicy.attribute :proof_of_work, default: 0
 
