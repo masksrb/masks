@@ -317,7 +317,7 @@ module Masks
           host! host
           ::Rails.cache.clear
 
-          ActiveRecord::Base.transaction(requires_new: true) do
+          ActiveRecord::Base.transaction(requires_new: true, joinable: false) do
             begin
               yield
             rescue Tenancy::Crossed, Tenant::Elsewhere => e
