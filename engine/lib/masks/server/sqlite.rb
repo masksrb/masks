@@ -163,6 +163,18 @@ module Masks
         def load_schema(...)
           super.tap { migration_connection_pool.with_connection { |connection| SQLite.guard!(connection) } }
         end
+
+        def migrate(...)
+          super.tap { migration_connection_pool.with_connection { |connection| SQLite.guard!(connection) } }
+        end
+
+        def prepare_all(...)
+          super.tap do
+            each_current_configuration(env) do |db_config|
+              with_temporary_pool(db_config) { migration_connection_pool.with_connection { |connection| SQLite.guard!(connection) } }
+            end
+          end
+        end
       end
     end
   end

@@ -25,6 +25,14 @@ module Masks
         assert_empty @guard.guarded_tables(@connection) - scoped
       end
 
+      test "every model that scopes itself to a tenant writes to a guarded table" do
+        ::Rails.application.eager_load!
+
+        scoped = ApplicationRecord.descendants.select { |model| model.include?(TenantScoped) }.map(&:table_name).uniq
+
+        assert_empty scoped - @guard.guarded_tables(@connection)
+      end
+
       test "a tenant cannot update or delete a row belonging to another" do
         actor = create_actor(@tenant, nickname: "owner")
 
@@ -64,6 +72,18 @@ module Masks
       ensure
         @guard.guard!(@connection)
         Tenancy.recheck!
+      end
+
+      test "db:migrate puts a lost guard back when no migration is pending" do
+        skip "MySQL commits a transaction before DROP TRIGGER, so MySQLTriggerTest runs this outside one" if Dialect.mysql?
+
+        @connection.execute("DROP TRIGGER masks_tenant_insert_actors")
+
+        ActiveRecord::Tasks::DatabaseTasks.migrate
+
+        assert_empty @guard.unguarded(@connection)
+      ensure
+        @guard.guard!(@connection)
       end
 
       test "a migration that spans tenants may write to all of them" do
