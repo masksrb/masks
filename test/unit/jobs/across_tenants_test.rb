@@ -20,7 +20,7 @@ module Masks
           super(tenant, algorithm)
         end
 
-        travel(29.days + 1.hour) do
+        travel_to(29.days.from_now + 1.hour) do
           error = assert_raises(ApplicationJob::Incomplete) { job.perform_now }
 
           assert_match broken.subdomain, error.message

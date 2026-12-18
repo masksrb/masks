@@ -79,7 +79,7 @@ module Masks
 
         with_mailer do
           sweep
-          travel(31.days) { sweep }
+          travel_to(31.days.from_now) { sweep }
 
           within { assert @idle.suspended? }
 
@@ -124,7 +124,7 @@ module Masks
         idle_for(900.days)
 
         sweep
-        travel(31.days) { sweep }
+        travel_to(31.days.from_now) { sweep }
 
         within do
           assert Actor.exists?(@idle.id)

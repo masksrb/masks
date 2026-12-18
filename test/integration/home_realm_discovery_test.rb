@@ -83,7 +83,7 @@ module Masks
             @claim.check!
             assert @claim.verified?
 
-            travel(DomainClaim::GRACE + 1.hour) { @claim.check! }
+            travel_to(DomainClaim::GRACE.from_now + 1.hour) { @claim.check! }
           end
 
           refute @claim.reload.verified?

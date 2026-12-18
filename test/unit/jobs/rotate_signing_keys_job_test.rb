@@ -11,7 +11,7 @@ module Masks
         assert_equal 90, @tenant.key_rotation_days
         assert_equal 90, Tenant.create!(subdomain: "fresh-#{SecureRandom.hex(4)}", name: "Fresh").key_rotation_days
 
-        travel(89.days + 1.hour) { RotateSigningKeysJob.perform_now }
+        travel_to(89.days.from_now + 1.hour) { RotateSigningKeysJob.perform_now }
 
         assert within { SigningKey.staged.first }, "the next key is staged a day before the active key turns 90 days old"
       end
@@ -20,7 +20,7 @@ module Masks
         @tenant.update!(key_rotation_days: nil)
         before = keys.map(&:kid)
 
-        travel(400.days) { RotateSigningKeysJob.perform_now }
+        travel_to(400.days.from_now) { RotateSigningKeysJob.perform_now }
 
         assert_equal before, keys.map(&:kid)
       end
@@ -29,15 +29,15 @@ module Masks
         @tenant.update!(key_rotation_days: 30)
         first = within { SigningKey.active.first }
 
-        travel(28.days) { RotateSigningKeysJob.perform_now }
+        travel_to(28.days.from_now) { RotateSigningKeysJob.perform_now }
         assert_equal 0, within { SigningKey.staged.count }, "too early to stage"
 
-        travel(29.days + 1.hour) { RotateSigningKeysJob.perform_now }
+        travel_to(29.days.from_now + 1.hour) { RotateSigningKeysJob.perform_now }
         staged = within { SigningKey.staged.first }
         assert staged, "staged a day before the key turns thirty days old"
         assert_equal first.kid, within { SigningKey.active.first.kid }
 
-        travel(30.days + 2.hours) { RotateSigningKeysJob.perform_now }
+        travel_to(30.days.from_now + 2.hours) { RotateSigningKeysJob.perform_now }
         assert_equal staged.kid, within { SigningKey.active.first.kid }
         assert within { first.reload.retired_at.present? }
       end
@@ -47,10 +47,10 @@ module Masks
         within { @tenant.signing_key(SigningKey::EC) }
         before = within { SigningKey.active.pluck(:algorithm) }.sort
 
-        travel(29.days + 1.hour) { RotateSigningKeysJob.perform_now }
+        travel_to(29.days.from_now + 1.hour) { RotateSigningKeysJob.perform_now }
         assert_equal %w[ES256 RS256], within { SigningKey.staged.pluck(:algorithm) }.sort
 
-        travel(30.days + 2.hours) { RotateSigningKeysJob.perform_now }
+        travel_to(30.days.from_now + 2.hours) { RotateSigningKeysJob.perform_now }
 
         assert_equal before, within { SigningKey.active.pluck(:algorithm) }.sort
         assert_equal 2, within { SigningKey.where.not(retired_at: nil).count }

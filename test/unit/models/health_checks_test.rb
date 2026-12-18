@@ -259,14 +259,14 @@ module Masks
 
         @tenant.update!(key_rotation_days: 30)
 
-        travel(10.days + 1.hour) do
+        travel_to(10.days.from_now + 1.hour) do
           found = result(:keys)
 
           assert_equal [ "ok", "fresh" ], [ found.status, found.summary ]
           assert_equal({ "days" => 10, "period" => 30 }, found.details)
         end
 
-        travel(31.days + 1.hour) do
+        travel_to(31.days.from_now + 1.hour) do
           found = result(:keys)
 
           assert_equal [ "warning", "stale" ], [ found.status, found.summary ]
@@ -285,14 +285,14 @@ module Masks
 
         @tenant.update!(key_rotation_days: 30)
 
-        travel(31.days + 1.hour) do
+        travel_to(31.days.from_now + 1.hour) do
           assert_equal [ "#{@tenant.subdomain}: the active signing key is 31 days old, past its 30 day rotation. " \
                          "The signing_keys job rotates it, so check that a worker runs masks' recurring jobs." ], notices.call
         end
 
         @tenant.update!(key_rotation_days: nil)
 
-        travel(400.days) { assert_empty notices.call, "a tenant rotating by hand has no schedule to fall behind" }
+        travel_to(400.days.from_now) { assert_empty notices.call, "a tenant rotating by hand has no schedule to fall behind" }
 
         within { SigningKey.update_all(retired_at: 1.minute.ago) }
 
