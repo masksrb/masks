@@ -52,7 +52,9 @@ keeps tenants apart in these ways:
 - The first time it enters a tenant, masks checks that every such table has its triggers. It
   refuses to go on when one is missing.
 - When a query loads a record that belongs to another tenant, masks raises an error, and the record
-  goes no further. This check runs on Postgres too.
+  goes no further. This check runs on Postgres too. SQLite does not filter reads, and this check
+  covers only queries that load records. A query that returns values, such as a count or a list of
+  IDs, is not checked.
 
 The triggers and checks run inside the masks process, and anyone who can write the SQLite file can
 remove them. On Postgres, the database server enforces row-level security for a role that cannot
