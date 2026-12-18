@@ -8,6 +8,8 @@ module Masks
       LIMIT = 5
       DOMAIN = /\A[a-z0-9][a-z0-9.-]*\.[a-z]{2,}\z/
       LONGEST = 200
+      EMAIL_ENDS = "LOWER(actors.email) #{Dialect::LIKE}".freeze
+      MYSQL_EMAIL_ENDS = "LOWER(actors.email) #{Dialect::MYSQL_LIKE}".freeze
 
       class << self
         def normalize(value)
@@ -34,7 +36,7 @@ module Masks
             case condition["kind"]
             when EMAIL_DOMAIN
               scope.where.not(email_verified_at: nil)
-                   .where("LOWER(actors.email) #{Dialect.like}", "%@#{Actor.sanitize_sql_like(condition['value'])}")
+                   .where(Dialect.mysql? ? MYSQL_EMAIL_ENDS : EMAIL_ENDS, "%@#{Actor.sanitize_sql_like(condition['value'])}")
             when PROFILE
               scope.merge(Actor.directed).where(condition["field"] => condition["value"])
             else

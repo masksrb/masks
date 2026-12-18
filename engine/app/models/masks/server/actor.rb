@@ -83,7 +83,8 @@ module Masks
       scope :directed, -> { where.not(external_id: nil).or(where(id: Membership.where.not(external_id: nil).select(:actor_id))) }
       SQLITE_HOLDING = "#{SQLite::HOLDS_SCOPE}(actors.scopes, :held, :standard) = 1".freeze
       MYSQL_ENTRIES = "CONCAT(' ', REGEXP_REPLACE(actors.scopes, '[\\\\s,]+', ' '), ' ')".freeze
-      MYSQL_STANDARD = "(TRIM(actors.scopes) = '' AND :held IN (:standard))".freeze
+      MYSQL_FOUND = "LOCATE(CONCAT(' ', ?, ' '), #{MYSQL_ENTRIES}) > 0".freeze
+      MYSQL_STANDARD = "TRIM(actors.scopes) = '' AND ? IN (?)".freeze
 
       scope :holding, lambda { |held|
         held = held.to_s.strip
@@ -100,10 +101,8 @@ module Masks
           return none if held.empty? || held.match?(/[\s,]/)
 
           granting = [ held, *(1...held.length).select { |at| held[at - 1] == ":" }.map { |at| held[0, at] } ]
-          entries = granting.each_with_index.to_h { |entry, index| [ :"entry#{index}", entry ] }
-          found = entries.keys.map { |key| "LOCATE(CONCAT(' ', :#{key}, ' '), #{MYSQL_ENTRIES}) > 0" }
 
-          where([ *found, MYSQL_STANDARD ].join(" OR "), held: held, standard: Scopes::STANDARD, **entries)
+          granting.map { |entry| where(MYSQL_FOUND, entry) }.reduce(where(MYSQL_STANDARD, held, Scopes::STANDARD), :or)
         end
 
         def locate(identifier)
