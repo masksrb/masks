@@ -179,6 +179,30 @@ module Masks
         end
       end
 
+      test "a confirmed previous address is warned even when every email is turned off, and an unconfirmed one is not" do
+        with_mailer do
+          token = bearer(create_actor(@tenant, nickname: "admin", scopes: "openid profile email masks:manage"))
+          change = lambda do |email|
+            perform_enqueued_jobs do
+              ask(<<~GQL, token, uuid: @actor.uuid, email: email)
+                mutation Update($uuid: ID!, $email: String!) { updateActor(uuid: $uuid, email: $email) { actor { email } } }
+              GQL
+            end
+          end
+
+          within(@tenant) { @actor.update!(notifications: []) }
+          change.call("ada@second.example")
+
+          assert ActionMailer::Base.deliveries.any? { |mail| mail.to == [ "ada@example.com" ] }
+
+          ActionMailer::Base.deliveries.clear
+          change.call("ada@third.example")
+
+          assert_equal "ada@third.example", reloaded.email
+          assert_empty ActionMailer::Base.deliveries.select { |mail| mail.to == [ "ada@second.example" ] }
+        end
+      end
+
       test "a manager changing someone's email tells the previous address" do
         with_mailer do
           admin = create_actor(@tenant, nickname: "admin", scopes: "openid profile email masks:manage")

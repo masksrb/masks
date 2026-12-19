@@ -978,3 +978,9 @@
     font-size: 22px;
   }
 }
+
+.sl-markdown-content a[title^="Proven by"] {
+  padding-inline: 0.1em;
+  font-size: 0.8em;
+  text-decoration: none;
+}

@@ -99,6 +99,7 @@ module Masks
 
         assert_response :unauthorized
         assert_match(/another key/, response.headers["WWW-Authenticate"].to_s)
+        assert_match(/error="invalid_token"/, response.headers["WWW-Authenticate"].to_s)
       end
 
       test "a proof that does not name the token it came with is refused" do
@@ -178,6 +179,54 @@ module Masks
 
         assert_response :unauthorized
         assert_match(/too long ago/, response.headers["WWW-Authenticate"].to_s)
+      end
+
+      test "a proof is good for 90 seconds, and for 30 ahead of time" do
+        granted = bound_token
+        now = Time.current.change(usec: 0)
+
+        { 85 => nil, 95 => /too long ago/, -25 => nil, -35 => /in the future/ }.each do |age, refusal|
+          travel_to(now) { userinfo(granted, iat: now.to_i - age) }
+
+          refusal ? assert_match(refusal, refused_for, "a proof #{age} seconds old") : assert_response(:success, "a proof #{age} seconds old")
+        end
+      end
+
+      test "a proof with no jti, or the hash of another token, is refused" do
+        granted = bound_token
+
+        userinfo(granted, jti: nil)
+        assert_match(/must carry a jti/, refused_for)
+
+        userinfo(granted, ath: Proof.digest("another token"))
+        assert_match(/another token/, refused_for)
+      end
+
+      test "a refused proof names the accepted algorithms at a resource, and answers 400 at the token endpoint" do
+        userinfo(bound_token, htm: "POST")
+
+        assert_response :unauthorized
+        assert_match(/\ADPoP .*error="invalid_dpop_proof"/, refused_for)
+        assert_match %(algs="#{Proof::ALGORITHMS.join(" ")}"), refused_for
+        assert_nil response.headers["DPoP-Nonce"]
+
+        code = authorized_code(actor: @actor, registration: @registration, scope: "openid")
+        answer = redeem(code, with_dpop(method: :get, url: "#{@origin}/token"))
+
+        assert_response :bad_request
+        assert_equal "invalid_dpop_proof", answer["error"]
+        assert_nil response.headers["DPoP-Nonce"]
+      end
+
+      test "a proof may use these algorithms and no other" do
+        assert_equal %w[ES256 ES384 ES512 ML-DSA-65 PS256 PS384 PS512 RS256], Proof::ALGORITHMS.sort
+
+        key = OpenSSL::PKey::RSA.new(2048)
+        proof = JWT.encode({ "jti" => SecureRandom.uuid, "htm" => "POST", "htu" => "#{@origin}/token", "iat" => Time.current.to_i },
+                           key, "RS384", { "typ" => Proof::TYPE, "jwk" => dpop_jwk(key) })
+        code = authorized_code(actor: @actor, registration: @registration, scope: "openid")
+
+        assert_match(/RS384 is not an algorithm/, redeem(code, { "HTTP_DPOP" => proof })["error_description"])
       end
 
       test "a proof carrying a private key is refused" do
@@ -364,6 +413,16 @@ module Masks
       end
 
       private
+
+        def userinfo(granted, **claims)
+          get "/userinfo",
+              headers: { "Authorization" => "DPoP #{granted['access_token']}" }
+                .merge(with_dpop(method: :get, url: "#{@origin}/userinfo", access_token: granted["access_token"], **claims))
+        end
+
+        def refused_for
+          response.headers["WWW-Authenticate"].to_s
+        end
 
         def manager
           @manager ||= create_client(

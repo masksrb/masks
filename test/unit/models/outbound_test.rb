@@ -103,6 +103,14 @@ module Masks
         end
       end
 
+      test "no other code in masks opens an HTTP or SMTP connection of its own" do
+        opens = /Net::(?:HTTP|SMTP)\.(?:new|start|get|get_response|post|post_form)\b|open-uri|URI\.open|Faraday|HTTParty|RestClient|TCPSocket|Socket\.tcp/
+        found = Dir[Engine.root.join("{app,lib}/**/*.rb")].select { |file| File.read(file).match?(opens) }
+
+        assert_equal %w[app/models/masks/server/health.rb app/models/masks/server/outbound.rb],
+                     found.map { |file| Pathname(file).relative_path_from(Engine.root).to_s }.sort
+      end
+
       test "a range the operator allowed is called, and every other private address is still refused" do
         held = Server.config.outbound_allowed
         Server.config.outbound_allowed = Configuration.outbound_allowed("100.64.0.0/10, 10.20.0.0/16")

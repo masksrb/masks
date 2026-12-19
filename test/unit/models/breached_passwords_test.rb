@@ -32,6 +32,20 @@ module Masks
         answering("#{digest[5..]}:0\r\n") { refute BreachedPasswords.breached?("hunter2") }
       end
 
+      test "the range service has three seconds to answer, and a slow one lets the password through" do
+        given = nil
+        held = Outbound.method(:fetch!)
+        Outbound.define_singleton_method(:fetch!) do |_uri, **options|
+          given = options
+          raise Outbound::Refused, "took longer than 3 seconds to answer"
+        end
+
+        refute BreachedPasswords.breached?("hunter2")
+        assert_equal({ open: 3, read: 3, within: 3 }, given)
+      ensure
+        Outbound.define_singleton_method(:fetch!, held)
+      end
+
       test "an unreachable range service lets the password through" do
         answering(Outbound::Refused.new("down")) { refute BreachedPasswords.breached?("hunter2") }
       end

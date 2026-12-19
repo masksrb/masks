@@ -28,6 +28,16 @@ module Masks
         assert_response :unauthorized
       end
 
+      test "one address may ask for metrics 30 times a minute" do
+        ::Rails.cache.clear
+
+        30.times { get "/metrics" }
+        assert_response :unauthorized
+
+        get "/metrics", headers: { "HTTP_AUTHORIZATION" => "Bearer a-long-metrics-token" }
+        assert_response :too_many_requests
+      end
+
       test "the token can live in the app's credentials instead" do
         ENV.delete("MASKS_METRICS_TOKEN")
         held = Configuration.credentials_held

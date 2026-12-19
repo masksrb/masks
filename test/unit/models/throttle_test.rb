@@ -32,6 +32,16 @@ module Masks
         assert_equal({ to: 60, within: 1.minute }, Throttle.limits(:token))
       end
 
+      test "the defaults are the limits the security guide gives" do
+        minute = { token: 60, pushed_authorization: 60, device_authorization: 60, saml: 60, introspection: 120, revocation: 120,
+                   scim: 600, signal: 600, enrollment: 30, forward_auth: 30, invitation: 30 }
+        hour = { app_enrollment: 60, export: 5 }
+        defaults = Throttle::DEFAULTS.index_by(&:name)
+
+        minute.each { |name, to| assert_equal({ to: to, within: 1.minute }, defaults.fetch(name).limits, name) }
+        hour.each { |name, to| assert_equal({ to: to, within: 1.hour }, defaults.fetch(name).limits, name) }
+      end
+
       test "a budget nobody declared raises, naming the ones that exist" do
         error = assert_raises(Throttle::Invalid) { Throttle.limit(:tokens) }
 

@@ -398,6 +398,25 @@ module Masks
         assert_response :not_found
       end
 
+      test "an export of more than 250,000 events is refused" do
+        assert_equal 250_000, EventExport::CEILING
+
+        export = EventExport.new(from: 1.day.ago, to: Time.current, by: "someone")
+        export.define_singleton_method(:scope) { Struct.new(:count).new(250_001) }
+
+        assert_match "more than 250000 events", assert_raises(EventExport::Refused) { export.validate! }.message
+      end
+
+      test "events are kept 180 days by default, and from 30 days to seven years when an owner sets it" do
+        assert_equal 180.days, @tenant.event_retention
+
+        { 29 => false, 30 => true, 2555 => true, 2556 => false }.each do |days, accepted|
+          @tenant.event_retention_days = days
+
+          assert_equal accepted, @tenant.valid?, "#{days} days"
+        end
+      end
+
       test "an export covers at most a year" do
         body = export(bearer_for(@owner), from: 400.days.ago)
 
@@ -473,6 +492,29 @@ module Masks
         body = ask(%(mutation { createClient(name: "Sync", allowedScopes: ["masks:scim"]) { client { clientId } } }), held)
 
         assert_match "only an owner can hand out masks:scim", refusal(body)
+      end
+
+      test "each role reaches the mutations the security guide gives it" do
+        guide = {
+          support: %w[createActor inviteActors approveActor updateActor signOutActor suspendActor restoreActor resetPassword
+                      resetSecondFactors blockDevice unblockDevice revokeSession revokeConsent revokeToken addMember setMemberRole removeMember],
+          security: %w[stageSigningKey rotateSigningKey activateSigningKey discardSigningKey createClient updateClient rotateClientSecret
+                       createSamlApplication createProvider updateProvider createSignInPolicy updateSignInPolicy createSender updateSender
+                       createEventStream updateEventStream createOrganization updateOrganization createGroup updateGroup releaseNamespace
+                       claimDomain releaseDomain createProfileField updateProfileField updateCaptcha grantAccess declineAccess blockDevices
+                       issueProvisioningToken],
+          owner: %w[updateTenant uploadTenantLogo updateMailTemplate issueLdapCredential revokeLdapCredential serveDomain deleteActor
+                    setActorScopes]
+        }
+
+        guide.each do |level, names|
+          names.each { |name| assert_equal level, ManageSchema.mutation.fields.fetch(name).resolver.level, name }
+        end
+      end
+
+      test "a mutation that names no role needs masks:manage" do
+        assert_equal :owner, Class.new(Manage::Mutations::BaseMutation).level
+        assert_equal [ Scopes::MANAGE ], ManageRoles::LEVELS.fetch(:owner)
       end
 
       test "every mutation in the schema declares the least role it needs" do

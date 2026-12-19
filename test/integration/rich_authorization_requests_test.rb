@@ -216,6 +216,32 @@ module Masks
         assert awaiting_consent?
       end
 
+      test "one entry that is not kept makes the screen ask about every entry" do
+        remembering(1.day.to_i)
+        granted
+
+        other = PAYMENT.merge("creditorName" => "Merchant B")
+        asked([ PAYMENT, other ])
+
+        assert awaiting_consent?
+        assert_equal 2, auth_data.dig("consent", "details").size
+      end
+
+      test "client_credentials refuses authorization details" do
+        body = within do
+          client = Client.new(client_id: SecureRandom.uuid, name: "Service", grant_types: [ Client::CLIENT_CREDENTIALS ], response_types: [],
+                              resources: [ "https://bank.example.com" ], allowed_scopes: "bank:read", approved_at: Time.current)
+          client.issue_secret!
+          client.save!
+          client
+        end.then do |client|
+          token(grant_type: Client::CLIENT_CREDENTIALS, client_id: client.client_id, client_secret: client.secret,
+                authorization_details: [ PAYMENT ].to_json)
+        end
+
+        assert_equal "invalid_authorization_details", body["error"]
+      end
+
       test "a client that skips consent still asks about details nobody remembered" do
         within { Client.find_by(client_id: @registration["client_id"]).update!(approved_at: Time.current, consent_required: false) }
 

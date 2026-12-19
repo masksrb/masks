@@ -198,12 +198,34 @@ module Masks
         assert_equal "unsupported_response_type", redirected["error"]
       end
 
+      test "an approved client hears an error with its description, the state, and who answered" do
+        approve!(@registration)
+        sign_in_as(@actor)
+        authorize(client_id: @registration["client_id"], scope: "openid admin", state: "opaque")
+
+        assert response.location.start_with?(OidcFlow::REDIRECT_URI)
+        assert_equal "invalid_scope", redirected["error"]
+        assert redirected["error_description"].present?
+        assert_equal "opaque", redirected["state"]
+        assert_equal origin_for(@tenant), redirected["iss"]
+      end
+
       test "a self-registered client's bad scope shows on masks instead of bouncing the person" do
         sign_in_as(@actor)
         authorize(client_id: @registration["client_id"], scope: "openid admin")
 
         assert_response :bad_request
         assert_select "#authorize-error[data-error=?]", "invalid_scope"
+      end
+
+      test "a self-registered client hears its error at an address on masks' own origin" do
+        ours = "#{origin_for(@tenant)}/callback"
+        registration = register(redirect_uris: [ ours ])
+        sign_in_as(@actor)
+        authorize(client_id: registration["client_id"], redirect_uri: ours, scope: "openid admin")
+
+        assert response.location.start_with?(ours)
+        assert_equal "invalid_scope", redirected["error"]
       end
 
       test "a self-registered client's unsupported response_type shows on masks" do

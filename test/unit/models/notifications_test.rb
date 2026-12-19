@@ -30,6 +30,22 @@ module Masks
         assert_equal Notifications::MAILED.length, Notifications::MAILED.uniq.length
       end
 
+      test "the groups hold the emails the security guide lists" do
+        expected = {
+          "password" => [ Event::PASSWORD_CHANGED, Event::PASSWORD_RESET_COMPLETED ],
+          "factors" => [ Event::PASSKEY_ADDED, Event::PASSKEY_REMOVED, Event::AUTHENTICATOR_ENABLED, Event::AUTHENTICATOR_DISABLED,
+                         Event::EMAIL_CODES_ENABLED, Event::EMAIL_CODES_DISABLED, Event::TEXT_CODES_ENABLED, Event::TEXT_CODES_DISABLED,
+                         Event::APP_PASSWORD_CREATED, Event::APP_PASSWORD_REVOKED, Event::SSH_KEY_ADDED, Event::SSH_KEY_REMOVED,
+                         Event::BACKUP_CODES_GENERATED, Event::BACKUP_CODE_SPENT, Event::RECOVERY_REQUESTED, Event::SECOND_FACTORS_RESET ],
+          "sessions" => [ Event::SESSION_STARTED, Event::SIGN_IN_RISKY, Event::SESSION_REVOKED, Event::DEVICE_BLOCKED ],
+          "applications" => [ Event::CONSENT_GRANTED, Event::CONNECTION_LINKED, Event::CONNECTION_UNLINKED, Event::DEVICE_CODE_APPROVED ],
+          "account" => [ Event::PHONE_CHANGED, Event::PHONE_REMOVED, Event::ACTOR_SCOPES_CHANGED, Event::ACCOUNT_EXPORTED ],
+          "organizations" => [ Event::MEMBERSHIP_ROLE_CHANGED, Event::MEMBERSHIP_REMOVED, Event::MEMBERSHIP_SUSPENDED ]
+        }
+
+        assert_equal expected.transform_values(&:sort), Notifications::GROUPS.transform_values(&:sort)
+      end
+
       test "a new account hears about everything" do
         assert_equal Notifications::MAILED, @actor.notifications
         Notifications::MAILED.each { |action| assert @actor.notified?(action) }

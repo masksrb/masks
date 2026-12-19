@@ -34,6 +34,14 @@ module Masks
         assert_match "does not accept other", checked.problem({ "other" => 1 }, "t")
       end
 
+      test "a field the schema does not list is accepted only when additionalProperties is true" do
+        closed = { "type" => "object", "properties" => { "note" => { "type" => "string" } } }
+
+        assert_match "does not accept other", AuthorizationDetails::Schema.new(closed).problem({ "other" => 1 }, "t")
+        assert_match "does not accept other", AuthorizationDetails::Schema.new(closed.merge("additionalProperties" => false)).problem({ "other" => 1 }, "t")
+        assert_nil AuthorizationDetails::Schema.new(closed.merge("additionalProperties" => true)).problem({ "other" => 1 }, "t")
+      end
+
       test "a narrower request is covered by what was granted, whatever its key order" do
         granted = [ { "type" => "a", "x" => { "p" => 1, "q" => 2 } }, { "type" => "b" } ]
 

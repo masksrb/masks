@@ -104,6 +104,35 @@ module Masks
         assert_equal "That password has appeared in a data breach. Choose another.", flash[:password_field]["password"]
       end
 
+      test "a breached password is refused at signup, from an invitation, and at a reset" do
+        policy(refuse_breached_passwords: true, signup: true, second_factors: [ "backup_codes" ])
+        fresh = "correct horse battery staple"
+        step = lambda do |event, **params|
+          post "/login", params: { event: event, **params }, as: :json
+          JSON.parse(response.body)
+        end
+
+        with_breaches(true) do
+          step.call("identify", identifier: "new@probe.example.com")
+          step.call("signup", nickname: "fresh", email: "new@probe.example.com")
+
+          assert_includes step.call("signup", password: fresh, password_confirmation: fresh)["warnings"], "breached-password"
+
+          reset!
+          host! host_for(@tenant)
+          invited = within { Actor.invite!(nickname: "sam", email: "sam@probe.example.com") }
+          get "/invite/#{within { Invitation.open!(actor: invited) }.secret}"
+
+          assert_includes step.call("accept-invitation", password: fresh)["warnings"], "breached-password"
+
+          reset!
+          host! host_for(@tenant)
+          get "/reset/#{within { PasswordReset.open!(actor: @actor) }.secret}"
+
+          assert_includes step.call("reset-password", password: fresh)["warnings"], "breached-password"
+        end
+      end
+
       test "the refusal line must sit above the second-factor line" do
         held = within { SignInPolicy.new(key: "x", name: "X", risk_step_up_at: 70, risk_refuse_at: 50) }
 

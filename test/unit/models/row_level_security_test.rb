@@ -135,6 +135,20 @@ module Masks
         assert_not Tenancy.guards_ownership?
       end
 
+      test "ownership is guarded on a deployed server, and not in engine mode" do
+        mode = Server.config.mode
+
+        deployed do
+          Server.config.mode = :server
+          assert Tenancy.guards_ownership?
+
+          Server.config.mode = :engine
+          assert_not Tenancy.guards_ownership?
+        end
+      ensure
+        Server.config.mode = mode
+      end
+
       test "the role privileges report whether this role owns a protected table" do
         held = Tenancy.role_privileges
 

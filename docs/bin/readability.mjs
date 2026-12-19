@@ -21,6 +21,8 @@ function prose(source) {
     .replace(/^---\n[\s\S]*?\n---\n/, "")
     .replace(/```[\s\S]*?```/g, "")
     .replace(/^\|.*$/gm, "")
+    .replace(/^\[[^\]]+\]: .*$/gm, "")
+    .replace(/ ?\[✓\]\[[^\]]+\]/g, "")
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
     .replace(/<[^>]+>/g, " ")
     .replace(/^import .*$/gm, "")

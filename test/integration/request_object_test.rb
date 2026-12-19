@@ -95,6 +95,46 @@ module Masks
         assert_equal "invalid_request_object", error_from_response
       end
 
+      test "a request object that breaks any one rule is refused" do
+        {
+          "an expiry more than an hour away" => { exp: 2.hours.from_now.to_i },
+          "a start in the future" => { nbf: 5.minutes.from_now.to_i },
+          "a start more than an hour ago" => { nbf: 61.minutes.ago.to_i },
+          "another issuer" => { iss: "someone-else" },
+          "a request inside" => { request: "another" },
+          "a request_uri inside" => { request_uri: "urn:ietf:params:oauth:request_uri:x" }
+        }.each do |rule, claims|
+          visit(request: signed(**claims))
+
+          assert_equal "invalid_request_object", error_from_response, rule
+        end
+      end
+
+      test "a request object typed with any accepted type, or none, is read" do
+        sign_in_as(@actor)
+
+        [ "oauth-authz-req+jwt", "application/oauth-authz-req+jwt", "jwt", nil ].each do |typ|
+          visit(request: signed(typ: typ))
+
+          assert awaiting_consent?, "a request object typed #{typ.inspect} was refused"
+        end
+      end
+
+      test "an unsigned request object, or one signed with the client secret, is refused" do
+        visit(request: signed(key: nil, alg: "none"))
+        assert_equal "invalid_request_object", error_from_response
+
+        visit(request: signed(key: @registration["client_secret"], alg: "HS256"))
+        assert_equal "invalid_request_object", error_from_response
+      end
+
+      test "a request object may be signed with RSA, RSA-PSS, ECDSA, or ML-DSA-65" do
+        assert_equal %w[ES256 ES384 ES512 ML-DSA-65 PS256 PS384 PS512 RS256 RS384 RS512], ClientKeys::ALGORITHMS.sort
+
+        get "/.well-known/openid-configuration"
+        assert_equal ClientKeys::ALGORITHMS.sort, JSON.parse(response.body)["request_object_signing_alg_values_supported"].sort
+      end
+
       test "a request object is used once" do
         object = signed
         sign_in_as(@actor)

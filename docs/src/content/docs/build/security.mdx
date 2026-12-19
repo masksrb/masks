@@ -12,18 +12,20 @@ Two related subjects live on other pages:
 - How to block a device before it can try a password:
   [sessions and devices](/build/features/#sessions-and-devices).
 
+A check mark after a claim opens the test that proves it.
+
 ## Tenant isolation
 
 masks keeps each tenant's data apart in four ways:
 
-- The app limits every query to the current tenant.
-- Postgres row-level security filters every row by tenant, so a query the app forgets to limit
-  still sees one tenant's rows. On SQLite and MySQL, triggers and a check on every record take its
-  place. See [On SQLite](#on-sqlite) and [On MySQL](#on-mysql).
+- The app limits every query to the current tenant. [✓][rows-hidden]
+- Postgres row-level security filters every row by tenant, so a query the app forgets to limit still
+  sees one tenant's rows. [✓][tables] [✓][rows-unscoped] On SQLite and MySQL, triggers and a check
+  on every record take its place. See [On SQLite](#on-sqlite) and [On MySQL](#on-mysql).
 - Each tenant signs tokens with its own keys. A token from one tenant fails verification in every
-  other.
+  other. [✓][tenant-keys] [✓][tenant-token] [✓][isolation]
 - Each tenant's encrypted columns use a key made from the primary key and the tenant's ID. A value
-  moved into another tenant fails to decrypt.
+  moved into another tenant fails to decrypt. [✓][tenant-secrets]
 
 Some database roles get around row-level security:
 
@@ -32,11 +34,11 @@ Some database roles get around row-level security:
 
 So masks checks its database role the first time it enters a tenant:
 
-- It refuses to run as a role that holds either privilege.
+- It refuses to run as a role that holds either privilege. [✓][role-bypass]
 - Outside development and test, it also refuses a role that owns a table that row-level security
-  protects. Engine mode skips this check.
+  protects. [✓][role-owner] Engine mode skips this check. [✓][role-engine]
 - It refuses a connection pooler in transaction mode, which drops the tenant between one statement
-  and the next. See [connection poolers](/build/self-hosting/#connection-poolers).
+  and the next. [✓][pooler] See [connection poolers](/build/self-hosting/#connection-poolers).
 
 This is why the server migrates as one role and serves as another. See
 [database roles](/build/self-hosting/#database-roles).
@@ -47,14 +49,15 @@ SQLite has no row-level security and no database roles. When masks keeps its tab
 keeps tenants apart in these ways:
 
 - Each table that holds a tenant's rows has three triggers. They refuse an insert, update, or delete
-  of a row that belongs to a tenant other than the current one. `bin/rails db:migrate` puts them back
-  after every migration.
+  of a row that belongs to a tenant other than the current one. [✓][trigger-change]
+  [✓][trigger-outside] `bin/rails db:migrate` puts them back after every migration.
+  [✓][trigger-migrate]
 - The first time it enters a tenant, masks checks that every such table has its triggers. It
-  refuses to go on when one is missing.
+  refuses to go on when one is missing. [✓][trigger-lost]
 - When a query loads a record that belongs to another tenant, masks raises an error, and the record
-  goes no further. This check runs on Postgres too. SQLite does not filter reads, and this check
-  covers only queries that load records. A query that returns values, such as a count or a list of
-  IDs, is not checked.
+  goes no further. [✓][row-crossed] This check runs on Postgres too. SQLite does not filter reads,
+  and this check covers only queries that load records. A query that returns values, such as a count
+  or a list of IDs, is not checked.
 
 The triggers and checks run inside the masks process, and anyone who can write the SQLite file can
 remove them. On Postgres, the database server enforces row-level security for a role that cannot
@@ -67,15 +70,17 @@ MySQL has no row-level security. When masks keeps its tables in MySQL, it keeps 
 these ways:
 
 - masks stores the current tenant in two session variables, `@masks_tenant_id` and
-  `@masks_across_tenants`, each time it enters or leaves a tenant.
+  `@masks_across_tenants`, each time it enters or leaves a tenant. [✓][mysql-session]
 - Each table that holds a tenant's rows has three triggers. They refuse an insert, update, or delete
-  of a row whose `tenant_id` differs from the current tenant. `bin/rails db:migrate` and
-  `bin/rails db:schema:load` put them back afterward.
+  of a row whose `tenant_id` differs from the current tenant. [✓][trigger-change]
+  [✓][trigger-outside] `bin/rails db:migrate` and `bin/rails db:schema:load` put them back
+  afterward.
 - The first time it enters a tenant, masks checks that every such table has its triggers, with the
-  body masks wrote. It refuses to go on when one is missing or changed.
+  body masks wrote. It refuses to go on when one is missing or changed. [✓][mysql-lost]
+  [✓][mysql-changed]
 - When a query loads a record that belongs to another tenant, masks raises an error, and the record
-  goes no further. MySQL does not filter reads, and this check covers only queries that load
-  records. A query that returns values, such as a count or a list of IDs, is not checked.
+  goes no further. [✓][row-crossed] MySQL does not filter reads, and this check covers only queries
+  that load records. A query that returns values, such as a count or a list of IDs, is not checked.
 
 A MySQL user with the `TRIGGER` privilege can drop the triggers. masks migrates as one user and
 serves as another:
@@ -83,10 +88,10 @@ serves as another:
 - The migration user holds every privilege on the masks database, `TRIGGER` included, so it can
   create and drop the triggers. Trust it as you trust a Postgres role that owns the tables.
 - `bin/rails masks:grants` gives the serving user `SELECT`, `INSERT`, `UPDATE`, `DELETE`, and
-  `EXECUTE`. MySQL answers `TRIGGER command denied` when that user tries to drop a trigger. The
-  test suite checks this.
-- Outside development and test, masks refuses to serve as a user that holds `TRIGGER`. Engine mode
-  skips this check.
+  `EXECUTE`. MySQL answers `TRIGGER command denied` when that user tries to drop a
+  trigger. [✓][mysql-serving]
+- Outside development and test, masks refuses to serve as a user that holds `TRIGGER`.
+  [✓][mysql-trigger] Engine mode skips this check. [✓][role-engine]
 - The serving user cannot read the trigger list in `information_schema`. The migration user creates
   a function, `masks_triggers()`, that lists them with the migration user's rights, and the serving
   user calls it for the check.
@@ -105,9 +110,9 @@ Some limits remain:
 masks enters a tenant before it runs any request or job.
 
 - A request enters the tenant its hostname names. A hostname with no tenant gets a 404 (Not Found)
-  response.
-- A job enters the tenant it was enqueued in. A job enqueued outside a tenant raises an error. A
-  job that works across every tenant must declare it:
+  response. [✓][hostname]
+- A job enters the tenant it was enqueued in. [✓][job-tenant] A job enqueued outside a tenant raises
+  an error. [✓][job-outside] A job that works across every tenant must declare it: [✓][job-across]
 
   ```ruby
   class CleanupJob < ApplicationJob
@@ -115,8 +120,8 @@ masks enters a tenant before it runs any request or job.
   end
   ```
 
-Other code that works across tenants uses `Tenancy.switch(tenant) { ... }`. Outside a tenant, a query
-on a tenant's table returns no rows.
+Other code that works across tenants uses `Tenancy.switch(tenant) { ... }`. Outside a tenant, a
+query on a tenant's table returns no rows.
 
 ## Manage roles
 
@@ -124,52 +129,54 @@ Each manager holds one or more of four scopes.
 
 | Scope | Can |
 | --- | --- |
-| `masks:manage:read` | Read everything `/manage` shows, and download activity. Change nothing. |
-| `masks:manage:support` | Read. Help actors: add, invite, and approve them, change their profiles, sign them out, suspend and restore them, reset passwords and second factors, and block their devices. Revoke their sessions, consents, and tokens. Change organization members. |
-| `masks:manage:security` | Read. Change signing keys, clients, SAML applications, providers, sign-in policies, sending services, event streams, organizations, groups, namespaces, and domain claims. Issue provisioning tokens for one organization. |
-| `masks:manage` | Everything. This includes tenant settings and branding, risky networks, email templates, LDAP, serving a custom domain, the key rotation schedule, deleting actors, and granting any scope. |
+| `masks:manage:read` | Read everything `/manage` shows, and download activity. Change nothing. [✓][role-read] |
+| `masks:manage:support` | Read. Help actors: add, invite, and approve them, change their profiles, sign them out, suspend and restore them, reset passwords and second factors, remove SSH keys, and block their devices. Revoke their sessions, consents, and tokens. Change organization members. Run the health checks. [✓][role-table] |
+| `masks:manage:security` | Read. Change signing keys, clients, SAML applications, providers, sign-in policies, the captcha, profile fields, sending services, event streams, organizations, groups, namespaces, and domain claims. Answer requests for access to an app. Block many devices at once. Issue provisioning tokens for one organization. [✓][role-table] |
+| `masks:manage` | Everything. This includes tenant settings and branding, risky networks, email templates, LDAP, serving a custom domain, the key rotation schedule, deleting actors, and granting any scope. [✓][role-table] [✓][role-all] |
 
 How masks checks a role:
 
-- A token for `/manage` carries the scopes the actor holds and `/manage` asked for.
+- A token for `/manage` carries the scopes the actor holds and `/manage` asked for. [✓][role-token]
 - On every request, masks uses only the roles that both the token and the actor still hold.
-- Every mutation in the [manage API](/reference/manage/) needs one role. A mutation that names none
-  needs `masks:manage`.
+  [✓][role-taken]
+- Every mutation in the [manage API](/reference/manage/) needs one role. [✓][role-declared] A
+  mutation that names none needs `masks:manage`. [✓][role-default]
 - For a manager below `masks:manage`, a line at the top of each page in `/manage` says what they can
   change.
 
-Taking a role away takes effect on the actor's next request. When they hold no manage role at all,
-masks refuses their token.
+Taking a role away takes effect on the actor's next request. [✓][role-taken] When they hold no
+manage role at all, masks refuses their token.
 
 ### Role limits
 
 A role below `masks:manage` has these limits:
 
 - **It cannot change another manager.** This includes a session, token, consent, connection, or
-  device that belongs to a manager. So support cannot change a manager's email address and then
-  reset their password.
+  device that belongs to a manager. [✓][role-managers] So support cannot change a manager's email
+  address and then reset their password.
 - **It cannot take over anyone's account.** Three actions need both `masks:manage:support` and
-  `masks:manage:security`, or `masks:manage`:
+  `masks:manage:security`, or `masks:manage`: [✓][role-takeover]
   - changing an actor's email address
   - generating their backup codes
   - receiving a password reset link when masks cannot email the actor
 
-  Support can still send a reset link to the actor's own email address. It can also reset the
-  actor's second factors.
+  Support can still send a reset link to the actor's own email address. [✓][role-inbox] It can also
+  reset the actor's second factors.
 
-- **It cannot give out manage access.** It cannot give an actor or a client any manage scope or
-  `masks:scim`. It cannot issue a provisioning token for every account. Either one would reach
-  managers through [SCIM](/build/sso-saml/#provisioning).
-- **It cannot change a client that can carry a manage scope or `masks:scim`, or that holds a manage
-  role.** So it cannot point `/manage` at another address, or replace the secret of a client that
-  manages masks.
+- **It cannot give out manage access.** It cannot give an actor or a client any manage scope,
+  `masks:scim`, or `masks:signup`. It cannot issue a provisioning token for every account.
+  [✓][role-grant] [✓][role-provision] A token like that would reach managers through
+  [SCIM](/build/sso-saml/#provisioning).
+- **It cannot change a client that can carry a manage scope, `masks:scim`, or `masks:signup`, or
+  that holds a manage role.** So it cannot point `/manage` at another address, or replace the secret
+  of a client that manages masks. [✓][role-repoint]
 - **It cannot connect `/manage` in a new browser.** It can open `/manage` in a new browser once an
-  owner has connected it.
+  owner has connected it. [✓][role-browser]
 
 ### Clients that manage
 
 A client can hold a manage role of its own, so a script or a deploy job can use the
-[manage API](/reference/manage/) with no person signed in.
+[manage API](/reference/manage/) with no person signed in. [✓][machine-use]
 
 1. In `/manage`, open the client. Turn on **Signs in as itself (client_credentials)**.
 2. Open its **Access** tab, and check a role under **Manage roles**.
@@ -190,18 +197,20 @@ curl -s "$MASKS/manage/graphql" -H "Authorization: Bearer $TOKEN" \
 How it works:
 
 - Only a manager holding `masks:manage` can give a client a manage role. A client that holds
-  `masks:manage` can give one too.
+  `masks:manage` can give one too. [✓][machine-grant]
 - The client must be approved and confidential. A client that registered itself, was enrolled by
-  another app, or is public can never hold one.
-- The roles and their limits are the same as a person's.
+  another app, or is public can never hold one. [✓][machine-kind]
+- The roles and their limits are the same as a person's. [✓][machine-checks]
 - A manage scope under **Scopes** gives a client nothing of its own. It only limits what people can
-  grant through that client.
+  grant through that client. [✓][machine-scope]
 - Taking the role away, or archiving the client, stops tokens already issued on their next request.
-- A token with a manage role works at the manage API alone. Ask for the client's other scopes in a
-  separate token.
+  [✓][machine-taken] [✓][machine-archived]
+- A token with a manage role works at the manage API alone. [✓][machine-alone] Ask for the client's
+  other scopes in a separate token.
 - A client that must use [DPoP](/build/security/#dpop) sends a proof with every request.
-- `createOrganization` and `exportEvents` need a person, and refuse a client.
-- Activity names the client as the one that made each change.
+  [✓][machine-proof]
+- `createOrganization` and `exportEvents` need a person, and refuse a client. [✓][machine-person]
+- Activity names the client as the one that made each change. [✓][machine-activity]
 
 Anyone with the client's secret can do everything the role allows. Give it the narrowest role that
 works.
@@ -209,25 +218,26 @@ works.
 ## Rate limits
 
 A rate limit counts attempts over a period of time. Once the count reaches the limit, masks refuses
-more. An API answers with the HTTP status 429 (Too Many Requests). A page in the browser shows a
-message.
+more. An API answers with the HTTP status 429 (Too Many Requests). [✓][limit-answer] A page in the
+browser shows a message.
 
-Every limit is a named budget with a default. An operator sets one with its environment variable or
-under `limits:` in `MASKS_CONFIG`. Each time a budget runs out, masks records one `limit.reached`
-event for that budget, address, and window, so a flood shows up in the activity as one line. See
-[rate limits](/reference/environment/#rate-limits) for every budget and its default.
+Every limit except the one on `/metrics` is a named budget with a default. An operator sets one with
+its environment variable or under `limits:` in `MASKS_CONFIG`. [✓][limit-set] Each time a budget
+runs out, masks records one `limit.reached` event for that budget, address, and window, so a flood
+shows up in the activity as one line. [✓][limit-event] See [rate
+limits](/reference/environment/#rate-limits) for every budget and its default.
 
-These limits are fixed:
+These are some of the defaults. The limit on `/metrics` is fixed.
 
 | Endpoint | Limit |
 | --- | --- |
-| Token, pushed request, device authorization, and SAML sign-in and logout | 60 per IP address each minute |
-| Introspection and revocation | 120 per IP address each minute |
-| SCIM and received security events | 600 per IP address each minute |
-| Enrollment, forward authentication, and `/metrics` | 30 per IP address each minute |
-| Enrollment tokens | 60 per app each hour |
-| Organization invitations | 30 per account each minute |
-| Account download | 5 per account each hour |
+| Token, pushed request, device authorization, and SAML sign-in and logout | 60 per IP address each minute [✓][limit-defaults] |
+| Introspection and revocation | 120 per IP address each minute [✓][limit-defaults] |
+| SCIM and received security events | 600 per IP address each minute [✓][limit-defaults] |
+| Enrollment, forward authentication, and `/metrics` | 30 per IP address each minute [✓][limit-defaults] [✓][limit-metrics] |
+| Enrollment tokens | 60 per app each hour [✓][limit-defaults] |
+| Organization invitations | 30 per account each minute [✓][limit-defaults] |
+| Account downloads and activity exports | 5 per account each hour [✓][limit-defaults] |
 
 ## Risky sign-ins
 
@@ -236,79 +246,82 @@ score to act on. The score is worked out right after the first factor.
 
 | Signal | Adds |
 | --- | --- |
-| A device the account has not signed in from in 90 days, or no device at all. A trusted device does not count. | 30 |
-| A network the account has not signed in from in 90 days. For IPv4, a network is the addresses that share the first three numbers (a /24). For IPv6, it is a /48. | 25 |
-| An address in one of the tenant's **Risky networks** | 50 |
-| Three or more refused attempts on the account in the last hour. Ten or more adds 40 instead. | 20 |
-| No sign-in for six months | 10 |
-| A password found in a known breach | 40 |
+| A device the account has not signed in from in 90 days, or no device at all. A trusted device does not count. [✓][risk-device] [✓][risk-trusted] | 30 |
+| A network the account has not signed in from in 90 days. For IPv4, a network is the addresses that share the first three numbers (a /24). For IPv6, it is a /48. [✓][risk-network] | 25 |
+| An address in one of the tenant's **Risky networks** [✓][risk-listed] | 50 |
+| Three or more refused attempts on the account in the last hour. Ten or more adds 40 instead. [✓][risk-failures] | 20 |
+| No sign-in for six months [✓][risk-dormant] | 10 |
+| A password found in a known breach [✓][risk-breached] | 40 |
 
 An account with no sign-in in the last 90 days has nothing to compare, so the device and the network
-add nothing.
+add nothing. [✓][risk-empty]
 
 To act on the score, use **Risk** in a sign-in policy:
 
-- **Ask for a second factor at a score of** asks for a second factor from that score up. An account
-  without one is asked to add one, as in [step-up](/build/enterprise/#step-up-authentication).
-- **Refuse at** stops the sign-in from that score up, and asks for the first factor again. It must
-  be higher than the score that asks for a second factor.
+- **Ask for a second factor at a score of** asks for a second factor from that score up.
+  [✓][risk-factor] An account without one is asked to add one, as in
+  [step-up](/build/enterprise/#step-up-authentication). [✓][risk-enroll]
+- **Refuse at** stops the sign-in from that score up, and asks for the first factor again.
+  [✓][risk-refuse] It must be higher than the score that asks for a second factor. [✓][risk-order]
 
 Any score above zero is recorded as `sign_in.risky`, with the signals, and the actor gets a security
-email.
+email. [✓][risk-factor] [✓][mail-groups]
 
 A manager holding `masks:manage` lists the tenant's risky networks under **Settings**, then
 **Policies**, then **Who may sign in**.
 
 ### Breached passwords
 
-**Refuse passwords found in known breaches** checks passwords against the
-[Pwned Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords) range API. It checks each new
-password an actor chooses, at signup, from an invitation, at a reset, or on the account page. It
-also checks each password used to sign in.
+**Refuse passwords found in known breaches** checks passwords against the [Pwned
+Passwords](https://haveibeenpwned.com/API/v3#PwnedPasswords) range API. It checks each new password
+an actor chooses, at signup, from an invitation, at a reset, or on the account page. [✓][breach-new]
+[✓][breach-account] It also checks each password used to sign in.
 
 The password never leaves the server:
 
 1. masks takes the password's SHA-1 hash, a fixed-length code computed from the password.
 2. It sends only the first five characters of the hash.
-3. It compares the rest of the hash itself.
+3. It compares the rest of the hash itself. [✓][breach-prefix]
 
 What masks does with the result:
 
-- A new password that is breached is refused.
-- A breached password used to sign in adds to the risk score.
+- A new password that is breached is refused. [✓][breach-new]
+- A breached password used to sign in adds to the risk score. [✓][breach-score]
 - If the service does not answer within three seconds, or answers with an error, masks allows the
-  password.
+  password. [✓][breach-slow]
 
 ## Security emails
 
-masks emails an actor when something changes on their account.
+masks emails an actor when something changes on their account. [✓][mail-groups]
 
 | Group | Sent when |
 | --- | --- |
 | Password | The password is changed or reset. |
-| Factors | A passkey, an authenticator app, or email or SMS codes are added or removed. Backup codes are generated, or one is spent. The actor asks for help, or a manager resets their second factors. |
+| Factors | A passkey, an authenticator app, email or SMS codes, an app password, or an SSH key is added or removed. Backup codes are generated, or one is spent. The actor asks for help, or a manager resets their second factors. |
 | Sessions | A new device signs in. A sign-in gets a risk score above zero. A session is signed out. A device is blocked. |
 | Apps and connected accounts | An app is allowed in. A connected account is connected or removed. A device sign-in is approved. |
 | Account | The phone number is changed or removed. A manager changes the actor's scopes. The actor downloads their account. |
 | Organizations | Someone else changes the actor's role in an organization, or removes them. Someone archives an organization the actor is signed in to an app for. See [what members are told](/build/organizations/#member-notifications). |
 
-- masks reports a new sign-in once per device.
-- Emails go only to a confirmed address. An account with no confirmed address gets none, and the
-  account page says so.
-- An actor can turn an email off under **Emails we send you** on the account page. A changed
-  password, a reset password, and a risky sign-in are always sent. Changing which emails arrive
-  asks for a sign-in within the last 15 minutes, and the change is recorded in the account's
-  activity as *Notifications changed*.
-- When the email address changes, masks also warns the previous address. This warning goes out
-  even if the old address was not confirmed or the actor turned the group off.
+- masks reports a new sign-in once per device. [✓][mail-once]
+- Emails go only to a confirmed address. [✓][mail-confirmed] An account with no confirmed address
+  gets none, and the account page says so.
+- An actor can turn an email off under **Emails we send you** on the account page. [✓][mail-off] A
+  changed password, a reset password, and a risky sign-in are always sent. [✓][mail-always] Changing
+  which emails arrive asks for a sign-in within the last 15 minutes, and the change is recorded in
+  the account's activity as *Notifications changed*. [✓][mail-recent] [✓][mail-recorded]
+- When the email address changes, masks also warns the previous address, if it was confirmed. An
+  actor cannot turn this warning off. [✓][mail-previous]
 - Each email names the device and the IP address the change came from, in the actor's time zone.
-  With a [location database](#sign-in-location), it names the city and country too.
+  [✓][mail-where] With a [location database](#sign-in-location), it names the city and country too.
+  [✓][mail-place]
 - An email about an approved app, such as one sent while someone signs in to it, is headed by that
-  app's logo and name. Every other email is headed by the tenant. An app nobody approved never heads
-  an email, so a self-registered app cannot use the tenant's mail to pass as someone else.
+  app's logo and name. [✓][mail-app] Every other email is headed by the tenant. An app nobody
+  approved never heads an email, so a self-registered app cannot use the tenant's mail to pass as
+  someone else. [✓][mail-unapproved]
 
 To preview every email masks sends, open **Settings**, then **Messages**, then **Templates** in
-`/manage`. Each preview uses sample actors and the tenant's own name and links.
+`/manage`. Each preview uses sample actors and the tenant's own name and links. [✓][mail-preview]
 
 ### Sign-in location
 
@@ -326,22 +339,25 @@ services:
 
 - masks looks each IP address up in that file, on this server. It sends nothing to MaxMind or to
   anyone else.
-- The place is the city and the country, in the language the page is shown in when the file has
-  it. A country database names the country alone. An IP address the file does not know is shown
-  without a place.
+- The place is the city and the country, in the language the page is shown in when the file has it.
+  [✓][place-named] [✓][place-language] A country database names the country alone.
+  [✓][place-country] An IP address the file does not know is shown without a place.
+  [✓][place-unknown]
 - The place appears on the account page under each device, in `/manage` on devices, sessions, and
-  activity, and in every security email beside the IP address.
+  activity, and in every security email beside the IP address. [✓][place-account] [✓][place-manage]
+  [✓][mail-place]
 - Every container that runs masks needs the variable and the file. That includes a worker running
   apart from the web server, since the worker sends the security emails.
 - The server refuses to boot when the path names a file that is missing or is not a MaxMind-format
-  database. Without the variable, nothing changes.
+  database. [✓][place-missing] [✓][place-broken] Without the variable, nothing changes.
+  [✓][place-without]
 - [GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data) is free with a MaxMind
   account. Its license asks you to keep the file current, and MaxMind's `geoipupdate` does that on
-  a schedule. masks reads a replaced file within half a minute, with no restart.
+  a schedule. masks reads a replaced file within half a minute, with no restart. [✓][place-replaced]
 
 ### Email templates
 
-A manager holding `masks:manage` can edit these emails on the same page:
+A manager holding `masks:manage` can edit these emails on the same page: [✓][template-owner]
 
 - invitation
 - organization invitation
@@ -351,31 +367,36 @@ A manager holding `masks:manage` can edit these emails on the same page:
 - approval request, sent to managers
 - request for help, sent to managers
 - approval
+- access granted, sent when a manager lets an actor in to an app
+- access declined, sent when a manager turns that request down
 
-They can also add **Closing lines on every email**.
+They can also add **Closing lines on every email**. [✓][template-closing]
 
 - The **Subject** (up to 150 characters) and the **Opening text** (up to 2,000 characters) replace
-  the ones masks writes. Leave either blank to keep masks' own.
-- Both are plain text. Markup shows as written, and no link can be added. A blank line starts a new
-  paragraph.
-- `{{tenant}}`, `{{name}}`, `{{nickname}}`, `{{organization}}`, `{{role}}`, and `{{code}}` are
-  placeholders. The page lists which ones each email offers. A placeholder an email does not offer
-  is refused.
+  the ones masks writes. [✓][template-words] Leave either blank to keep masks' own.
+  [✓][template-blank]
+- Both are plain text. Markup shows as written, and no link can be added. [✓][template-text] A blank
+  line starts a new paragraph.
+- `{{tenant}}`, `{{name}}`, `{{nickname}}`, `{{organization}}`, `{{role}}`, `{{code}}`, and
+  `{{app}}` are placeholders. The page lists which ones each email offers. A placeholder an email
+  does not offer is refused. [✓][template-placeholder]
 - masks still adds the button or the code, how long it lasts, and the lines that tell an actor what
   to do if it was not them. A password reset that a manager started still names the manager.
+  [✓][template-manager]
 - A template applies in every language the tenant serves.
 - masks records each change as `mail_template.updated`.
 
 ## Activity retention
 
 masks keeps each event for 180 days by default. A manager holding `masks:manage` changes this under
-**Settings**, then **General**, then **Activity**, from 30 days to seven years. Older events are
-deleted each night, so a shorter period takes effect the next night.
+**Settings**, then **General**, then **Activity**, from 30 days to seven years.
+[✓][retention-bounds] Older events are deleted each night, so a shorter period takes effect the next
+night. [✓][retention-sweep]
 
 To download a copy:
 
 1. Open **Settings**, then **Activity**.
-2. Choose a range of up to 366 days under **Export**.
+2. Choose a range of up to 366 days under **Export**. [✓][export-range]
 3. Choose **Download**.
 
 About the file:
@@ -384,15 +405,17 @@ About the file:
   [event streams](/build/event-streams/#events-sent) send.
 - It follows the filter on the page.
 - Any manage role may download it. masks records each download as `events.exported`.
-- The link lasts ten minutes. It works only in a browser signed in as the manager who asked for it.
-- A range with more than 250,000 events is refused.
+  [✓][export-file]
+- The link lasts ten minutes. [✓][export-expiry] It works only in a browser signed in as the manager
+  who asked for it. [✓][export-session]
+- A range with more than 250,000 events is refused. [✓][export-ceiling]
 
 For a copy that keeps up to date on its own, use an [event stream](/build/event-streams/).
 
 ## Outbound calls
 
 masks calls addresses that apps and managers supply. A bad address could make masks call a server
-on a private network, so masks checks each one. The calls are:
+on a private network, so masks checks each one. [✓][outbound-only] The calls are:
 
 - a client's keys, sector identifier, logo, metadata document, back-channel logout, SAML single
   logout, and shared signals endpoint
@@ -406,15 +429,15 @@ on a private network, so masks checks each one. The calls are:
 For each call, masks:
 
 - looks up the hostname, and refuses it if any of its addresses is private, loopback, link-local, or
-  reserved
-- connects to the address it checked, for every call except mail
-- stops at a time limit and a size limit
+  reserved [✓][outbound-any]
+- connects to the address it checked [✓][outbound-pinned] [✓][outbound-mail] [✓][outbound-probe]
+- stops at a time limit and a size limit [✓][outbound-time] [✓][outbound-size]
 
 In development and test, masks allows `http` and private addresses.
 
 Some apps and providers live on a private network, such as a tailnet (a private network across your
 devices) or an identity provider inside the office. List their address ranges in
-[`MASKS_OUTBOUND_ALLOWED`](/reference/environment/#outbound-calls).
+[`MASKS_OUTBOUND_ALLOWED`](/reference/environment/#outbound-calls). [✓][outbound-allowed]
 
 :::caution
 Every client that can register itself can make masks call a range in `MASKS_OUTBOUND_ALLOWED`. List
@@ -432,28 +455,30 @@ Managers holding `masks:manage:security` or `masks:manage` rotate keys under **S
 
 | Action | Does | The outgoing key |
 | --- | --- | --- |
-| **Stage** | Publishes a new key ahead of time. One at a time. | Keeps signing. |
-| **Activate** | Makes the staged key the signing key. | Verifies for 24 hours. |
-| **Rotate now** | Makes a key and signs with it at once. Use it when caches cannot wait. | Verifies for 24 hours. |
-| **Discard** | Removes a staged key, which has signed nothing. | Keeps signing. |
+| **Stage** | Publishes a new key ahead of time. One at a time. [✓][key-staged] [✓][key-one] | Keeps signing. |
+| **Activate** | Makes the staged key the signing key. | Verifies for 24 hours. [✓][key-activated] |
+| **Rotate now** | Makes a key and signs with it at once. Use it when caches cannot wait. [✓][key-rotated] | Verifies for 24 hours. |
+| **Discard** | Removes a staged key, which has signed nothing. [✓][key-discarded] | Keeps signing. |
 
 SAML applications must read masks' metadata again after a key is staged, and before it is
 activated.
 
 ### Scheduled rotation
 
-A new tenant rotates its keys every 90 days. A manager holding `masks:manage` changes **Rotation**
-to every 30, 180, or 365 days, or to **By hand**. A tenant set up before masks-server 0.13 is still
-**By hand**, and the health panel says so until a manager picks a schedule. A daily job then:
+A new tenant rotates its keys every 90 days. [✓][key-default] A manager holding `masks:manage`
+changes **Rotation** to every 30, 180, or 365 days, or to **By hand**. [✓][key-by-hand] A tenant set
+up before masks-server 0.13 is still **By hand**, and the health panel says so until a manager picks
+a schedule. [✓][key-health] A daily job then:
 
 1. Stages the next key a day before the active key reaches that age.
-2. Activates a key once it has been staged for a day.
+2. Activates a key once it has been staged for a day. [✓][key-schedule]
 
 With a schedule set, a key staged by hand is also activated a day after it is staged. The job
 records each step in the activity.
 
-New RSA keys are 4096 bits. While a tenant's active RSA key is shorter, the health panel shows a
-warning under **Signing keys**. The warning clears when the key rotates.
+New RSA keys are 4096 bits. [✓][key-size] While a tenant's active RSA key is shorter, the health
+panel shows a warning under **Signing keys**. [✓][key-short] The warning clears when the key
+rotates.
 
 ## Error redirects
 
@@ -461,17 +486,19 @@ A bad `/authorize` link ends with an error. Where masks sends that error depends
 the client.
 
 - An [approved client](/build/features/#registering-a-client) hears the error at its `redirect_uri`,
-  with `error`, `error_description`, `state`, and `iss`, as OAuth describes.
+  with `error`, `error_description`, `state`, and `iss`, as OAuth describes. [✓][error-approved]
 - A self-registered client's errors show on a page on masks. The person stays on masks and reads
-  what went wrong. Nothing is sent to the client's `redirect_uri`.
+  what went wrong. Nothing is sent to the client's `redirect_uri`. [✓][error-scope]
 
 This covers errors masks finds in the request, such as a scope the client does not hold, an
-unsupported `response_type`, or a request object that fails a rule, and sign-ins masks refuses, such
-as a suspended account, a group the person is not in, or a consent the person declined.
+unsupported `response_type`, or a request object that fails a
+rule. [✓][error-type] [✓][error-object] It also covers sign-ins masks refuses, such as a suspended
+account, a group the person is not in, or a consent the person
+declined. [✓][error-group] [✓][error-declined]
 
 Two answers go back to the `redirect_uri` whoever registered the client, because OpenID Connect
 requires them: `interaction_required` for a `prompt=none` request that needs the person, and a
-`redirect_uri` on masks' own origin.
+`redirect_uri` on masks' own origin. [✓][error-silent] [✓][error-ours]
 
 Registration is open by default, so anyone can register a client with a `redirect_uri` of their own.
 Without this rule, a link that starts at masks could bounce a person to any site with one bad
@@ -484,10 +511,11 @@ logs, and later pages can read it.
 
 A pushed request ([RFC 9126](https://www.rfc-editor.org/rfc/rfc9126.html)) sends the parameters
 from the client's server straight to `/par`. Only a reference goes in the URL. Discovery advertises
-`pushed_authorization_request_endpoint`.
+`pushed_authorization_request_endpoint`. [✓][par-discovery]
 
 1. Post the parameters to `/par`. Authenticate the same way as at `/token`. Include `client_id` in
-   the body, even with Basic auth. A public client sends its `client_id` and no secret.
+   the body, even with Basic auth. [✓][par-client-id] A public client sends its `client_id` and no
+   secret.
 
    ```sh
    curl -u "$CLIENT_ID:$CLIENT_SECRET" https://demo.auth.example.com/par \
@@ -516,7 +544,8 @@ from the client's server straight to `/par`. Only a reference goes in the URL. D
    ```
 
 The reference lasts 90 seconds, works once, and works only for the client that pushed it. Following
-it twice, late, or with another `client_id` returns `invalid_request_uri`.
+it twice, late, or with another `client_id` returns `invalid_request_uri`. [✓][par-once]
+[✓][par-expires] [✓][par-client]
 
 ### Requiring pushed requests
 
@@ -534,14 +563,15 @@ mutation {
 }
 ```
 
-After this, masks refuses a plain `/authorize` link for that client with `invalid_request`. A
-self-registered client can ask for the same setting when it registers.
+After this, masks refuses a plain `/authorize` link for that client with `invalid_request`.
+[✓][par-required] A self-registered client can ask for the same setting when it registers.
+[✓][par-registers]
 
 ## Signed requests
 
 A client with `jwks` or a `jwks_uri` can send the whole request as a signed JWT, a JSON token with a
-signature. This is called a request object ([RFC 9101](https://www.rfc-editor.org/rfc/rfc9101.html)),
-and it holds the parameters as claims:
+signature. This is called a request object ([RFC
+9101](https://www.rfc-editor.org/rfc/rfc9101.html)), and it holds the parameters as claims:
 
 ```json
 {
@@ -564,31 +594,32 @@ Send it as `request`, next to `client_id`, to `/authorize` or `/par`.
 
 | Claim or property | Rule |
 | --- | --- |
-| `typ` | `oauth-authz-req+jwt`, `application/oauth-authz-req+jwt`, `jwt`, or none. |
-| Signature | RSA, RSA-PSS, or ECDSA, with a registered key. `none` and shared secrets are refused. |
-| `iss` | The client. |
-| `aud` | This issuer. |
-| `client_id` | The same as the `client_id` next to it. |
-| `exp` | Required. At most an hour away. |
-| `nbf` | Optional. Not in the future, and at most an hour ago. |
-| `jti` | Optional. Used up on first use. |
+| `typ` | `oauth-authz-req+jwt`, `application/oauth-authz-req+jwt`, `jwt`, or none. [✓][jar-types] [✓][jar-type] |
+| Signature | RSA, RSA-PSS, ECDSA, or `ML-DSA-65`, with a registered key. `none` and shared secrets are refused. [✓][jar-algorithms] [✓][jar-unsigned] [✓][jar-key] |
+| `iss` | The client. [✓][jar-rules] |
+| `aud` | This issuer. [✓][jar-audience] |
+| `client_id` | The same as the `client_id` next to it. [✓][jar-client] |
+| `exp` | Required. At most an hour away. [✓][jar-expiry] [✓][jar-rules] |
+| `nbf` | Optional. Not in the future, and at most an hour ago. [✓][jar-rules] |
+| `jti` | Optional. Used up on first use. [✓][jar-once] |
 
 - A pushed request or a request object is the whole request. masks ignores anything else in the
-  `/authorize` query.
+  `/authorize` query. [✓][par-whole] [✓][jar-whole]
 - masks refuses a request object with `invalid_request_object` if it fails a rule, or if it holds
-  its own `request` or `request_uri`.
+  its own `request` or `request_uri`. [✓][jar-rules]
 - `requireSignedRequestObject` on `updateClient` requires signing, in the same way that
-  `requirePushedAuthorizationRequests` requires pushing.
-- masks accepts only a `request_uri` it issued from `/par`. It never fetches one from a client URL.
+  `requirePushedAuthorizationRequests` requires pushing. [✓][jar-required]
+- masks accepts only a `request_uri` it issued from `/par`. [✓][jar-uri] It never fetches one from a
+  client URL.
 - A key set read from a `jwks_uri` is kept for five minutes. A key id masks has not seen makes it
   read the set again, at most once in those five minutes, so a stranger cannot make masks fetch an
-  app's keys over and over.
+  app's keys over and over. [✓][jwks-again]
 
 ## DPoP
 
-A bearer token works for anyone who holds it. DPoP ([RFC 9449](https://www.rfc-editor.org/rfc/rfc9449))
-binds a token to a key the client keeps. A copied token is then useless without the key. masks binds
-a token for any client that asks.
+A bearer token works for anyone who holds it. DPoP ([RFC
+9449](https://www.rfc-editor.org/rfc/rfc9449)) binds a token to a key the client keeps. A copied
+token is then useless without the key. masks binds a token for any client that asks.
 
 1. The client generates a key pair and keeps it.
 2. For each request, it signs a _proof_. A proof is a JWT typed `dpop+jwt` that names the method and
@@ -606,13 +637,13 @@ a token for any client that asks.
    { "access_token": "...", "token_type": "DPoP", "expires_in": 3600 }
    ```
 
-The token's `cnf` claim holds `jkt`, the key's SHA-256 thumbprint
-([RFC 7638](https://www.rfc-editor.org/rfc/rfc7638)). A thumbprint is a short hash that identifies
-the key.
+The token's `cnf` claim holds `jkt`, the key's SHA-256 thumbprint ([RFC
+7638](https://www.rfc-editor.org/rfc/rfc7638)). [✓][dpop-bound] A thumbprint is a short hash that
+identifies the key.
 
 To use the token, the client:
 
-- sends it with the `DPoP` scheme
+- sends it with the `DPoP` scheme [✓][dpop-resource]
 - sends a new proof every time
 - includes `ath`, the token's hash, in each proof sent with a token
 
@@ -624,44 +655,47 @@ DPoP: eyJ0eXAiOiJkcG9wK2p3dCIs...
 
 ### Refused requests
 
-- a bound token sent as `Bearer`
-- a proof whose `htm` or `htu` names another request
-- a proof with no `ath`, or the wrong one
-- a proof older than 90 seconds, or more than 30 seconds in the future
-- a proof with no `jti`, or one already seen
-- a proof that holds a private key, a symmetric key, or `alg: none`
-- any algorithm except `ML-DSA-65`, `ES256`, `ES384`, `ES512`, `PS256`, `PS384`, `PS512`, and `RS256`
+- a bound token sent as `Bearer` [✓][dpop-bearer]
+- a proof whose `htm` or `htu` names another request [✓][dpop-method] [✓][dpop-url]
+- a proof with no `ath`, or the wrong one [✓][dpop-ath] [✓][dpop-claims]
+- a proof older than 90 seconds, or more than 30 seconds in the future [✓][dpop-window]
+- a proof with no `jti`, or one already seen [✓][dpop-claims] [✓][dpop-once]
+- a proof that holds a private key, a symmetric key, or `alg: none` [✓][dpop-private]
+  [✓][dpop-symmetric] [✓][dpop-none]
+- any algorithm except `ML-DSA-65`, `ES256`, `ES384`, `ES512`, `PS256`, `PS384`, `PS512`, and
+  `RS256` [✓][dpop-algorithms]
 
 A proof signed with `ML-DSA-65` carries an `AKP` key, and its thumbprint covers `alg`, `kty`, and
-`pub` ([RFC 9964](https://www.rfc-editor.org/rfc/rfc9964)). Such a proof is about 7 KB, so a proxy
-in front of masks has to allow a header that long.
+`pub` ([RFC 9964](https://www.rfc-editor.org/rfc/rfc9964)). [✓][dpop-mldsa] Such a proof is about 7
+KB, so a proxy in front of masks has to allow a header that long.
 
 A refused proof returns:
 
 - at a resource, `401` with `WWW-Authenticate: DPoP error="invalid_dpop_proof"` and the accepted
   `algs`
-- at `/token`, `400 invalid_dpop_proof`
+- at `/token`, `400 invalid_dpop_proof` [✓][dpop-answers]
 
 At a resource, a bound token with a valid proof made by another key returns `401` with
-`error="invalid_token"`.
+`error="invalid_token"`. [✓][dpop-other-key]
 
-masks sends no nonce.
+masks sends no nonce. [✓][dpop-answers]
 
 ### Binding earlier
 
 - **Authorization code.** `dpop_jkt` on `/authorize` binds the code to the key, so an intercepted
-  code cannot be redeemed:
+  code cannot be redeemed: [✓][dpop-code]
 
   ```
   GET /authorize?...&dpop_jkt=NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs
   ```
 
 - **Refresh token.** A bound grant's refresh token is bound too. masks refuses a proof that does not
-  match before it uses up the refresh token.
+  match before it uses up the refresh token. [✓][dpop-refresh]
 
 ### Requiring DPoP
 
 masks refuses a token without a proof to a client with `dpop_bound_access_tokens` set.
+[✓][dpop-required]
 
 - A client sets it when it registers.
 - A manager sets it with `dpopBoundAccessTokens` on `updateClient`.
@@ -678,10 +712,11 @@ A scope says what kind of thing an app may do. `authorization_details`
 
 ### Declaring a type
 
-An approved client that serves these requests declares each type it accepts. It does this under
-**Authorization details** on its **Endpoints** tab in `/manage`, in **Types it accepts**.
+An approved client that serves these requests declares each type it accepts. [✓][rar-approved] It
+does this under **Authorization details** on its **Endpoints** tab in `/manage`, in **Types it
+accepts**.
 
-A declaration has:
+A declaration has: [✓][rar-declaration]
 
 - a label for the consent screen
 - a schema
@@ -712,11 +747,12 @@ A declaration has:
 ```
 
 - A schema can use `type`, `properties`, `required`, `additionalProperties`, `items`, `enum`,
-  `maxLength`, `maxItems`, `minimum`, `maximum`, `title`, and `description`.
+  `maxLength`, `maxItems`, `minimum`, `maximum`, `title`, and `description`. [✓][rar-schema]
 - A field the schema does not list is refused, unless `additionalProperties` is `true`.
-- `remember` is a number of seconds, up to 400 days. Without it, the consent screen asks about the
-  type every time.
-- Discovery lists every declared type in `authorization_details_types_supported`.
+  [✓][rar-additional]
+- `remember` is a number of seconds, up to 400 days. [✓][rar-longest] Without it, the consent screen
+  asks about the type every time. [✓][rar-every-time]
+- Discovery lists every declared type in `authorization_details_types_supported`. [✓][rar-discovery]
 
 ### Asking
 
@@ -724,6 +760,7 @@ The app that asks:
 
 1. Registers the types it uses in `authorization_details_types`, shown as **Types it may ask for**.
 2. Sends the details as a JSON array to `/authorize` or `/par`, or in a signed request object.
+   [✓][rar-pushed]
 
 ```
 GET /authorize?response_type=code&client_id=…&scope=openid
@@ -732,26 +769,26 @@ GET /authorize?response_type=code&client_id=…&scope=openid
 
 masks refuses these with `invalid_authorization_details`:
 
-- a type nobody declared
-- a type the app did not register
-- an entry its schema does not allow
-- more than ten entries
-- more than 8 kilobytes
+- a type nobody declared [✓][rar-undeclared]
+- a type the app did not register [✓][rar-unregistered]
+- an entry its schema does not allow [✓][rar-entry]
+- more than ten entries [✓][rar-ceiling]
+- more than 8 kilobytes [✓][rar-ceiling]
 
-`client_credentials` does not accept them.
+`client_credentials` does not accept them. [✓][rar-machine]
 
 ### Consent
 
-The consent screen lists each entry with its label and fields.
+The consent screen lists each entry with its label and fields. [✓][rar-screen]
 
-- It asks about every entry, even when the actor allowed the app before.
+- It asks about every entry, even when the actor allowed the app before. [✓][rar-every-time]
 - It skips an entry only when the actor allowed it before and its type sets `remember`. masks keeps
-  that allowed entry on the actor's consent for that long.
-- If any entry in a request is not kept, the screen asks about all of them.
-- An app that skips consent still asks about entries that are not kept.
+  that allowed entry on the actor's consent for that long. [✓][rar-kept]
+- If any entry in a request is not kept, the screen asks about all of them. [✓][rar-mixed]
+- An app that skips consent still asks about entries that are not kept. [✓][rar-skips]
 
-The actor sees what is kept, and until when, under **Apps you have let in** on their account page. A
-manager sees it on the actor's and the app's consents in `/manage`.
+The actor sees what is kept, and until when, under **Apps you have let in** on their account page.
+[✓][rar-revoked] A manager sees it on the actor's and the app's consents in `/manage`.
 
 masks forgets a kept entry when the app is revoked, or when the client's
 [consent lifetime](/build/features/#consent) ends.
@@ -759,9 +796,210 @@ masks forgets a kept entry when the app is revoked, or when the client's
 ### Tokens
 
 - The granted details are in the token response, the access token's `authorization_details` claim,
-  and introspection.
+  and introspection. [✓][rar-tokens]
 - At the token endpoint, the app can send `authorization_details` to narrow an access token to some
-  of the granted entries.
-- A refresh token keeps every granted entry.
+  of the granted entries. [✓][rar-narrow]
+- A refresh token keeps every granted entry. [✓][rar-refresh]
 - A [token exchange](/build/connecting-via-sdk/#exchanging-a-token) passes them on or narrows them.
-- Nothing can add an entry that was not granted.
+  [✓][rar-exchange]
+- Nothing can add an entry that was not granted. [✓][rar-narrow] [✓][rar-exchange]
+
+[isolation]: https://github.com/masksrb/masks/blob/main/test/integration/cross_tenant_test.rb#L43 "Proven by “one tenant's cookies, bearer tokens, and client credentials open nothing on another tenant's host” in test/integration/cross_tenant_test.rb"
+[rows-hidden]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_isolation_test.rb#L6 "Proven by “rows created under one tenant are invisible to another” in test/unit/models/tenant_isolation_test.rb"
+[rows-unscoped]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_isolation_test.rb#L26 "Proven by “row-level security hides rows even from an unscoped query” in test/unit/models/tenant_isolation_test.rb"
+[tables]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_tables_test.rb#L8 "Proven by “every table with a tenant_id column is kept to one tenant by the database itself” in test/unit/models/tenant_tables_test.rb"
+[tenant-keys]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_isolation_test.rb#L76 "Proven by “signing keys are per tenant” in test/unit/models/tenant_isolation_test.rb"
+[tenant-token]: https://github.com/masksrb/masks/blob/main/test/integration/token_exchange_test.rb#L135 "Proven by “a token signed for another tenant is not exchangeable here” in test/integration/token_exchange_test.rb"
+[tenant-secrets]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_key_provider_test.rb#L29 "Proven by “a secret encrypted in one tenant cannot be read while switched to another” in test/unit/models/tenant_key_provider_test.rb"
+[role-bypass]: https://github.com/masksrb/masks/blob/main/test/unit/models/row_level_security_test.rb#L92 "Proven by “a role that bypasses row-level security is refused before a switch, not after” in test/unit/models/row_level_security_test.rb"
+[role-owner]: https://github.com/masksrb/masks/blob/main/test/unit/models/row_level_security_test.rb#L106 "Proven by “a role that owns the protected tables is refused in production” in test/unit/models/row_level_security_test.rb"
+[role-engine]: https://github.com/masksrb/masks/blob/main/test/unit/models/row_level_security_test.rb#L138 "Proven by “ownership is guarded on a deployed server, and not in engine mode” in test/unit/models/row_level_security_test.rb"
+[pooler]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_switching_test.rb#L218 "Proven by “a pooler that moves the connection between statements is refused before any tenant is entered” in test/unit/models/tenant_switching_test.rb"
+[trigger-change]: https://github.com/masksrb/masks/blob/main/test/unit/models/trigger_guard_test.rb#L36 "Proven by “a tenant cannot update or delete a row belonging to another” in test/unit/models/trigger_guard_test.rb"
+[trigger-outside]: https://github.com/masksrb/masks/blob/main/test/unit/models/trigger_guard_test.rb#L47 "Proven by “a write outside any tenant is refused” in test/unit/models/trigger_guard_test.rb"
+[trigger-migrate]: https://github.com/masksrb/masks/blob/main/test/unit/models/trigger_guard_test.rb#L77 "Proven by “db:migrate puts a lost guard back when no migration is pending” in test/unit/models/trigger_guard_test.rb"
+[trigger-lost]: https://github.com/masksrb/masks/blob/main/test/unit/models/trigger_guard_test.rb#L63 "Proven by “a table that lost its guard stops the server before any tenant is entered” in test/unit/models/trigger_guard_test.rb"
+[row-crossed]: https://github.com/masksrb/masks/blob/main/test/unit/models/trigger_guard_test.rb#L53 "Proven by “a row read from another tenant stops the request” in test/unit/models/trigger_guard_test.rb"
+[mysql-session]: https://github.com/masksrb/masks/blob/main/test/unit/models/mysql_trigger_test.rb#L107 "Proven by “a tenant switch names the tenant on the connection, and leaving it clears the name” in test/unit/models/mysql_trigger_test.rb"
+[mysql-lost]: https://github.com/masksrb/masks/blob/main/test/unit/models/mysql_trigger_test.rb#L38 "Proven by “a table that lost its guard stops the server before any tenant is entered” in test/unit/models/mysql_trigger_test.rb"
+[mysql-changed]: https://github.com/masksrb/masks/blob/main/test/unit/models/mysql_trigger_test.rb#L47 "Proven by “a guard whose body was changed counts as missing, and migrating writes it again” in test/unit/models/mysql_trigger_test.rb"
+[mysql-serving]: https://github.com/masksrb/masks/blob/main/test/unit/models/mysql_trigger_test.rb#L58 "Proven by “the serving user masks:grants hands out cannot drop a guard” in test/unit/models/mysql_trigger_test.rb"
+[mysql-trigger]: https://github.com/masksrb/masks/blob/main/test/unit/models/mysql_trigger_test.rb#L96 "Proven by “a server that connects as a user holding TRIGGER refuses to enter a tenant” in test/unit/models/mysql_trigger_test.rb"
+[hostname]: https://github.com/masksrb/masks/blob/main/test/integration/tenancy_test.rb#L6 "Proven by “a hostname that serves no tenant is refused before the request reaches a controller” in test/integration/tenancy_test.rb"
+[job-tenant]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_switching_test.rb#L74 "Proven by “a job carries the tenant it was enqueued in” in test/unit/models/tenant_switching_test.rb"
+[job-outside]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_switching_test.rb#L120 "Proven by “a job enqueued outside a tenant is refused rather than left to guess” in test/unit/models/tenant_switching_test.rb"
+[job-across]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_switching_test.rb#L124 "Proven by “a job that declares itself across tenants may be enqueued outside one” in test/unit/models/tenant_switching_test.rb"
+[role-read]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L47 "Proven by “a reader reads everything and changes nothing” in test/integration/manage_roles_test.rb"
+[role-table]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L497 "Proven by “each role reaches the mutations the security guide gives it” in test/integration/manage_roles_test.rb"
+[role-all]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L231 "Proven by “an owner does everything” in test/integration/manage_roles_test.rb"
+[role-token]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L59 "Proven by “a token only carries the roles the person holds, whatever the console asks for” in test/integration/manage_roles_test.rb"
+[role-taken]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L241 "Proven by “a role taken away stops working on the next request” in test/integration/manage_roles_test.rb"
+[role-default]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L515 "Proven by “a mutation that names no role needs masks:manage” in test/integration/manage_roles_test.rb"
+[role-declared]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L520 "Proven by “every mutation in the schema declares the least role it needs” in test/integration/manage_roles_test.rb"
+[role-managers]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L168 "Proven by “support cannot change another manager, so it cannot take over an owner” in test/integration/manage_roles_test.rb"
+[role-takeover]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L79 "Proven by “support cannot do what would hand them someone else's account” in test/integration/manage_roles_test.rb"
+[role-inbox]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L107 "Proven by “support still sends a reset to the person's own inbox” in test/integration/manage_roles_test.rb"
+[role-grant]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L184 "Proven by “only an owner hands out a manage role, to a person or to a client” in test/integration/manage_roles_test.rb"
+[role-provision]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L480 "Proven by “only an owner issues a provisioning token for every account, or a client that provisions” in test/integration/manage_roles_test.rb"
+[role-repoint]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L223 "Proven by “security cannot repoint a client that can carry a manage scope” in test/integration/manage_roles_test.rb"
+[role-browser]: https://github.com/masksrb/masks/blob/main/test/integration/handshake_test.rb#L345 "Proven by “a read-only manager joins the console without taking over its registration” in test/integration/handshake_test.rb"
+[machine-grant]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L131 "Proven by “only an owner, a person or a machine, can grant a role” in test/integration/machine_manage_test.rb"
+[machine-kind]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L168 "Proven by “a public, self-registered, enrolled, or unapproved client never holds a role” in test/integration/machine_manage_test.rb"
+[machine-checks]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L87 "Proven by “a machine passes the same role checks a person does” in test/integration/machine_manage_test.rb"
+[machine-scope]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L219 "Proven by “a manage scope a client may only ask for on behalf of a person gives a machine nothing” in test/integration/machine_manage_test.rb"
+[machine-taken]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L195 "Proven by “taking the role away stops a token already issued” in test/integration/machine_manage_test.rb"
+[machine-archived]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L210 "Proven by “archiving the machine stops its token” in test/integration/machine_manage_test.rb"
+[machine-alone]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L226 "Proven by “a manage token is for the manage API alone” in test/integration/machine_manage_test.rb"
+[machine-proof]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L241 "Proven by “a manage token held to a key needs the proof” in test/integration/machine_manage_test.rb"
+[machine-person]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L275 "Proven by “what needs a person refuses a machine and says so” in test/integration/machine_manage_test.rb"
+[machine-activity]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L101 "Proven by “the activity names the machine as the one who made each change” in test/integration/machine_manage_test.rb"
+[machine-use]: https://github.com/masksrb/masks/blob/main/test/integration/machine_manage_test.rb#L67 "Proven by “an owner grants a machine a role, and the machine uses it” in test/integration/machine_manage_test.rb"
+[limit-answer]: https://github.com/masksrb/masks/blob/main/test/integration/rate_limit_test.rb#L106 "Proven by “each API answers 429 once its budget is spent” in test/integration/rate_limit_test.rb"
+[limit-set]: https://github.com/masksrb/masks/blob/main/test/unit/models/throttle_test.rb#L52 "Proven by “the environment sets a budget, and wins over the declared file” in test/unit/models/throttle_test.rb"
+[limit-event]: https://github.com/masksrb/masks/blob/main/test/integration/rate_limit_test.rb#L47 "Proven by “a flood records one limit.reached event for the budget, address, and window, not one per request” in test/integration/rate_limit_test.rb"
+[limit-defaults]: https://github.com/masksrb/masks/blob/main/test/unit/models/throttle_test.rb#L35 "Proven by “the defaults are the limits the security guide gives” in test/unit/models/throttle_test.rb"
+[limit-metrics]: https://github.com/masksrb/masks/blob/main/test/integration/metrics_test.rb#L31 "Proven by “one address may ask for metrics 30 times a minute” in test/integration/metrics_test.rb"
+[risk-device]: https://github.com/masksrb/masks/blob/main/test/unit/models/risk_score_test.rb#L31 "Proven by “a device the account has not signed in from in 90 days adds 30” in test/unit/models/risk_score_test.rb"
+[risk-trusted]: https://github.com/masksrb/masks/blob/main/test/unit/models/risk_score_test.rb#L43 "Proven by “a trusted device does not count as a new one” in test/unit/models/risk_score_test.rb"
+[risk-network]: https://github.com/masksrb/masks/blob/main/test/unit/models/risk_score_test.rb#L50 "Proven by “a network the account has not signed in from in 90 days adds 25, by /24 and by /48” in test/unit/models/risk_score_test.rb"
+[risk-listed]: https://github.com/masksrb/masks/blob/main/test/unit/models/risk_score_test.rb#L70 "Proven by “a risky network adds 50” in test/unit/models/risk_score_test.rb"
+[risk-failures]: https://github.com/masksrb/masks/blob/main/test/unit/models/risk_score_test.rb#L76 "Proven by “three refused attempts in an hour add 20, and ten add 40 instead” in test/unit/models/risk_score_test.rb"
+[risk-dormant]: https://github.com/masksrb/masks/blob/main/test/unit/models/risk_score_test.rb#L89 "Proven by “six months without a sign-in add 10” in test/unit/models/risk_score_test.rb"
+[risk-breached]: https://github.com/masksrb/masks/blob/main/test/unit/models/risk_score_test.rb#L97 "Proven by “a breached password adds 40, and the score stops at 100” in test/unit/models/risk_score_test.rb"
+[risk-empty]: https://github.com/masksrb/masks/blob/main/test/unit/models/risk_score_test.rb#L64 "Proven by “an account with no sign-in in the last 90 days has no new device or network” in test/unit/models/risk_score_test.rb"
+[risk-factor]: https://github.com/masksrb/masks/blob/main/test/integration/risk_test.rb#L46 "Proven by “a sign-in from a new device on a new network is asked for a second factor” in test/integration/risk_test.rb"
+[risk-enroll]: https://github.com/masksrb/masks/blob/main/test/integration/risk_test.rb#L62 "Proven by “an account with no second factor is asked to add one when risk asks for it” in test/integration/risk_test.rb"
+[risk-refuse]: https://github.com/masksrb/masks/blob/main/test/integration/risk_test.rb#L69 "Proven by “a sign-in scoring past the refusal line is refused and the person is told” in test/integration/risk_test.rb"
+[risk-order]: https://github.com/masksrb/masks/blob/main/test/integration/risk_test.rb#L136 "Proven by “the refusal line must sit above the second-factor line” in test/integration/risk_test.rb"
+[breach-new]: https://github.com/masksrb/masks/blob/main/test/integration/risk_test.rb#L107 "Proven by “a breached password is refused at signup, from an invitation, and at a reset” in test/integration/risk_test.rb"
+[breach-account]: https://github.com/masksrb/masks/blob/main/test/integration/risk_test.rb#L96 "Proven by “a breached password is refused as a new password” in test/integration/risk_test.rb"
+[breach-prefix]: https://github.com/masksrb/masks/blob/main/test/unit/models/breached_passwords_test.rb#L19 "Proven by “only the first five characters of the hash leave, and a matching suffix is a breach” in test/unit/models/breached_passwords_test.rb"
+[breach-score]: https://github.com/masksrb/masks/blob/main/test/integration/risk_test.rb#L88 "Proven by “a breached password adds to the score when the policy checks for breaches” in test/integration/risk_test.rb"
+[breach-slow]: https://github.com/masksrb/masks/blob/main/test/unit/models/breached_passwords_test.rb#L35 "Proven by “the range service has three seconds to answer, and a slow one lets the password through” in test/unit/models/breached_passwords_test.rb"
+[mail-groups]: https://github.com/masksrb/masks/blob/main/test/unit/models/notifications_test.rb#L33 "Proven by “the groups hold the emails the security guide lists” in test/unit/models/notifications_test.rb"
+[mail-once]: https://github.com/masksrb/masks/blob/main/test/integration/notification_email_test.rb#L141 "Proven by “a first sign-in on a device is announced and the second is not” in test/integration/notification_email_test.rb"
+[mail-confirmed]: https://github.com/masksrb/masks/blob/main/test/integration/notification_email_test.rb#L163 "Proven by “an unconfirmed address hears nothing” in test/integration/notification_email_test.rb"
+[mail-off]: https://github.com/masksrb/masks/blob/main/test/integration/notification_email_test.rb#L52 "Proven by “an action turned off on the account page stops arriving” in test/integration/notification_email_test.rb"
+[mail-always]: https://github.com/masksrb/masks/blob/main/test/unit/models/notifications_test.rb#L64 "Proven by “a password change, a password reset, and a risky sign-in cannot be muted” in test/unit/models/notifications_test.rb"
+[mail-recent]: https://github.com/masksrb/masks/blob/main/test/integration/notification_email_test.rb#L123 "Proven by “turning emails off asks for a recent sign-in” in test/integration/notification_email_test.rb"
+[mail-recorded]: https://github.com/masksrb/masks/blob/main/test/integration/notification_email_test.rb#L101 "Proven by “changing which emails arrive is recorded as activity” in test/integration/notification_email_test.rb"
+[mail-previous]: https://github.com/masksrb/masks/blob/main/test/integration/addresses_test.rb#L182 "Proven by “a confirmed previous address is warned even when every email is turned off, and an unconfirmed one is not” in test/integration/addresses_test.rb"
+[mail-where]: https://github.com/masksrb/masks/blob/main/test/integration/notification_email_test.rb#L32 "Proven by “a password change arrives as email with where and when it happened” in test/integration/notification_email_test.rb"
+[mail-place]: https://github.com/masksrb/masks/blob/main/test/integration/notification_email_test.rb#L186 "Proven by “a sign-in email names the place the address resolves to when the server has a location database” in test/integration/notification_email_test.rb"
+[mail-app]: https://github.com/masksrb/masks/blob/main/test/unit/models/journey_test.rb#L17 "Proven by “an email sent while signing in to an approved app is headed by that app” in test/unit/models/journey_test.rb"
+[mail-unapproved]: https://github.com/masksrb/masks/blob/main/test/unit/models/journey_test.rb#L30 "Proven by “an app nobody approved never heads an email” in test/unit/models/journey_test.rb"
+[mail-preview]: https://github.com/masksrb/masks/blob/main/test/integration/manage_api_test.rb#L783 "Proven by “a manager previews every email this tenant sends, and nothing is saved” in test/integration/manage_api_test.rb"
+[place-named]: https://github.com/masksrb/masks/blob/main/test/unit/models/locations_test.rb#L9 "Proven by “an address the database knows is named by its city and country” in test/unit/models/locations_test.rb"
+[place-language]: https://github.com/masksrb/masks/blob/main/test/unit/models/locations_test.rb#L21 "Proven by “the reader's language names the place when the database speaks it, and English fills the gaps” in test/unit/models/locations_test.rb"
+[place-country]: https://github.com/masksrb/masks/blob/main/test/unit/models/locations_test.rb#L29 "Proven by “a country database names the country alone” in test/unit/models/locations_test.rb"
+[place-unknown]: https://github.com/masksrb/masks/blob/main/test/unit/models/locations_test.rb#L36 "Proven by “an address the database does not know, a private address, junk, and IPv6 name nothing” in test/unit/models/locations_test.rb"
+[place-account]: https://github.com/masksrb/masks/blob/main/test/integration/located_sign_ins_test.rb#L23 "Proven by “the account page says where a device was last used when the server has a location database” in test/integration/located_sign_ins_test.rb"
+[place-manage]: https://github.com/masksrb/masks/blob/main/test/integration/manage_api_test.rb#L1760 "Proven by “devices, sessions, and activity carry the place an address resolves to when the server has a location database” in test/integration/manage_api_test.rb"
+[place-missing]: https://github.com/masksrb/masks/blob/main/test/unit/models/locations_test.rb#L49 "Proven by “a path with no file behind it stops the boot and says what to do” in test/unit/models/locations_test.rb"
+[place-broken]: https://github.com/masksrb/masks/blob/main/test/unit/models/locations_test.rb#L56 "Proven by “a file that is not a database stops the boot and names the file” in test/unit/models/locations_test.rb"
+[place-without]: https://github.com/masksrb/masks/blob/main/test/unit/models/locations_test.rb#L44 "Proven by “without a database nothing is named and nothing is read” in test/unit/models/locations_test.rb"
+[place-replaced]: https://github.com/masksrb/masks/blob/main/test/unit/models/locations_test.rb#L73 "Proven by “a replaced database file is read within half a minute, with no restart” in test/unit/models/locations_test.rb"
+[template-owner]: https://github.com/masksrb/masks/blob/main/test/integration/mail_templates_test.rb#L131 "Proven by “only an owner rewords email” in test/integration/mail_templates_test.rb"
+[template-closing]: https://github.com/masksrb/masks/blob/main/test/integration/mail_templates_test.rb#L102 "Proven by “the signature closes every email” in test/integration/mail_templates_test.rb"
+[template-words]: https://github.com/masksrb/masks/blob/main/test/integration/mail_templates_test.rb#L60 "Proven by “a tenant's wording replaces the subject and the opening, and masks keeps the link and the expiry” in test/integration/mail_templates_test.rb"
+[template-blank]: https://github.com/masksrb/masks/blob/main/test/integration/mail_templates_test.rb#L111 "Proven by “leaving both blank goes back to masks' wording” in test/integration/mail_templates_test.rb"
+[template-text]: https://github.com/masksrb/masks/blob/main/test/integration/mail_templates_test.rb#L77 "Proven by “the wording is text, so markup in it is shown and never run” in test/integration/mail_templates_test.rb"
+[template-placeholder]: https://github.com/masksrb/masks/blob/main/test/integration/mail_templates_test.rb#L95 "Proven by “a placeholder the kind does not offer is refused” in test/integration/mail_templates_test.rb"
+[template-manager]: https://github.com/masksrb/masks/blob/main/test/integration/mail_templates_test.rb#L119 "Proven by “a manager reset still says who started it under a tenant's wording” in test/integration/mail_templates_test.rb"
+[retention-bounds]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L410 "Proven by “events are kept 180 days by default, and from 30 days to seven years when an owner sets it” in test/integration/manage_roles_test.rb"
+[retention-sweep]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L464 "Proven by “the owner sets how long events are kept, and the nightly sweep follows it” in test/integration/manage_roles_test.rb"
+[export-range]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L420 "Proven by “an export covers at most a year” in test/integration/manage_roles_test.rb"
+[export-file]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L352 "Proven by “a reader exports a range of events and downloads it in the browser they asked from” in test/integration/manage_roles_test.rb"
+[export-expiry]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L392 "Proven by “an export link stops working after ten minutes” in test/integration/manage_roles_test.rb"
+[export-session]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L375 "Proven by “an export link is useless without the manager's own session, and useless once altered” in test/integration/manage_roles_test.rb"
+[export-ceiling]: https://github.com/masksrb/masks/blob/main/test/integration/manage_roles_test.rb#L401 "Proven by “an export of more than 250,000 events is refused” in test/integration/manage_roles_test.rb"
+[outbound-only]: https://github.com/masksrb/masks/blob/main/test/unit/models/outbound_test.rb#L106 "Proven by “no other code in masks opens an HTTP or SMTP connection of its own” in test/unit/models/outbound_test.rb"
+[outbound-any]: https://github.com/masksrb/masks/blob/main/test/unit/models/outbound_test.rb#L86 "Proven by “a name with any unroutable address is not vetted” in test/unit/models/outbound_test.rb"
+[outbound-pinned]: https://github.com/masksrb/masks/blob/main/test/unit/models/outbound_test.rb#L31 "Proven by “a request goes to the address that was checked, not to whatever the name resolves to later” in test/unit/models/outbound_test.rb"
+[outbound-mail]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_mail_test.rb#L123 "Proven by “a mail server that moves inside the network is not connected to” in test/unit/models/tenant_mail_test.rb"
+[outbound-probe]: https://github.com/masksrb/masks/blob/main/test/unit/models/health_checks_test.rb#L160 "Proven by “a tenant's mail server is probed at the address that was checked, under its own name” in test/unit/models/health_checks_test.rb"
+[outbound-time]: https://github.com/masksrb/masks/blob/main/test/unit/models/outbound_test.rb#L53 "Proven by “a server that drips its headers one byte at a time is abandoned at the deadline” in test/unit/models/outbound_test.rb"
+[outbound-size]: https://github.com/masksrb/masks/blob/main/test/unit/models/outbound_test.rb#L42 "Proven by “a body larger than the ceiling is abandoned rather than read in full” in test/unit/models/outbound_test.rb"
+[outbound-allowed]: https://github.com/masksrb/masks/blob/main/test/unit/models/outbound_test.rb#L114 "Proven by “a range the operator allowed is called, and every other private address is still refused” in test/unit/models/outbound_test.rb"
+[key-staged]: https://github.com/masksrb/masks/blob/main/test/integration/manage_api_test.rb#L1204 "Proven by “a staged key is published before it signs anything” in test/integration/manage_api_test.rb"
+[key-one]: https://github.com/masksrb/masks/blob/main/test/integration/manage_api_test.rb#L1217 "Proven by “only one key may be staged at a time” in test/integration/manage_api_test.rb"
+[key-activated]: https://github.com/masksrb/masks/blob/main/test/integration/manage_api_test.rb#L1227 "Proven by “activating a staged key retires the outgoing one after an overlap” in test/integration/manage_api_test.rb"
+[key-rotated]: https://github.com/masksrb/masks/blob/main/test/integration/manage_api_test.rb#L1273 "Proven by “rotating stages and activates in one step” in test/integration/manage_api_test.rb"
+[key-discarded]: https://github.com/masksrb/masks/blob/main/test/integration/manage_api_test.rb#L1256 "Proven by “a staged key can be discarded, and a signing key cannot” in test/integration/manage_api_test.rb"
+[key-default]: https://github.com/masksrb/masks/blob/main/test/unit/jobs/rotate_signing_keys_job_test.rb#L10 "Proven by “a new tenant rotates every 90 days without anybody choosing” in test/unit/jobs/rotate_signing_keys_job_test.rb"
+[key-by-hand]: https://github.com/masksrb/masks/blob/main/test/unit/jobs/rotate_signing_keys_job_test.rb#L19 "Proven by “a tenant left to rotate by hand is never touched” in test/unit/jobs/rotate_signing_keys_job_test.rb"
+[key-schedule]: https://github.com/masksrb/masks/blob/main/test/unit/jobs/rotate_signing_keys_job_test.rb#L28 "Proven by “a scheduled tenant publishes its next key a day early, then signs with it” in test/unit/jobs/rotate_signing_keys_job_test.rb"
+[key-health]: https://github.com/masksrb/masks/blob/main/test/unit/models/health_checks_test.rb#L262 "Proven by “keys is fresh, stale, manual, or missing” in test/unit/models/health_checks_test.rb"
+[key-size]: https://github.com/masksrb/masks/blob/main/test/integration/signing_algorithms_test.rb#L140 "Proven by “a new RSA signing key is 4096 bits” in test/integration/signing_algorithms_test.rb"
+[key-short]: https://github.com/masksrb/masks/blob/main/test/unit/models/health_checks_test.rb#L316 "Proven by “keys warns while the active RSA key is shorter than a new one” in test/unit/models/health_checks_test.rb"
+[error-approved]: https://github.com/masksrb/masks/blob/main/test/integration/authorization_code_flow_test.rb#L201 "Proven by “an approved client hears an error with its description, the state, and who answered” in test/integration/authorization_code_flow_test.rb"
+[error-scope]: https://github.com/masksrb/masks/blob/main/test/integration/authorization_code_flow_test.rb#L213 "Proven by “a self-registered client's bad scope shows on masks instead of bouncing the person” in test/integration/authorization_code_flow_test.rb"
+[error-type]: https://github.com/masksrb/masks/blob/main/test/integration/authorization_code_flow_test.rb#L231 "Proven by “a self-registered client's unsupported response_type shows on masks” in test/integration/authorization_code_flow_test.rb"
+[error-object]: https://github.com/masksrb/masks/blob/main/test/integration/authorization_code_flow_test.rb#L239 "Proven by “a self-registered client's bad request object shows on masks” in test/integration/authorization_code_flow_test.rb"
+[error-declined]: https://github.com/masksrb/masks/blob/main/test/integration/consent_test.rb#L59 "Proven by “declining a self-registered client keeps the person on masks” in test/integration/consent_test.rb"
+[error-group]: https://github.com/masksrb/masks/blob/main/test/integration/groups_test.rb#L61 "Proven by “an app limited to a group turns away someone outside it” in test/integration/groups_test.rb"
+[error-silent]: https://github.com/masksrb/masks/blob/main/test/integration/consent_test.rb#L116 "Proven by “prompt=none refuses to interact when nobody is signed in” in test/integration/consent_test.rb"
+[error-ours]: https://github.com/masksrb/masks/blob/main/test/integration/authorization_code_flow_test.rb#L221 "Proven by “a self-registered client hears its error at an address on masks' own origin” in test/integration/authorization_code_flow_test.rb"
+[par-discovery]: https://github.com/masksrb/masks/blob/main/test/integration/pushed_authorization_test.rb#L251 "Proven by “discovery names the endpoint a client pushes to” in test/integration/pushed_authorization_test.rb"
+[par-client-id]: https://github.com/masksrb/masks/blob/main/test/integration/pushed_authorization_test.rb#L171 "Proven by “a pushed request without a client_id is refused, however the client authenticated” in test/integration/pushed_authorization_test.rb"
+[par-expires]: https://github.com/masksrb/masks/blob/main/test/integration/pushed_authorization_test.rb#L87 "Proven by “a request_uri that has expired is refused” in test/integration/pushed_authorization_test.rb"
+[par-once]: https://github.com/masksrb/masks/blob/main/test/integration/pushed_authorization_test.rb#L72 "Proven by “a request_uri is spent the first time it is followed” in test/integration/pushed_authorization_test.rb"
+[par-client]: https://github.com/masksrb/masks/blob/main/test/integration/pushed_authorization_test.rb#L99 "Proven by “a request_uri belongs to the client that pushed it” in test/integration/pushed_authorization_test.rb"
+[par-required]: https://github.com/masksrb/masks/blob/main/test/integration/pushed_authorization_test.rb#L222 "Proven by “a client that requires pushing refuses an ordinary authorize link” in test/integration/pushed_authorization_test.rb"
+[par-registers]: https://github.com/masksrb/masks/blob/main/test/integration/pushed_authorization_test.rb#L260 "Proven by “a registration says whether the client has to push” in test/integration/pushed_authorization_test.rb"
+[jar-types]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L113 "Proven by “a request object typed with any accepted type, or none, is read” in test/integration/request_object_test.rb"
+[jar-type]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L92 "Proven by “a request object typed as something else is refused” in test/integration/request_object_test.rb"
+[jar-algorithms]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L131 "Proven by “a request object may be signed with RSA, RSA-PSS, ECDSA, or ML-DSA-65” in test/integration/request_object_test.rb"
+[jar-unsigned]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L123 "Proven by “an unsigned request object, or one signed with the client secret, is refused” in test/integration/request_object_test.rb"
+[jar-key]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L62 "Proven by “a request object signed by another key is refused” in test/integration/request_object_test.rb"
+[jar-rules]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L98 "Proven by “a request object that breaks any one rule is refused” in test/integration/request_object_test.rb"
+[jar-audience]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L68 "Proven by “a request object addressed to another issuer is refused” in test/integration/request_object_test.rb"
+[jar-client]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L74 "Proven by “a request object naming another client inside is refused” in test/integration/request_object_test.rb"
+[jar-expiry]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L86 "Proven by “a request object without an expiry is refused” in test/integration/request_object_test.rb"
+[jar-once]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L138 "Proven by “a request object is used once” in test/integration/request_object_test.rb"
+[jar-whole]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L47 "Proven by “a signed request object is the whole request, and the query beside it is ignored” in test/integration/request_object_test.rb"
+[par-whole]: https://github.com/masksrb/masks/blob/main/test/integration/pushed_authorization_test.rb#L60 "Proven by “nothing the browser adds to the query survives the pushed request” in test/integration/pushed_authorization_test.rb"
+[jar-required]: https://github.com/masksrb/masks/blob/main/test/integration/request_object_test.rb#L177 "Proven by “a client that requires signed requests refuses a plain one at authorize and at the push” in test/integration/request_object_test.rb"
+[jar-uri]: https://github.com/masksrb/masks/blob/main/test/integration/pushed_authorization_test.rb#L125 "Proven by “a request_uri this server never issued is not a request_uri it supports” in test/integration/pushed_authorization_test.rb"
+[jwks-again]: https://github.com/masksrb/masks/blob/main/test/integration/private_key_jwt_test.rb#L157 "Proven by “an unknown kid reads the key set again once per interval, so a stranger cannot make masks fetch it over and over” in test/integration/private_key_jwt_test.rb"
+[dpop-bound]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L26 "Proven by “a token asked for with a proof is held to the key that made it” in test/integration/dpop_test.rb"
+[dpop-resource]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L63 "Proven by “a bound token opens a resource when the proof comes with it” in test/integration/dpop_test.rb"
+[dpop-bearer]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L77 "Proven by “a bound token is refused when it is presented as a bearer token” in test/integration/dpop_test.rb"
+[dpop-method]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L134 "Proven by “a proof made for another method is refused” in test/integration/dpop_test.rb"
+[dpop-url]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L117 "Proven by “a proof made for another URL is refused” in test/integration/dpop_test.rb"
+[dpop-ath]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L105 "Proven by “a proof that does not name the token it came with is refused” in test/integration/dpop_test.rb"
+[dpop-claims]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L195 "Proven by “a proof with no jti, or the hash of another token, is refused” in test/integration/dpop_test.rb"
+[dpop-window]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L184 "Proven by “a proof is good for 90 seconds, and for 30 ahead of time” in test/integration/dpop_test.rb"
+[dpop-once]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L151 "Proven by “a proof is good for one request and no more” in test/integration/dpop_test.rb"
+[dpop-private]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L232 "Proven by “a proof carrying a private key is refused” in test/integration/dpop_test.rb"
+[dpop-symmetric]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L248 "Proven by “a proof signed with a shared secret is refused” in test/integration/dpop_test.rb"
+[dpop-none]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L262 "Proven by “an unsigned proof is refused” in test/integration/dpop_test.rb"
+[dpop-algorithms]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L221 "Proven by “a proof may use these algorithms and no other” in test/integration/dpop_test.rb"
+[dpop-mldsa]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L36 "Proven by “a proof signed with ML-DSA-65 binds the token, and its thumbprint covers alg, kty, and pub” in test/integration/dpop_test.rb"
+[dpop-answers]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L205 "Proven by “a refused proof names the accepted algorithms at a resource, and answers 400 at the token endpoint” in test/integration/dpop_test.rb"
+[dpop-other-key]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L86 "Proven by “a bound token is refused when another key made the proof” in test/integration/dpop_test.rb"
+[dpop-code]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L344 "Proven by “a code bound at the authorize endpoint may only be redeemed with that key” in test/integration/dpop_test.rb"
+[dpop-refresh]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L302 "Proven by “a refresh token issued to a bound grant stays bound to the same key” in test/integration/dpop_test.rb"
+[dpop-required]: https://github.com/masksrb/masks/blob/main/test/integration/dpop_test.rb#L358 "Proven by “a client that binds its tokens is refused a token with no proof” in test/integration/dpop_test.rb"
+[rar-approved]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L259 "Proven by “only an approved client may declare a type” in test/integration/rich_authorization_requests_test.rb"
+[rar-declaration]: https://github.com/masksrb/masks/blob/main/test/unit/models/authorization_details_test.rb#L53 "Proven by “a declaration needs a label and a schema masks can read” in test/unit/models/authorization_details_test.rb"
+[rar-schema]: https://github.com/masksrb/masks/blob/main/test/unit/models/authorization_details_test.rb#L24 "Proven by “a schema checks types, enums, lengths, ranges, and unknown fields” in test/unit/models/authorization_details_test.rb"
+[rar-additional]: https://github.com/masksrb/masks/blob/main/test/unit/models/authorization_details_test.rb#L37 "Proven by “a field the schema does not list is accepted only when additionalProperties is true” in test/unit/models/authorization_details_test.rb"
+[rar-longest]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L253 "Proven by “a declaration remembers for at most 400 days” in test/integration/rich_authorization_requests_test.rb"
+[rar-every-time]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L88 "Proven by “a type that is not remembered is asked about every time, even after allowing the client before” in test/integration/rich_authorization_requests_test.rb"
+[rar-discovery]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L59 "Proven by “discovery lists the types an approved client declared” in test/integration/rich_authorization_requests_test.rb"
+[rar-pushed]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L166 "Proven by “a pushed request carries details, and a bad one is refused at the push” in test/integration/rich_authorization_requests_test.rb"
+[rar-undeclared]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L95 "Proven by “a type nobody declared is refused back to the client” in test/integration/rich_authorization_requests_test.rb"
+[rar-unregistered]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L102 "Proven by “a type the client did not register is refused” in test/integration/rich_authorization_requests_test.rb"
+[rar-entry]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L110 "Proven by “an entry its schema does not allow is refused” in test/integration/rich_authorization_requests_test.rb"
+[rar-ceiling]: https://github.com/masksrb/masks/blob/main/test/unit/models/authorization_details_test.rb#L19 "Proven by “there is a ceiling on how many entries and how many bytes” in test/unit/models/authorization_details_test.rb"
+[rar-machine]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L230 "Proven by “client_credentials refuses authorization details” in test/integration/rich_authorization_requests_test.rb"
+[rar-screen]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L65 "Proven by “the person sees each detail with its label before allowing it” in test/integration/rich_authorization_requests_test.rb"
+[rar-kept]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L188 "Proven by “a type declared to be remembered is not asked about again until it expires” in test/integration/rich_authorization_requests_test.rb"
+[rar-mixed]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L219 "Proven by “one entry that is not kept makes the screen ask about every entry” in test/integration/rich_authorization_requests_test.rb"
+[rar-skips]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L245 "Proven by “a client that skips consent still asks about details nobody remembered” in test/integration/rich_authorization_requests_test.rb"
+[rar-revoked]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L204 "Proven by “remembered details are listed on the consent, and revoking the app forgets them” in test/integration/rich_authorization_requests_test.rb"
+[rar-tokens]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L75 "Proven by “granted details reach the token response, the access token, and introspection” in test/integration/rich_authorization_requests_test.rb"
+[rar-narrow]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L125 "Proven by “the token request may narrow the details, and never widen them” in test/integration/rich_authorization_requests_test.rb"
+[rar-refresh]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L144 "Proven by “a refreshed token keeps the details that were granted” in test/integration/rich_authorization_requests_test.rb"
+[rar-exchange]: https://github.com/masksrb/masks/blob/main/test/integration/rich_authorization_requests_test.rb#L153 "Proven by “an exchange carries the details and cannot widen them” in test/integration/rich_authorization_requests_test.rb"

@@ -103,6 +103,21 @@ module Masks
         assert_equal 429, statuses.last
       end
 
+      test "each API answers 429 once its budget is spent" do
+        { token: %w[post /token], pushed_authorization: %w[post /par], device_authorization: %w[post /device_authorization],
+          introspection: %w[post /introspect], revocation: %w[post /revoke], enrollment: %w[post /enrollments],
+          scim: %w[get /scim/v2/Users], signal: %w[post /ssf/events], saml: %w[get /saml/sso],
+          forward_auth: %w[get /forward-auth/start] }.each do |budget, (verb, path)|
+          Throttle.limit(budget).times do
+            process(verb, path)
+            assert_not_equal 429, response.status, "#{path} refused a request inside its budget"
+          end
+
+          process(verb, path)
+          assert_equal 429, response.status, "#{path} went past its budget"
+        end
+      end
+
       test "rewording the identifier does not open a fresh budget for the same account" do
         limit = Throttle.limit(:account_attempt)
         nickname = @actor.nickname
