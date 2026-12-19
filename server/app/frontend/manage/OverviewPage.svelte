@@ -30,6 +30,7 @@
         id action label createdAt ipAddress location details notes grave
         actor { uuid identifier }
         by { uuid identifier }
+        byClient { clientId name }
         client { clientId name }
         device { id label }
       }

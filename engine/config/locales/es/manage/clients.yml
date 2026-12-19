@@ -24,7 +24,7 @@ es:
       slug: "Nombre que usa para masks"
       hints:
         preset: "masks rellena sus URI de redirección y sus alcances, y muestra qué escribir en su configuración. Aquí el nombre es opcional."
-        service: "Pide su propio token al endpoint de tokens con client_credentials. No tiene ningún actor detrás, así que nunca tiene openid, profile, email ni masks:manage."
+        service: "Pide su propio token al endpoint de tokens con client_credentials. No tiene ningún actor detrás, así que nunca tiene openid, profile ni email. Para que use la API de administración, dale un rol de administración en su pestaña Acceso."
         saml: "Envía actores aquí con una AuthnRequest de SAML, y masks devuelve una aserción firmada. Pega sus metadatos para rellenar el resto."
         app: "Envía actores a iniciar sesión y recibe un token en su nombre."
       metadata: "Sus metadatos"

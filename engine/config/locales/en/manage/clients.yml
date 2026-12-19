@@ -24,7 +24,7 @@ en:
       slug: "Name it uses for masks"
       hints:
         preset: "masks fills in its redirect URIs and scopes, and shows what to enter in its settings. Name is optional here."
-        service: "It asks the token endpoint for its own token with client_credentials. No actor is behind it, so it never holds openid, profile, email or masks:manage."
+        service: "It asks the token endpoint for its own token with client_credentials. No actor is behind it, so it never holds openid, profile, or email. To let it use the manage API, give it a manage role on its Access tab."
         saml: "It sends actors here with a SAML AuthnRequest, and masks posts a signed assertion back. Paste its metadata to fill the rest in."
         app: "It sends actors to sign in and is handed a token on their behalf."
       metadata: "Its metadata"

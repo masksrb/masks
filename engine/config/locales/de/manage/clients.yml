@@ -24,7 +24,7 @@ de:
       slug: "Name, den er für masks verwendet"
       hints:
         preset: "masks füllt seine Redirect-URIs und Scopes aus und zeigt, was in seinen Einstellungen einzutragen ist. Der Name ist hier optional."
-        service: "Er fordert am Token-Endpunkt mit client_credentials sein eigenes Token an. Hinter ihm steht kein Akteur, daher erhält er nie openid, profile, email oder masks:manage."
+        service: "Er fordert am Token-Endpunkt mit client_credentials sein eigenes Token an. Hinter ihm steht kein Akteur, daher erhält er nie openid, profile oder email. Damit er die Verwaltungs-API nutzen kann, geben Sie ihm im Tab „Zugriff“ eine Verwaltungsrolle."
         saml: "Er schickt Akteure mit einem SAML-AuthnRequest hierher, und masks sendet eine signierte Assertion zurück. Fügen Sie seine Metadaten ein, um den Rest auszufüllen."
         app: "Er schickt Akteure zur Anmeldung und erhält in deren Namen ein Token."
       metadata: "Seine Metadaten"

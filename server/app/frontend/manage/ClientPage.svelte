@@ -32,7 +32,7 @@
         tokenEndpointAuthMethod applicationType clientUri logoUri tosUri policyUri logoUrl(size: 128)
         subjectType sectorIdentifierUri
         redirectUris postLogoutRedirectUris grantTypes responseTypes resources
-        requiredScopes allowedScopes allowedGroups forwardAuthRules
+        requiredScopes allowedScopes manageRoles allowedGroups forwardAuthRules
         backchannelLogoutUri backchannelLogoutSessionRequired
         requirePushedAuthorizationRequests requireSignedRequestObject consentRequired appPasswords jwks jwksUri
         authorizationDetailsTypes authorizationDetailsSchemas consentLifetime
@@ -43,6 +43,7 @@
           id action label createdAt ipAddress location details notes grave
           actor { uuid identifier }
           by { uuid identifier }
+          byClient { clientId name }
           device { id label }
         }
         approvedBy { identifier }
@@ -225,7 +226,7 @@
     act(
       `mutation Update(
         $clientId: ID!, $name: String, $requiredScopes: [String!], $allowedScopes: [String!],
-        $backchannelLogoutUri: String, $redirectUris: [String!],
+        $manageRoles: [String!], $backchannelLogoutUri: String, $redirectUris: [String!],
         $postLogoutRedirectUris: [String!], $resources: [String!],
         $requirePushedAuthorizationRequests: Boolean, $consentRequired: Boolean,
         $signInPolicy: ID, $grantTypes: [String!], $jwksUri: String,
@@ -241,7 +242,7 @@
       ) {
         updateClient(
           clientId: $clientId, name: $name, requiredScopes: $requiredScopes,
-          allowedScopes: $allowedScopes, backchannelLogoutUri: $backchannelLogoutUri,
+          allowedScopes: $allowedScopes, manageRoles: $manageRoles, backchannelLogoutUri: $backchannelLogoutUri,
           redirectUris: $redirectUris, postLogoutRedirectUris: $postLogoutRedirectUris,
           resources: $resources,
           requirePushedAuthorizationRequests: $requirePushedAuthorizationRequests,
@@ -302,6 +303,32 @@
   }
 
   const unattended = $derived(client?.grantTypes.includes("client_credentials") ?? false);
+
+  const MANAGE_ROLES = [
+    ["masks:manage:read", t("client.manage_roles.read")],
+    ["masks:manage:support", t("client.manage_roles.support")],
+    ["masks:manage:security", t("client.manage_roles.security")],
+    ["masks:manage", t("client.manage_roles.owner")],
+  ];
+
+  const machine = $derived(
+    unattended &&
+      Boolean(client?.approvedAt) &&
+      !client.dynamic &&
+      !client.enrolledBy &&
+      client.tokenEndpointAuthMethod !== "none",
+  );
+
+  function hold(role, on) {
+    if (on && role === "masks:manage" && !confirm(t("client.confirm.manage_role", { name: client.name }))) {
+      load();
+      return;
+    }
+
+    const held = client.manageRoles.filter((one) => one !== role);
+
+    update({ manageRoles: on ? [...held, role] : held }, t("client.notices.manage_roles"));
+  }
 
   const granting = (grant, on) =>
     on ? [...new Set([...client.grantTypes, grant])] : client.grantTypes.filter((held) => held !== grant);
@@ -525,6 +552,24 @@
             rules={client.forwardAuthRules}
             onsave={(forwardAuthRules) => update({ forwardAuthRules }, t("forward_auth_rules.saved"))}
           />
+        {/if}
+
+        {#if machine}
+          <Section row title={t("client.manage_roles.title")} lede={t("client.manage_roles.lede")}>
+            <div class="flex flex-col gap-1">
+              {#each MANAGE_ROLES as [role, label] (role)}
+                <label class="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    class="checkbox checkbox-sm"
+                    checked={client.manageRoles.includes(role)}
+                    onchange={(event) => hold(role, event.currentTarget.checked)}
+                  />
+                  {label} <code class="hint font-mono">{role}</code>
+                </label>
+              {/each}
+            </div>
+          </Section>
         {/if}
 
         <Section row title={t("client.scopes.title")}>

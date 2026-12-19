@@ -63,6 +63,7 @@ es:
         signs_assertions: "Ahora firma sus propias aserciones. Su secreto ya no funciona."
         uses_secret: "Ahora usa un secreto. Rota uno para dárselo."
         grants: "Concesiones cambiadas."
+        manage_roles: "Roles de administración cambiados."
         entity_id: "Entity ID guardado."
         certificate_saved: "Certificado guardado."
         certificate_removed: "Certificado eliminado."
@@ -95,6 +96,7 @@ es:
         declared: "Esas declaraciones no son JSON."
         attributes: "Escribe un atributo = claim en cada línea."
       confirm:
+        manage_role: "¿Permitir que %{name} cambie todo en este inquilino? Cualquiera que tenga su secreto o su clave podrá hacer lo mismo."
         subject: "Todos reciben un identificador distinto en este cliente. No reconocerá a nadie que ya conozca. ¿Cambiarlo?"
         restore: "¿Restaurar este cliente? Podrá volver a iniciar la sesión de actores de inmediato."
         rotate: "¿Emitir un secreto nuevo? El que está en uso deja de funcionar de inmediato."
@@ -167,6 +169,13 @@ es:
         roles: "Roles de organización"
         only: "Solo %{groups} pueden iniciar sesión."
         everyone: "Todos pueden iniciar sesión."
+      manage_roles:
+        title: "Roles de administración"
+        lede: "Lo que este cliente puede hacer con la API de administración cuando inicia sesión por sí mismo. Solo un gestor con masks:manage puede cambiarlo. Quitar un rol también detiene los tokens ya emitidos."
+        read: "Ver la configuración y la actividad"
+        support: "Ayudar a las personas con sus cuentas"
+        security: "Cambiar claves, clientes, proveedores y políticas"
+        owner: "Cambiar todo"
       scopes:
         title: "Alcances"
         always: "Siempre concedidos"

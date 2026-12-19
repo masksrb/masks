@@ -11,7 +11,8 @@
   const same = (one, other) =>
     one.action === other.action &&
     one.actor?.uuid === other.actor?.uuid &&
-    one.client?.clientId === other.client?.clientId;
+    one.client?.clientId === other.client?.clientId &&
+    one.byClient?.clientId === other.byClient?.clientId;
 
   const runs = $derived(
     events.reduce((held, event) => {
@@ -61,6 +62,11 @@
             <span class="hint">
               {t("events.by")}
               <Link to={`/actors/${event.by.uuid}`} class="link link-hover">{event.by.identifier}</Link>
+            </span>
+          {:else if event.byClient}
+            <span class="hint">
+              {t("events.by")}
+              <Link to={`/clients/${event.byClient.clientId}`} class="link link-hover">{event.byClient.name}</Link>
             </span>
           {/if}
 

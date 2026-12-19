@@ -63,6 +63,7 @@ de:
         signs_assertions: "Er signiert seine Assertions jetzt selbst. Sein Secret funktioniert nicht mehr."
         uses_secret: "Er verwendet jetzt ein Secret. Rotieren Sie eines, um es ihm zu geben."
         grants: "Grants geändert."
+        manage_roles: "Verwaltungsrollen geändert."
         entity_id: "Entity-ID gespeichert."
         certificate_saved: "Zertifikat gespeichert."
         certificate_removed: "Zertifikat entfernt."
@@ -95,6 +96,7 @@ de:
         declared: "Diese Deklarationen sind kein JSON."
         attributes: "Schreiben Sie pro Zeile ein Attribut = Claim."
       confirm:
+        manage_role: "Darf %{name} alles in diesem Mandanten ändern? Wer sein Secret oder seinen Schlüssel besitzt, kann das dann ebenfalls."
         subject: "Alle erhalten bei diesem Client eine andere Kennung. Er erkennt niemanden wieder, den er bereits kennt. Ändern?"
         restore: "Diesen Client wiederherstellen? Er kann sofort wieder Akteure anmelden."
         rotate: "Ein neues Secret ausstellen? Das verwendete funktioniert sofort nicht mehr."
@@ -167,6 +169,13 @@ de:
         roles: "Organisationsrollen"
         only: "Nur %{groups} dürfen sich anmelden."
         everyone: "Alle dürfen sich anmelden."
+      manage_roles:
+        title: "Verwaltungsrollen"
+        lede: "Was dieser Client über die Verwaltungs-API tun darf, wenn er sich als er selbst anmeldet. Nur ein Verwalter mit masks:manage kann dies ändern. Eine entzogene Rolle gilt auch für bereits ausgestellte Tokens nicht mehr."
+        read: "Einstellungen und Aktivität einsehen"
+        support: "Personen bei ihren Konten helfen"
+        security: "Schlüssel, Clients, Anbieter und Richtlinien ändern"
+        owner: "Alles ändern"
       scopes:
         title: "Scopes"
         always: "Immer gewährt"

@@ -63,6 +63,7 @@ fr:
         signs_assertions: "Il signe désormais ses propres assertions. Son secret ne fonctionne plus."
         uses_secret: "Il utilise désormais un secret. Renouvelez-en un pour le lui transmettre."
         grants: "Autorisations modifiées."
+        manage_roles: "Rôles de gestion modifiés."
         entity_id: "Entity ID enregistré."
         certificate_saved: "Certificat enregistré."
         certificate_removed: "Certificat supprimé."
@@ -95,6 +96,7 @@ fr:
         declared: "Ces déclarations ne sont pas du JSON."
         attributes: "Écrivez un attribut = claim par ligne."
       confirm:
+        manage_role: "Autoriser %{name} à tout modifier dans ce locataire ? Toute personne qui détient son secret ou sa clé pourra faire de même."
         subject: "Chaque acteur reçoit un identifiant différent auprès de ce client. Il ne reconnaîtra plus personne qu’il connaît déjà. Modifier ?"
         restore: "Restaurer ce client ? Il pourra de nouveau connecter des acteurs immédiatement."
         rotate: "Émettre un nouveau secret ? Celui en cours d’utilisation cesse de fonctionner immédiatement."
@@ -167,6 +169,13 @@ fr:
         roles: "Rôles d’organisation"
         only: "Seuls %{groups} peuvent se connecter."
         everyone: "Tout le monde peut se connecter."
+      manage_roles:
+        title: "Rôles de gestion"
+        lede: "Ce que ce client peut faire via l’API de gestion lorsqu’il se connecte en son propre nom. Seul un gestionnaire qui détient masks:manage peut les modifier. Retirer un rôle arrête aussi les jetons déjà émis."
+        read: "Consulter les paramètres et l’activité"
+        support: "Aider les personnes avec leur compte"
+        security: "Modifier les clés, clients, fournisseurs et politiques"
+        owner: "Tout modifier"
       scopes:
         title: "Portées"
         always: "Toujours accordées"

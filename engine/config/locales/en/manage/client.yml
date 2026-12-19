@@ -63,6 +63,7 @@ en:
         signs_assertions: "It signs its own assertions now. Its secret no longer works."
         uses_secret: "It uses a secret now. Rotate one to hand it."
         grants: "Grants changed."
+        manage_roles: "Manage roles changed."
         entity_id: "Entity ID saved."
         certificate_saved: "Certificate saved."
         certificate_removed: "Certificate removed."
@@ -95,6 +96,7 @@ en:
         declared: "Those declarations are not JSON."
         attributes: "Write one attribute = claim on each line."
       confirm:
+        manage_role: "Let %{name} change everything on this tenant? Anyone who holds its secret or key can do the same."
         subject: "Everybody gets a different identifier at this client. It will not recognize anybody it already knows. Change it?"
         restore: "Restore this client? It can sign actors in again immediately."
         rotate: "Issue a new secret? The one in use stops working immediately."
@@ -167,6 +169,13 @@ en:
         roles: "Organization roles"
         only: "Only %{groups} may sign in."
         everyone: "Everyone may sign in."
+      manage_roles:
+        title: "Manage roles"
+        lede: "What this client may do through the manage API when it signs in as itself. Only a manager holding masks:manage can change these. Taking one away stops tokens already issued."
+        read: "See settings and activity"
+        support: "Help people with their accounts"
+        security: "Change keys, clients, providers, and policies"
+        owner: "Change everything"
       scopes:
         title: "Scopes"
         always: "Always granted"
