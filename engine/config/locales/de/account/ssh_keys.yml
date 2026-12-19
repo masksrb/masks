@@ -41,6 +41,9 @@ de:
   profiles:
     login_name: "Ihr Spitzname ist Ihr Name auf Linux-Servern, daher kann ihn nur ein Verwalter ändern."
   events:
+    details:
+      fingerprint: "Fingerabdruck"
+      key: "Schlüssel"
     actions:
       ssh_key:
         added: "SSH-Schlüssel hinzugefügt"

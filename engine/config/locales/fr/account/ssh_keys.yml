@@ -41,6 +41,9 @@ fr:
   profiles:
     login_name: "Votre pseudo est votre nom sur les serveurs Linux, donc seul un gestionnaire peut le changer."
   events:
+    details:
+      fingerprint: "Empreinte"
+      key: "Clé"
     actions:
       ssh_key:
         added: "Clé SSH ajoutée"

@@ -41,6 +41,9 @@ es:
   profiles:
     login_name: "Tu apodo es tu nombre en los servidores Linux, así que solo un gestor puede cambiarlo."
   events:
+    details:
+      fingerprint: "Huella"
+      key: "Clave"
     actions:
       ssh_key:
         added: "Clave SSH añadida"

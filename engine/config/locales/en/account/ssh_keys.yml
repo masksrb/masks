@@ -41,6 +41,9 @@ en:
   profiles:
     login_name: "Your nickname is your name on Linux servers, so only a manager can change it."
   events:
+    details:
+      fingerprint: "Fingerprint"
+      key: "Key"
     actions:
       ssh_key:
         added: "SSH key added"
