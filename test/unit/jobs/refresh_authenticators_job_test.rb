@@ -21,6 +21,8 @@ module Masks
           @status_reports = []
           @metadata_statement = statement
         end
+
+        def attestation_root_certificates = nil
       end
 
       class FakeStore

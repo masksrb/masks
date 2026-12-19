@@ -13,6 +13,8 @@ module Masks
           @description = description
           @icon = icon
         end
+
+        def attestation_root_certificates = nil
       end
 
       class FakeReport
