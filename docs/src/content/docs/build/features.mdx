@@ -673,6 +673,9 @@ scopes = openid profile email groups
 role_attribute_path = contains(groups[*], 'admins') && 'Admin' || 'Viewer'
 ```
 
+To send an app the same groups under another name, such as `roles`, see
+[profile fields](#choosing-what-a-client-gets).
+
 ### Automatic groups
 
 A group can fill itself. Open the group under **Settings**, then **General**, then **Groups**, and
@@ -740,6 +743,48 @@ recorded as `access.granted` or `access.declined` in their activity. Both emails
 under **Settings**, then **Emails**. Requests older than 30 days are removed by the nightly cleanup.
 
 ## Accounts
+
+### Profile fields
+
+A tenant can keep its own fields about each actor, such as a department or a badge number.
+
+To add one, a manager holding `masks:manage:security` or `masks:manage`:
+
+1. Opens **Settings**, then **General**, then **Profile fields**.
+2. Enters a name and chooses **Add field**. The key is made from the name and never changes.
+3. Turns on **Holds several values** for a field that holds a list.
+4. Turns on **People fill it in on their account page** to let each person set their own value.
+   Otherwise only managers and directories write it.
+5. Fills it in for each actor, on the actor's **Profile** tab under **More about them**.
+
+A value is text of up to 1024 characters on one line. A value in a list cannot hold a comma. Deleting
+a field deletes every actor's value, and clients stop getting it.
+
+A directory writes the fields over [SCIM](/build/sso-saml/#profile-fields).
+[`MASKS_CONFIG`](/build/self-hosting/#declared-apps) declares them.
+
+:::caution
+A person can write anything in a field that they fill in. Do not let an app decide what somebody may
+do from such a field.
+:::
+
+#### Choosing what a client gets
+
+A client gets no profile field until a manager chooses it:
+
+1. Open the client, then **Access**, then **What it gets**.
+2. Choose **Add a field**, and pick a profile field or **Groups**.
+3. Enter the name to send it under, then choose **Save**.
+
+| Client | Where the name goes |
+| --- | --- |
+| OpenID Connect | A claim in the ID token and in the userinfo answer. A list is an array. An empty field is left out. |
+| Behind [forward auth](/build/forward-auth/#more-headers) | A response header. A list is joined with commas. An empty field is an empty header. |
+| [SAML](/build/sso-saml/#assertions) | An attribute. An empty field is left out. |
+
+These are sent whatever scopes the client asked for, and the consent page does not list them. masks
+refuses a name that a standard, masks, or a proxy already uses, such as `sub`, `groups`, or
+`Remote-User`.
 
 ### Suspending and deleting
 
@@ -868,6 +913,9 @@ rename or by deleting the account, is held for 30 days.
   nickname, so the hold keeps a new account from being taken for the old one.
 - A manager or a directory can give the held nickname to someone else at once.
 
+While the tenant serves [Linux accounts](/build/linux/), only a manager or a directory changes a
+nickname.
+
 Accounts a directory provisions over SCIM keep the name and addresses the directory gives them.
 
 When a manager changes someone's confirmed email address in `/manage`, masks mails the old address
@@ -880,7 +928,8 @@ A person downloads everything masks holds about them as a JSON file. They choose
 
 The file holds:
 
-- their profile
+- their profile, with the tenant's own [profile fields](#profile-fields)
+- their Linux ids and SSH public keys
 - which factors they use
 - their passkeys
 - their organizations and roles
@@ -889,7 +938,7 @@ The file holds:
 - their devices
 - every event about them that the tenant still keeps
 
-It holds no password hash, authenticator secret, backup code, token, or key.
+It holds no password hash, authenticator secret, backup code, token, or private key.
 
 - masks records each download as `account.exported`.
 - masks emails the person, unless they turned off the **Account** group under

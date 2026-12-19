@@ -227,12 +227,37 @@ The account password is never accepted here, and neither is an app password made
 client. The client's **Accept app passwords** has to be on. A wrong app password counts against
 the account's sign-in limits, and masks answers 429 once they are reached.
 
+## More headers
+
+To send the app a [profile field](/build/features/#choosing-what-a-client-gets) or the groups under
+another name:
+
+1. Open the client, then **Access**, then **What it gets**.
+2. Add each header, such as `X-Department`.
+3. Add the same name to the headers the proxy copies from masks:
+
+   | Proxy | Where |
+   | --- | --- |
+   | Caddy | `copy_headers` |
+   | Traefik | `authResponseHeaders` |
+   | nginx | an `auth_request_set` line and a `proxy_set_header` line |
+
+masks answers with every one of these headers each time it lets a request through. A header is empty
+when there is no value, or when a rule let the request in with nobody signed in. A proxy that copies
+the header then replaces any copy the browser sent.
+
+:::caution
+A header that the proxy does not copy reaches the app as the browser sent it. Add a header to the
+proxy before the app reads it.
+:::
+
 ## Trusted headers
 
 The app can trust `Remote-User` only because the proxy sets it. Set up two things:
 
 1. Make sure nothing reaches the app except through the proxy.
-2. Make the proxy drop any `Remote-` header a browser sends, before it adds the headers masks
+2. Make the proxy drop any `Remote-` header, and any header from **What it gets**, that a browser
+   sends, before it adds the headers masks
    answered with.
 
 A nickname that an actor gives up is held for 30 days, so a new account cannot become the old

@@ -268,6 +268,8 @@ second factor was used.
   `preferred_username`, named after the claims they hold.
 - masks releases only what the actor's `openid profile email` consent covers.
 - masks releases an email address only once it is confirmed, as an attribute or as the NameID.
+- **What it gets**, on the client's **Access** tab, adds [profile
+  fields](/build/features/#choosing-what-a-client-gets) and groups.
 
 masks does not support encrypted assertions, the artifact and SOAP bindings, or choosing an
 assertion consumer service by index.
@@ -436,6 +438,32 @@ Every change is recorded in the actor's activity, marked as SCIM.
 - `bulkId:ada` stands for the id of the resource that the operation named `ada` creates. That
   operation can come later in the list. masks runs it first. A `bulkId` that names nothing, or an
   operation that failed, answers `409`.
+
+### Profile fields
+
+Once a tenant has its own [profile fields](/build/features/#profile-fields), a directory reads and
+writes them under an extension schema. Each attribute is named after the field's key:
+
+```json
+{
+  "schemas": [
+    "urn:ietf:params:scim:schemas:core:2.0:User",
+    "urn:ietf:params:scim:schemas:extension:masks:2.0:User"
+  ],
+  "userName": "ada@example.com",
+  "urn:ietf:params:scim:schemas:extension:masks:2.0:User": {
+    "department": "Research",
+    "badges": ["north", "south"]
+  }
+}
+```
+
+- A `PATCH` path names one field, as in
+  `urn:ietf:params:scim:schemas:extension:masks:2.0:User:department`.
+- A `PUT` that includes the extension clears each field it leaves out. A `PUT` without the extension
+  changes none of them.
+- `/Schemas` lists the fields. An attribute that names no field is ignored.
+- A [directory for one organization](#per-organization-directories) neither reads nor writes them.
 
 ### Per-organization directories
 
