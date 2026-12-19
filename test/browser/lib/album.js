@@ -10,7 +10,7 @@ const CHANGING = [
   [/\b[A-Z2-7]{4}( [A-Z2-7]{4}){3,}\b/g, "<key>"],
   [/secret=[A-Z2-7]+/g, "secret=<key>"],
   [/\b[0-9a-f]{16}\b/g, "<code>"],
-  [/Chrome on \w+/g, "Chrome on <system>"],
+  [/Chrome on [\w/]+/g, "Chrome on <system>"],
   [/localhost:\d+/g, "localhost"],
 ];
 
