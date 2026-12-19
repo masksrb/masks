@@ -25,6 +25,6 @@
   - link "Download them":
     - /url: data:text/plain;charset=utf-8,…
   - button "Add another way"
-  - checkbox "I saved my backup codes" [checked]
+  - checkbox "I saved my backup codes" [checked] [required]
   - text: I saved my backup codes
   - button "Continue"
