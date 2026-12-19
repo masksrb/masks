@@ -78,8 +78,8 @@ class Browser
     page = get(path_of(url))
     fail!("the handshake screen answered #{page.code}: #{page.body[0, 300]}") unless page.code == "200"
 
-    hid = page.body[/name="hid"[^>]*value="([^"]+)"/, 1] || page.body[/value="([^"]+)"[^>]*name="hid"/, 1]
-    shown = page.body[/name="shown"[^>]*value="([^"]+)"/, 1] || page.body[/value="([^"]+)"[^>]*name="shown"/, 1]
+    hid = field(page.body, "hid")
+    shown = field(page.body, "shown")
     fail!("the handshake screen has no form to approve: #{page.body[0, 500]}") if hid.nil? || shown.nil?
 
     sleep HANDSHAKE_WAIT
@@ -90,6 +90,12 @@ class Browser
     fail!("approving the handshake answered #{response.code}: #{response.body[0, 300]}") unless response.code.start_with?("3")
 
     response["location"]
+  end
+
+  def field(body, name)
+    input = body.scan(/<input\b[^<>]*>/).find { |tag| tag.include?(%(name="#{name}")) }
+
+    input && input[/\bvalue="([^"]+)"/, 1]
   end
 
   def authorize(url)
