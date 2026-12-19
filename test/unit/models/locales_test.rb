@@ -12,6 +12,26 @@ module Masks
         assert_equal I18n.default_locale, Locales.negotiate("it-CH,it;q=0.9")
       end
 
+      test "a language Rails knows and masks has no wording for is passed over" do
+        with_locales(%i[en-US en-AU en it]) do
+          assert_equal :en, Locales.negotiate("en-US,en;q=0.9")
+          assert_equal :en, Locales.negotiate("en-GB")
+          assert_equal :en, Locales.negotiate("it-IT,it;q=0.9")
+          assert_equal %i[en], Locales.available
+        end
+      end
+
+      test "a language an app adds wording for is spoken" do
+        with_locales(%i[en it]) do
+          I18n.backend.store_translations(:it, logins: { page: { title: "Accedi" } })
+
+          assert_equal :it, Locales.negotiate("it-IT,it;q=0.9")
+        end
+      ensure
+        I18n.reload!
+        I18n.backend.eager_load!
+      end
+
       test "quality decides the order, not the order in the header" do
         with_locales(%i[en fr]) do
           assert_equal :fr, Locales.negotiate("en;q=0.2, fr;q=0.9")

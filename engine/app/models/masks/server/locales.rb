@@ -3,15 +3,16 @@ module Masks
     module Locales
       LONGEST = 512
       TAG = /\A[a-z]{1,8}(?:-[a-z0-9]{1,8})*\z/
+      WORDING = %w[logins.page logins.identify logins.shared].freeze
       QUALITY = /\Aq=(\d(?:\.\d{1,3})?)\z/i
 
       class << self
         def available
-          I18n.available_locales
+          I18n.available_locales.select { |locale| worded?(locale) }
         end
 
         def negotiate(header, asked: nil)
-          chosen(asked.to_s.split) || chosen(requested(header)) || I18n.default_locale
+          chosen(asked.to_s.split) || chosen(requested(header)) || chosen([ tag(I18n.default_locale) ]) || :en
         end
 
         def tag(locale = I18n.locale)
@@ -42,12 +43,14 @@ module Masks
           end
 
           def match(tag)
-            exact = available.find { |locale| self.tag(locale).downcase == tag }
-            return exact if exact
-
             language = tag.split("-").first
+            spoken = I18n.available_locales.select { |locale| tag(locale).downcase.split("-").first == language && worded?(locale) }
 
-            available.find { |locale| self.tag(locale).downcase.split("-").first == language }
+            spoken.find { |locale| tag(locale).downcase == tag } || spoken.find { |locale| tag(locale).downcase == language } || spoken.first
+          end
+
+          def worded?(locale)
+            WORDING.any? { |key| I18n.exists?(key, locale, fallback: false) }
           end
       end
     end

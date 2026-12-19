@@ -197,6 +197,18 @@ class EngineModeTest
 end
 
 class EngineModeTest
+  test "a browser in a language Rails knows and masks does not is answered in words" do
+    assert_includes I18n.available_locales, :"en-US"
+
+    [ "en-US,en;q=0.9", "it-IT,it;q=0.9", "pt-BR" ].each do |header|
+      get "/auth/login", headers: { "Accept-Language" => header }
+
+      assert_response :success
+      assert_equal "en", response.headers["Content-Language"], header
+      assert_no_match(/translation.missing/i, response.body, header)
+    end
+  end
+
   test "a masked path sends a signed-out visitor to sign in and back" do
     get "/private"
 

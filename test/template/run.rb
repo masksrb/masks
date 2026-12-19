@@ -86,7 +86,10 @@ class Browser
   private
 
     def get(path)
-      request(Net::HTTP::Get.new(path, "Accept" => "text/html"))
+      page = request(Net::HTTP::Get.new(path, "Accept" => "text/html", "Accept-Language" => "en-US,en;q=0.9"))
+      raise Failed, "#{path} has a translation missing" if page.body.to_s.match?(/translation.missing/i)
+
+      page
     end
 
     def post(path, event, **fields)
