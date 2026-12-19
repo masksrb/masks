@@ -6,4 +6,6 @@ h2 Links
 h2 Dynamic registration
 h2 Signing keys
 h2 Groups
+h2 Profile fields
 h2 Domains
+h2 Tenant file
