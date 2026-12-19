@@ -195,6 +195,7 @@ export default defineConfig({
           { label: "Features", slug: "build/features" },
           { label: "Organizations", slug: "build/organizations" },
           { label: "Themes", slug: "build/themes" },
+          { label: "Extending masks", slug: "build/extending" },
           { label: "Security", slug: "build/security" },
           { label: "Single sign-on and SAML", slug: "build/sso-saml" },
           { label: "LDAP", slug: "build/ldap" },

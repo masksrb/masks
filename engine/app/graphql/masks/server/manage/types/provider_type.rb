@@ -6,6 +6,10 @@ module Masks
           field :key, ID, null: false
           field :name, String, null: false
           field :protocol, String, null: false
+          field :protocol_family, String,
+                description: "The built-in protocol this one works as: oidc, oauth2, saml, or mcp."
+          field :protocol_name, String,
+                description: "The name a registered protocol was given. null for a built-in protocol."
           field :preset, String
           field :authorization_url, String
           field :token_url, String

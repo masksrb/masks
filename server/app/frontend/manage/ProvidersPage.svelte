@@ -18,7 +18,7 @@
   const router = useRouter();
 
   const FIELDS = `
-    key name protocol role trustsEmail receivesSignals delegates tokenAuthMethod secretHeld privateKeyHeld
+    key name protocol protocolFamily protocolName role trustsEmail receivesSignals delegates tokenAuthMethod secretHeld privateKeyHeld
     connections signedIn emailDomains archivedAt createdAt
     organization { key name }
   `;
@@ -92,13 +92,13 @@
               <div class="hint truncate text-xs">
                 <span class="font-mono">{provider.key}</span>
                 {#if provider.organization}· {provider.organization.name}{/if}
-                <span class="md:hidden">· {protocolName(provider.protocol)}</span>
+                <span class="md:hidden">· {protocolName(provider)}</span>
               </div>
             </td>
             <td class="hidden text-sm whitespace-nowrap md:table-cell">
-              {protocolName(provider.protocol)}
+              {protocolName(provider)}
               <div class="hint text-xs">
-                {provider.protocol === "mcp"
+                {provider.protocolFamily === "mcp"
                   ? t("providers.roles.never")
                   : provider.role === "delegate"
                     ? t("providers.roles.owns")

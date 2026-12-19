@@ -123,6 +123,7 @@ things from the environment. Everything else is off until a variable turns it on
 | `MASKS_CONFIG`                                                | A [declared file](/build/self-hosting/#declared-apps), applied by `bin/rails masks:tenants`. |
 | `MASKS_RECOVER`                                               | Get back into a [locked account](/build/self-hosting/#account-recovery). |
 | `MASKS_THEMES_PATH`                                           | Style the sign-in pages with [themes](/build/themes/). |
+| `MASKS_PRESETS_PATH`                                          | Add [presets](/build/extending/#add-a-preset) for providers and apps. |
 
 [Environment variables](/reference/environment/#server) lists every one. Variables that belong to
 the container image, such as `POSTGRES_HOST` and `RAILS_FORCE_SSL`, are not read by the gem: your

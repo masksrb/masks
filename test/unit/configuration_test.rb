@@ -30,6 +30,17 @@ module Masks
         config
       end
 
+      test "a presets path that is not a folder is refused at boot" do
+        config = Configuration.defaults
+        config.presets_path = "/nowhere/presets"
+
+        error = assert_raises(RuntimeError) do
+          Configuration.validate!(config, local: true, building: false, cache_store: :solid_cache_store)
+        end
+
+        assert_match "MASKS_PRESETS_PATH names /nowhere/presets", error.message
+      end
+
       test "a setting the environment leaves unset comes from the credentials, parsed as the variable is" do
         config = Configuration.defaults(credentials: { "mode" => "engine", setup_token: "a-token-kept-in-credentials", ldap_port: 3390,
                                                        release_check: true, smtp_address: "smtp.example.com", smtp_password: "hunter2" })

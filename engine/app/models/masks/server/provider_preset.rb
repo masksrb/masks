@@ -3,6 +3,8 @@ module Masks
     class ProviderPreset
       class Unusable < StandardError; end
 
+      include PresetCatalog
+
       VARIABLES = {
         "domain" => /\A[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+(:\d{1,5})?\z/i,
         "tenant" => /\A[a-z0-9][a-z0-9.-]{0,127}\z/i,
@@ -14,6 +16,18 @@ module Masks
         scopes subject_claim claims trusts_email token_auth_method response_mode authorize_params name_id_format
         delegated_scopes delegation_params resource_url
       ].freeze
+
+      FOLDER = "providers".freeze
+      NEEDS = %w[client_secret team_id key_id private_key metadata resource_url].freeze
+      DEFAULT_NEEDS = { Provider::SAML => %w[metadata], Provider::MCP => %w[resource_url] }.freeze
+      REQUIRED = %i[name protocol].freeze
+      FIELDS = {
+        name: :text, protocol: :text, guide: :url, asks: :list, needs: :list, defaults: :values, trusts_email: :flag,
+        issuer: :url, authorization_url: :url, token_url: :url, userinfo_url: :url, emails_url: :url, jwks_uri: :url,
+        resource_url: :url, scopes: :scopes, subject_claim: :text, claims: :values, token_auth_method: :text,
+        response_mode: :text, authorize_params: :values, name_id_format: :text, delegated_scopes: :scopes,
+        delegation_params: :values
+      }.freeze
 
       ALL = [
         {
@@ -174,34 +188,44 @@ module Masks
       ].map(&:freeze).freeze
 
       class << self
-        def all
-          ALL.map { |definition| new(definition) }
-        end
+        private
 
-        def find(key)
-          definition = ALL.find { |held| held[:key] == key.to_s }
+          def registered
+            Extensions.provider_presets
+          end
 
-          definition && new(definition)
-        end
+          def built_in
+            ALL + Extensions.protocols.each_value.map do |protocol|
+              { key: protocol.key, name: protocol.name, protocol: protocol.key, custom: true }.freeze
+            end
+          end
+
+          def check!(held, where)
+            asks = held.fetch(:asks, [])
+
+            within!(held[:protocol], Provider.protocols, "#{where}: protocol")
+            within!(asks, VARIABLES.keys, "#{where}: asks")
+            within!(held[:needs], NEEDS, "#{where}: needs")
+            within!(held[:defaults]&.keys, asks, "#{where}: defaults")
+            within!(held[:claims]&.keys, Provider::MAPPED_CLAIMS, "#{where}: claims")
+            within!(held[:token_auth_method], Provider::TOKEN_AUTH_METHODS, "#{where}: token_auth_method")
+            within!(held[:response_mode], [ Provider::FORM_POST ], "#{where}: response_mode")
+
+            unasked = placeholders(held.values_at(*SETTINGS)) - asks
+            raise Extensions::Invalid, "#{where} uses {#{unasked.first}} and does not list it under asks" if unasked.any?
+          end
       end
 
-      attr_reader :definition
-
-      def initialize(definition)
-        @definition = definition
-      end
-
-      def key = definition[:key]
-      def name = definition[:name]
       def protocol = definition[:protocol]
       def asks = definition.fetch(:asks, [])
-      def needs = definition.fetch(:needs, %w[client_secret])
+      def needs = definition.fetch(:needs) { DEFAULT_NEEDS.fetch(protocol_family, %w[client_secret]) }
       def defaults = definition.fetch(:defaults, {})
-      def guide = definition[:guide]
+      def protocol_family = Provider.family_of(protocol)
+      def protocol_name = Provider.protocol_name(protocol)
       def trusts_email = definition.fetch(:trusts_email, false)
       def custom? = definition.fetch(:custom, false)
       def delegated_scopes = Scopes.list(definition[:delegated_scopes])
-      def delegates? = protocol == Provider::MCP
+      def delegates? = protocol_family == Provider::MCP
 
       def attributes(values = {})
         given = defaults.merge(values.to_h.stringify_keys.slice(*asks).compact_blank)

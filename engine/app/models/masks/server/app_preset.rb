@@ -3,7 +3,16 @@ module Masks
     class AppPreset
       class Unusable < StandardError; end
 
+      include PresetCatalog
+
       NAME = /\A[A-Za-z0-9_-]{1,64}\z/
+
+      FOLDER = "apps".freeze
+      REQUIRED = %i[name redirects].freeze
+      FIELDS = {
+        name: :text, guide: :url, asks: :values, redirects: :list, scopes: :scope_list, settings: :rows, forward: :flag
+      }.freeze
+      VARIABLES = %w[base name].freeze
 
       ALL = [
         {
@@ -288,28 +297,25 @@ module Masks
       ].map(&:freeze).freeze
 
       class << self
-        def all
-          ALL.map { |definition| new(definition) }
-        end
+        private
 
-        def find(key)
-          definition = ALL.find { |held| held[:key] == key.to_s }
+          def registered
+            Extensions.app_presets
+          end
 
-          definition && new(definition)
-        end
+          def check!(held, where)
+            within!(held[:asks]&.keys, %w[name], "#{where}: asks")
+
+            variables = held.key?(:asks) ? VARIABLES : %w[base]
+            within!(placeholders(held[:redirects]), variables, "#{where}: redirects")
+
+            reserved = Scopes.reserved(held[:scopes])
+            raise Extensions::Invalid, "#{where}: scopes may not name #{Scopes.join(reserved)}" if reserved.any?
+          end
       end
 
-      attr_reader :definition
-
-      def initialize(definition)
-        @definition = definition
-      end
-
-      def key = definition[:key]
-      def name = definition[:name]
       def asks = definition.fetch(:asks, {})
-      def scopes = definition[:scopes]
-      def guide = definition[:guide]
+      def scopes = definition.fetch(:scopes, %w[openid profile email])
       def forward? = definition.fetch(:forward, false)
 
       def redirect_uris(base:, name: nil)
@@ -326,7 +332,7 @@ module Masks
           "masks_host" => URI.parse(issuer.url).host, "host" => URI.parse(known_base(base)).host
         )
 
-        definition[:settings].map { |label, template| { "label" => label, "value" => fill(template, known) } }
+        definition.fetch(:settings, []).map { |label, template| { "label" => label, "value" => fill(template, known) } }
       end
 
       private

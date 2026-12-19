@@ -42,7 +42,7 @@ module Masks
                       uniqueness: { scope: :tenant_id },
                       format: { with: /\A[a-z0-9][a-z0-9-]*\z/ }
       validates :name, presence: true
-      validates :protocol, inclusion: { in: PROTOCOLS }
+      validates :protocol, inclusion: { in: ->(_) { protocols } }
       validates :role, inclusion: { in: ROLES }
       validates :token_auth_method, inclusion: { in: TOKEN_AUTH_METHODS }
       validates :response_mode, inclusion: { in: [ FORM_POST ] }, allow_nil: true
@@ -79,10 +79,41 @@ module Masks
       RESERVED_PARAMS = %w[response_type client_id redirect_uri scope state nonce
                            code_challenge code_challenge_method response_mode].freeze
 
-      scope :signing_in, -> { active.where.not(protocol: MCP) }
+      scope :signing_in, -> { active.where.not(protocol: protocols_like(MCP)) }
       scope :delegating, -> { active.where(delegates: true) }
 
       class << self
+        def families
+          { OIDC => Federation::Oidc, OAUTH2 => Federation::OAuth2, SAML => Federation::Saml, MCP => Federation::Mcp }
+        end
+
+        def protocols
+          PROTOCOLS + (Extensions.protocols.keys - PROTOCOLS)
+        end
+
+        def protocols_like(family)
+          protocols.select { |key| family_of(key) == family }
+        end
+
+        def federation_for(protocol)
+          return families.fetch(protocol) if families.key?(protocol)
+
+          held = Extensions.protocols[protocol]
+
+          held ? Extensions.resolve(held.class_name, *families.values) : Federation::Oidc
+        end
+
+        def family_of(protocol)
+          return protocol if PROTOCOLS.include?(protocol)
+          return nil unless Extensions.protocols.key?(protocol)
+
+          families.key(families.values.find { |base| federation_for(protocol) < base })
+        end
+
+        def protocol_name(protocol)
+          Extensions.protocols[protocol]&.name
+        end
+
         def usable_uri(value)
           uri = URI.parse(value.to_s)
 
@@ -93,24 +124,31 @@ module Masks
       end
 
       def federation
-        @federation ||= { OIDC => Federation::Oidc, OAUTH2 => Federation::OAuth2, SAML => Federation::Saml, MCP => Federation::Mcp }
-          .fetch(protocol, Federation::Oidc).new(self)
+        @federation ||= self.class.federation_for(protocol).new(self)
+      end
+
+      def protocol_family
+        self.class.family_of(protocol)
+      end
+
+      def protocol_name
+        self.class.protocol_name(protocol)
       end
 
       def oidc?
-        protocol == OIDC
+        protocol_family == OIDC
       end
 
       def oauth2?
-        protocol == OAUTH2
+        protocol_family == OAUTH2
       end
 
       def saml?
-        protocol == SAML
+        protocol_family == SAML
       end
 
       def mcp?
-        protocol == MCP
+        protocol_family == MCP
       end
 
       def delegation_scope

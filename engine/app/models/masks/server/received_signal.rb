@@ -53,7 +53,7 @@ module Masks
         def sender
           issued_by = unverified.first["iss"].to_s.chomp("/")
 
-          Provider.active.where(protocol: Provider::OIDC, receives_signals: true).find_by(issuer: issued_by) ||
+          Provider.active.where(protocol: Provider.protocols_like(Provider::OIDC), receives_signals: true).find_by(issuer: issued_by) ||
             raise(Refused.new("invalid_issuer", "no provider here sends signals as #{issued_by.truncate(100)}"))
         end
 

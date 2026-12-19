@@ -1,0 +1,222 @@
+---
+title: Extending masks
+description: Add provider and app presets, message senders, provider protocols, and login steps without changing masks.
+---
+
+| To add | Write |
+| --- | --- |
+| A provider or an app that masks does not list | A [YAML file](#add-a-preset) |
+| A service that sends email or text messages | A [Ruby class](#add-a-sender) |
+| A provider whose protocol masks does not speak | A [Ruby class](#add-a-provider-protocol) |
+| A question to ask while a person signs in | A [Ruby class](#add-a-login-step) |
+
+masks checks each one when it starts. When one cannot be used, masks does not start, and the error
+names the file or the class.
+
+## Add a preset
+
+masks reads presets from the folder that `MASKS_PRESETS_PATH` names. Without it, masks reads
+`/rails/presets` in the container image, and the app's `presets` folder in a Rails app.
+
+Put a provider in `providers` and an app in `apps`. The file's name is the preset's key, so
+`providers/acme.yml` is the preset `acme`.
+
+```yaml
+# providers/acme.yml
+name: Acme
+protocol: oidc
+issuer: https://{domain}
+asks: [domain]
+```
+
+```yaml
+# apps/wiki.yml
+name: Team wiki
+redirects: ["{base}/auth/callback"]
+settings:
+  OIDC_ISSUER: "{issuer}"
+  OIDC_CLIENT_ID: "{client_id}"
+  OIDC_CLIENT_SECRET: "{client_secret}"
+```
+
+Mount the folder and restart masks:
+
+```sh
+docker run -v ./presets:/rails/presets ghcr.io/masksrb/masks
+```
+
+The provider appears in `/manage` under **Providers**, and the app under **Add client**.
+`MASKS_CONFIG` reads both by key, as `preset: acme`. A file cannot use a key that a built-in preset
+has.
+
+### Provider preset keys
+
+| Key | |
+| --- | --- |
+| `name` | The name people see. Required. |
+| `protocol` | `oidc`, `oauth2`, `saml`, `mcp`, or a [registered protocol](#add-a-provider-protocol). Required. |
+| `asks` | Values a manager fills in: `domain`, `tenant`, or `realm`. Write each one in braces where it goes. |
+| `defaults` | The usual value of something in `asks`. |
+| `needs` | What else a manager enters: `client_secret`, `team_id`, `key_id`, `private_key`, `metadata`, or `resource_url`. |
+| `guide` | The URL where a person gets the credentials. |
+| `issuer` | The OpenID Connect issuer. masks finds the other URLs from it. |
+| `authorization_url` | Where masks sends a person to sign in. |
+| `token_url` | Where masks redeems a code. |
+| `userinfo_url` | Where masks reads the account. An OAuth 2.0 provider needs it. |
+| `emails_url` | Where masks reads a list of email addresses, for a provider such as GitHub. |
+| `jwks_uri` | Where the provider publishes its signing keys. |
+| `resource_url` | The address of an MCP server. |
+| `scopes` | The scopes masks asks for. |
+| `subject_claim` | The claim that identifies the account. |
+| `claims` | Which of the provider's fields holds each claim, such as `name: display_name`. |
+| `trusts_email` | `true` when the provider confirms email addresses. |
+| `token_auth_method` | `client_secret_post`, `client_secret_basic`, `signed_secret`, or `none`. |
+| `response_mode` | `form_post`, for a provider that posts its answer. |
+| `authorize_params` | More parameters for the sign-in URL. |
+| `name_id_format` | The SAML name identifier format. |
+| `delegated_scopes` | The scopes masks asks for when an app uses the account. |
+| `delegation_params` | More parameters for that request. |
+
+### App preset keys
+
+| Key | |
+| --- | --- |
+| `name` | The app's name. Required. |
+| `redirects` | The app's redirect URIs. `{base}` is the address a manager enters. Required. |
+| `scopes` | The scopes the app may ask for. Without it, `openid profile email`. |
+| `asks` | `name: masks`, for an app that puts a name in its redirect URI. Write it as `{name}`. |
+| `settings` | What to enter in the app, by the app's own name for each setting. |
+| `guide` | The URL of the app's own instructions. |
+| `forward` | `true` for an app behind [forward authentication](/build/forward-auth/). |
+
+`settings` can use these values: `{base}`, `{host}`, `{name}`, `{issuer}`, `{discovery}`,
+`{authorize}`, `{token}`, `{userinfo}`, `{logout}`, `{client_id}`, `{client_secret}`, `{tenant}`,
+`{forward_auth}`, `{masks_origin}`, and `{masks_host}`.
+
+## Register Ruby code
+
+A sender, a protocol, and a login step are Ruby classes. Each takes two files:
+
+1. The class, in a folder under `app`.
+2. An initializer that registers the class by name.
+
+```ruby
+# config/initializers/extend_masks.rb
+Masks.register_sender "PagerSms"
+Masks.register_protocol "acme-id", "AcmeFederation", name: "Acme ID"
+Masks.register_login_step "TermsStep", before: "consent"
+```
+
+In a Rails app, add the files to the app. With the container image, mount them under `/rails`:
+
+```sh
+docker run \
+  -v ./pager_sms.rb:/rails/app/senders/pager_sms.rb \
+  -v ./extend_masks.rb:/rails/config/initializers/extend_masks.rb \
+  ghcr.io/masksrb/masks
+```
+
+Presets can be registered in Ruby too, with the same keys as the files:
+`Masks.register_provider_preset "acme", name: "Acme", protocol: "oidc"` and
+`Masks.register_app_preset "wiki", name: "Team wiki", redirects: ["{base}/callback"]`.
+
+:::caution
+This code runs inside masks and can read every account and secret. Mount only files you trust.
+:::
+
+## Add a sender
+
+Inherit from `Masks::Server::Senders::Sms` for text messages, or from
+`Masks::Server::Senders::MailApi` for email sent through an HTTP API.
+
+```ruby
+# app/senders/pager_sms.rb
+class PagerSms < Masks::Server::Senders::Sms
+  self.label = "Pager"
+
+  field :token, label: "API token", secret: true
+  field :from, label: "From"
+
+  def deliver(to:, body:)
+    post_json(
+      "https://pager.example.com/send",
+      { to: to, from: self[:from], text: body },
+      "Authorization" => "Bearer #{self[:token]}"
+    )
+  end
+end
+```
+
+- Each `field` becomes an input in `/manage`. masks encrypts a field marked `secret`.
+- The service is named after the class. `MASKS_CONFIG` declares this one as `service: pager_sms`.
+- `post_json` and `post_form` raise an error when the service refuses the message, and masks tries
+  again.
+- An email sender defines `deliver_mail(message)`, which takes a `Mail::Message`.
+
+Keep the class for as long as a sender uses it, and an archived sender counts. masks cannot list
+senders when the class of one is missing.
+
+## Add a provider protocol
+
+Inherit from the protocol closest to the provider's: `Masks::Server::Federation::OAuth2`, `Oidc`,
+`Saml`, or `Mcp`. The provider keeps that protocol's settings and rules. Override `identify` to read
+the account another way.
+
+```ruby
+# app/federation/acme_federation.rb
+class AcmeFederation < Masks::Server::Federation::OAuth2
+  private
+
+  def identify(tokens, _handoff, _params)
+    http.get(provider.userinfo_url, tokens["access_token"]).fetch("account")
+  end
+end
+```
+
+The protocol appears under **Providers**, and a preset can name it as its `protocol`.
+
+## Add a login step
+
+Inherit from `Masks::Server::LoginState`. This step asks a person to accept the terms before
+a sign-in finishes:
+
+```ruby
+# app/logins/terms_step.rb
+class TermsStep < Masks::Server::LoginState
+  accepts :agree
+
+  handles "terms:accept" do
+    login.store["terms"] = true if update(:agree) == true
+  end
+
+  prompts("terms") { login.store["terms"].blank? }
+
+  def enabled?
+    login.first_factored?
+  end
+
+  def as_json
+    { "step" => { "event" => "terms:accept", "fields" => [{ "name" => "agree", "type" => "checkbox" }] } }
+  end
+end
+```
+
+- `prompts` names the page to show, and the block says when to show it.
+- `as_json` lists the page's fields. A field is `text` or `checkbox`, and must be filled in unless it
+  has `"required" => false`.
+- `handles` runs when a person submits the page.
+- `before` and `after` place the step beside another one, such as `password`, `second-factor`, or
+  `consent`. Without either, it goes before `consent`.
+
+The page's words come from a locale file. Write one for each language you serve:
+
+```yaml
+# config/locales/terms.en.yml
+en:
+  logins:
+    terms:
+      title: "Accept the terms"
+      lede: "Read them at example.com/terms."
+      agree: "I accept the terms"
+      submit: "Continue"
+```

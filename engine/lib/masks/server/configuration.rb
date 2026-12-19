@@ -51,6 +51,7 @@ module Masks
         config.recover = setting["MASKS_RECOVER"]
         config.config_path = setting["MASKS_CONFIG"]
         config.themes_path = setting["MASKS_THEMES_PATH"]
+        config.presets_path = setting["MASKS_PRESETS_PATH"]
         config.geoip_path = setting["MASKS_GEOIP_PATH"]
         config.docs_url = setting.fetch("MASKS_DOCS_URL", "https://masks.pages.dev")
         config.public_origin_template = setting["MASKS_PUBLIC_ORIGIN_TEMPLATE"]
@@ -171,6 +172,11 @@ module Masks
         end
 
         Locations.check!(config.geoip_path) unless building
+
+        if config.presets_path && !building && !File.directory?(config.presets_path)
+          raise "MASKS_PRESETS_PATH names #{config.presets_path}, which is not a folder. Point it at a folder " \
+                "that holds a providers folder, an apps folder, or both, or leave it unset."
+        end
 
         return if local || building
 

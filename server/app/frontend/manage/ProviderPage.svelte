@@ -37,7 +37,7 @@
   };
 
   const FIELDS = `
-    key name protocol preset authorizationUrl tokenUrl userinfoUrl emailsUrl clientId
+    key name protocol protocolFamily protocolName preset authorizationUrl tokenUrl userinfoUrl emailsUrl clientId
     scopes subjectClaim claims tokenAuthMethod responseMode teamId keyId
     secretHeld privateKeyHeld connections signedIn archivedAt createdAt callbackUrl
     issuer jwksUri role trustsEmail receivesSignals emailDomains signupScopes
@@ -46,7 +46,7 @@
     organization { key name }
   `;
 
-  const PRESETS = `providerPresets { key name protocol asks needs defaults guide custom trustsEmail delegates delegatedScopes }`;
+  const PRESETS = `providerPresets { key name protocol protocolFamily protocolName asks needs defaults guide custom trustsEmail delegates delegatedScopes }`;
 
   const QUERY = `
     query Provider($key: ID!) {
@@ -139,6 +139,7 @@
     name: preset.custom ? "" : preset.name,
     preset: preset.custom ? null : preset.key,
     protocol: preset.protocol,
+    protocolFamily: preset.protocolFamily,
     asked: { ...preset.defaults },
     authorizationUrl: "",
     tokenUrl: "",
@@ -147,7 +148,7 @@
     clientId: "",
     clientSecret: "",
     scopes: "",
-    subjectClaim: preset.protocol === "oidc" ? "sub" : preset.protocol === "saml" ? "name_id" : "id",
+    subjectClaim: preset.protocolFamily === "oidc" ? "sub" : preset.protocolFamily === "saml" ? "name_id" : "id",
     claims: Object.fromEntries(MAPPED.map(([claim]) => [claim, ""])),
     issuer: "",
     jwksUri: "",
@@ -174,7 +175,7 @@
   });
 
   const drafted = (provider) => ({
-    ...blank({ key: provider.key, name: provider.name, protocol: provider.protocol, needs: [], defaults: {}, custom: true }),
+    ...blank({ key: provider.key, name: provider.name, protocol: provider.protocol, protocolFamily: provider.protocolFamily, needs: [], defaults: {}, custom: true }),
     key: provider.key,
     name: provider.name,
     preset: provider.preset,
@@ -223,10 +224,10 @@
     fresh ? (presets.find((preset) => preset.key === part) ?? null) : (presets.find((preset) => preset.key === provider?.preset) ?? null),
   );
   const custom = $derived(fresh ? Boolean(chosen?.custom) : true);
-  const saml = $derived(draft?.protocol === "saml");
-  const oauth2 = $derived(draft?.protocol === "oauth2");
-  const oidc = $derived(draft?.protocol === "oidc");
-  const mcp = $derived(draft?.protocol === "mcp");
+  const saml = $derived(draft?.protocolFamily === "saml");
+  const oauth2 = $derived(draft?.protocolFamily === "oauth2");
+  const oidc = $derived(draft?.protocolFamily === "oidc");
+  const mcp = $derived(draft?.protocolFamily === "mcp");
   const signsSecret = $derived(draft?.tokenAuthMethod === "signed_secret");
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   const callbackUrl = $derived(`${origin}/login/provider/${draft?.key?.trim() || "…"}/callback`);
@@ -472,8 +473,8 @@
   const lede = $derived(
     provider
       ? [
-          protocolName(provider.protocol),
-          provider.protocol === "mcp"
+          protocolName(provider),
+          provider.protocolFamily === "mcp"
             ? t("providers.roles.never")
             : provider.role === "delegate"
               ? t("providers.roles.owns")
@@ -808,7 +809,7 @@
 
 {#if fresh}
   <Page
-    title={chosen ? t("providers.form.add_title", { name: chosen.custom ? protocolName(chosen.protocol) : chosen.name }) : t("providers.add")}
+    title={chosen ? t("providers.form.add_title", { name: chosen.custom ? protocolName(chosen) : chosen.name }) : t("providers.add")}
     back={{ to: chosen ? "/providers/new" : "/providers", label: chosen ? t("providers.picker.back") : t("providers.back") }}
     lede={chosen ? null : t("providers.picker.help")}
   >
@@ -823,8 +824,8 @@
             <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {#each list as preset (preset.key)}
                 <Link to={`/providers/new/${preset.key}`} class="sheet sheet-press flex items-baseline justify-between gap-3 px-4 py-3 no-underline">
-                  <span class="text-sm font-medium">{preset.custom ? protocolName(preset.protocol) : preset.name}</span>
-                  <span class="hint text-xs">{preset.custom ? "" : protocolName(preset.protocol)}</span>
+                  <span class="text-sm font-medium">{preset.custom ? protocolName(preset) : preset.name}</span>
+                  <span class="hint text-xs">{preset.custom ? "" : protocolName(preset)}</span>
                 </Link>
               {/each}
             </div>

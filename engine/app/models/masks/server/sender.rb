@@ -55,6 +55,10 @@ module Masks
         end
 
         def services
+          built_in_services + Extensions.senders.map { |name| registered_service(name) }
+        end
+
+        def built_in_services
           [
             Senders::Resend, Senders::Postmark, Senders::SendGrid, Senders::Mailgun, Senders::Brevo,
             Senders::AmazonSes, Senders::Gmail, Senders::Smtp,
@@ -62,6 +66,16 @@ module Masks
             Senders::MessageBird, Senders::Infobip, Senders::Sns, Senders::ClickSend,
             (Senders::SmsLog if ::Rails.env.local?)
           ].compact
+        end
+
+        def registered_service(name)
+          klass = Extensions.resolve(name, Senders::Mail, Senders::Sms)
+
+          if built_in_services.any? { |held| held.service == klass.service }
+            raise Extensions::Invalid, "#{name} is the sender service #{klass.service}, which masks already has. Rename the class."
+          end
+
+          klass
         end
 
         def service_for(name)

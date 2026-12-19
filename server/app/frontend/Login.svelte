@@ -23,6 +23,7 @@ import ConfirmPhone from "./prompts/confirm-phone.svelte";
 import Signup from "./prompts/signup.svelte";
 import SignupCredentials from "./prompts/signup-credentials.svelte";
 import SetupConfigure from "./prompts/setup-configure.svelte";
+import Step from "./prompts/step.svelte";
 
 const prompts = {
   signup: Signup,
@@ -49,7 +50,9 @@ const prompts = {
 let { auth } = $props();
 
 const login = createLogin(untrack(() => auth));
-const Prompt = $derived(prompts[login.prompt]);
+const Prompt = $derived(
+  prompts[login.prompt] ?? (login.auth.step ? Step : undefined),
+);
 
 let frame = $state(null);
 let entering = $state(false);

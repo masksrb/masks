@@ -1,9 +1,10 @@
 import { t } from "./copy.js";
 
-export const protocolName = (protocol) => t(`providers.protocols.${protocol}`);
+export const protocolName = (held) =>
+  held.protocolName ?? t(`providers.protocols.${held.protocol}`);
 
 export const secretMissing = (provider) =>
-  !["saml", "mcp"].includes(provider.protocol) &&
+  !["saml", "mcp"].includes(provider.protocolFamily) &&
   !(provider.tokenAuthMethod === "signed_secret"
     ? provider.privateKeyHeld
     : provider.secretHeld);
@@ -11,7 +12,7 @@ export const secretMissing = (provider) =>
 export const providerMarks = (provider) =>
   [
     provider.role === "delegate" &&
-      provider.protocol !== "mcp" && [
+      provider.protocolFamily !== "mcp" && [
         "owns",
         t("providers.marks.owns"),
         "primary",

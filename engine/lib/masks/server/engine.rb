@@ -31,6 +31,9 @@ module Masks
           action_mailer: app.config.action_mailer
         )
 
+        app.config.masks.presets_path ||= app.root.join("presets").to_s
+        Extensions.validate! if Extensions.any? || File.directory?(app.config.masks.presets_path)
+
         middleware.insert_before Tenancy::Middleware, Isolation if app.config.masks.mode == :engine
       end
 

@@ -36,12 +36,24 @@ module Masks
       REAUTHENTICATE = "reauthenticate".freeze
       ASKED_FOR = 10.minutes
 
+      def self.states
+        Extensions.login_steps.each_value.reduce(STATES) do |held, step|
+          state = Extensions.resolve(step.class_name, LoginState)
+          raise Extensions::Invalid, "#{step.class_name} is the login step #{state.key}, which masks already has. Rename the class." if held.any? { |one| one.key == state.key }
+
+          beside = step.before || step.after
+          at = held.index { |one| one.key == beside } || raise(Extensions::Invalid, "#{step.class_name} goes beside the login step #{beside}, and there is none")
+
+          held.dup.insert(step.after ? at + 1 : at, state)
+        end
+      end
+
       def self.permitted_updates
-        STATES.flat_map { |state| state.declared_updates }.uniq
+        states.flat_map { |state| state.declared_updates }.uniq
       end
 
       def self.limit_for(event)
-        STATES.each do |state|
+        states.each do |state|
           limit = state.declared_limits[event.to_s]
           return limit if limit
         end
@@ -503,7 +515,7 @@ module Masks
         end
 
         def states_by_key
-          @states_by_key ||= STATES.index_by(&:key).transform_values { |cls| cls.new(self) }
+          @states_by_key ||= self.class.states.index_by(&:key).transform_values { |cls| cls.new(self) }
         end
     end
   end

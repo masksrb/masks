@@ -149,6 +149,7 @@ end
 
 require_relative "server/version"
 require_relative "server/configuration"
+require_relative "server/extensions"
 require_relative "server/recurring"
 require_relative "server/database_grants"
 require_relative "server/browser_access"

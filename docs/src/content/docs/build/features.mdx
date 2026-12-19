@@ -70,6 +70,8 @@ masks then:
 | Tailscale | Nothing. Its address is `https://login.tailscale.com`. See [signing in to a tailnet](#tailnets). |
 | Any app behind Caddy, Traefik, or nginx | Nothing. See [forward authentication](/build/forward-auth/). Its [rules](/build/forward-auth/#rules) can treat paths, methods, networks, and groups differently. |
 
+To add an app that is not in the list, [write a preset](/build/extending/#add-a-preset).
+
 These apps read the [groups claim](#groups), and the settings masks shows make a group the app's
 administrators where the app allows it:
 

@@ -278,11 +278,12 @@ Any client that can register itself can make masks call the ranges in `MASKS_OUT
 List only the ranges you mean to allow.
 :::
 
-### Themes
+### Themes and presets
 
 | Variable | Default | |
 | --- | --- | --- |
 | `MASKS_THEMES_PATH` | `/rails/themes` | The folder of theme stylesheets. masks reads it at boot. See [themes](/build/themes/). |
+| `MASKS_PRESETS_PATH` | `/rails/presets` | The folder of provider and app presets. masks reads it at boot, and does not start when a preset in it cannot be read. See [add a preset](/build/extending/#add-a-preset). |
 
 ### Location
 
