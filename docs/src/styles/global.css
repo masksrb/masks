@@ -885,3 +885,96 @@
 .hero .hero-html {
   justify-content: center;
 }
+
+.measure {
+  margin-block: 1.5rem;
+}
+
+.measure-chart {
+  margin: 0;
+}
+
+.measure-chart figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  color: var(--sl-color-gray-2);
+}
+
+.measure-chart strong {
+  color: var(--sl-color-white);
+}
+
+.measure-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+}
+
+.measure-chart text {
+  fill: var(--sl-color-gray-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.measure-grid {
+  stroke: var(--sl-color-hairline);
+}
+
+.measure-cross {
+  stroke: var(--sl-color-gray-3);
+}
+
+.measure-line {
+  fill: none;
+  stroke: var(--sl-color-text-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.measure-point {
+  fill: var(--sl-color-text-accent);
+  stroke: var(--sl-color-bg);
+  stroke-width: 2;
+}
+
+.measure-scroll {
+  max-height: 24rem;
+  overflow: auto;
+}
+
+.measure table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.measure th,
+.measure td {
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--sl-color-hairline);
+  text-align: start;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+.measure thead th {
+  font-weight: 600;
+}
+
+.measure .measure-number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.measure tbody th {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+@media (width < 40rem) {
+  .measure-chart text {
+    font-size: 22px;
+  }
+}

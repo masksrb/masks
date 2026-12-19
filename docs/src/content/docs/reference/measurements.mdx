@@ -1,0 +1,63 @@
+---
+title: Measurements
+description: How many OpenID conformance modules masks passes each night, and how long a fresh image takes to its first sign-in.
+---
+
+import Measure from "../../../components/Measure.tsx";
+
+GitHub Actions measures masks on `main` and keeps every result on the
+[`results` branch](https://github.com/masksrb/masks/tree/results). Each run adds one line of JSON.
+The charts show the last 90 runs.
+
+## OpenID conformance
+
+Every night, the OpenID Foundation's test suite runs four certification plans against masks. The
+chart counts the modules that passed.
+
+<Measure
+  client:only="react"
+  name="conformance"
+  title="Modules passed each night"
+  unit="modules passed"
+  value="passed"
+  columns={[
+    { key: "passed", label: "Passed" },
+    { key: "review", label: "Review" },
+    { key: "warning", label: "Warning" },
+    { key: "failed", label: "Failed" },
+    { key: "skipped", label: "Skipped" },
+    { key: "interrupted", label: "Interrupted" },
+  ]}
+/>
+
+|             |                                                                                      |
+| ----------- | ------------------------------------------------------------------------------------ |
+| Passed      | masks did what the specification says.                                               |
+| Review      | The suite asks a person for a screenshot of a page it cannot read.                   |
+| Warning     | masks did something the specification allows and the suite advises against.          |
+| Failed      | masks did something the specification does not allow.                                |
+| Skipped     | The module tests an optional feature masks does not offer.                           |
+| Interrupted | The module stopped before it finished.                                               |
+
+[OpenID Connect and OAuth](/reference/specs/) lists what masks implements.
+
+## Time to first sign-in
+
+Every push to `main` starts the new image with no data, creates the first manager, and signs in. The
+chart shows the seconds from start to finish on a GitHub runner. The run fails past 120 seconds.
+
+<Measure
+  client:only="react"
+  name="first-sign-in"
+  title="Seconds to a first sign-in"
+  unit="seconds"
+  value="total"
+  fromZero
+  columns={[
+    { key: "boot", label: "Until masks answers" },
+    { key: "sign_in", label: "Set up and sign in" },
+    { key: "total", label: "Total" },
+  ]}
+/>
+
+Run `./dev first-sign-in` to time an image on your own computer.

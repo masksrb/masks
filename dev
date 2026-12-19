@@ -238,6 +238,11 @@ def first_sign_in(args)
   puts "  then #{format('%.1f', sign_in)} s to set up and sign in the first manager."
   puts "  #{format('%.1f', total)} s from a fresh image to a signed-in account, budget #{FIRST_SIGN_IN_BUDGET} s.\n\n"
 
+  if ENV["GITHUB_OUTPUT"]
+    seconds = { boot: boot.round(1), sign_in: sign_in.round(1), total: total.round(1), budget: FIRST_SIGN_IN_BUDGET }
+    File.write(ENV["GITHUB_OUTPUT"], "seconds=#{JSON.generate(seconds)}\n", mode: "a")
+  end
+
   if ENV["GITHUB_STEP_SUMMARY"]
     File.open(ENV["GITHUB_STEP_SUMMARY"], "a") do |summary|
       summary.puts "## First sign-in from a fresh image"
@@ -500,12 +505,12 @@ when "psql" then run!(*compose("exec", "postgres", "psql", "-U", "postgres", mul
 when "console" then run!(*compose("exec", "masks", "bin/rails", "console", multi: multi))
 when "image" then image(ARGV)
 when "first-sign-in" then first_sign_in(ARGV)
+when "upgrade" then exec("ruby", File.join(ROOT, "test", "upgrade", "run.rb"), *ARGV)
 when "live" then exec("ruby", File.join(ROOT, "test", "live", "run.rb"), *ARGV)
 when "template" then exec("ruby", File.join(ROOT, "test", "template", "run.rb"), *ARGV)
 when "test" then test(ARGV)
 when "conformance" then conformance(ARGV) || exit(1)
 when "reference" then reference
-when "upgrade" then exec("ruby", File.join(ROOT, "test", "upgrade", "run.rb"), *ARGV)
 when "fmt" then fmt(ARGV)
 else usage
 end

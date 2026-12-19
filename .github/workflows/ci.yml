@@ -446,6 +446,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
+    outputs:
+      first_sign_in: ${{ steps.first_sign_in.outputs.seconds }}
     steps:
       - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
@@ -461,11 +463,11 @@ jobs:
       - name: The gem
         working-directory: client
         run: gem build masks-client.gemspec
-      - name: The browser package
-        working-directory: web
       - name: The server gem
         working-directory: engine
         run: gem build masks.gemspec
+      - name: The browser package
+        working-directory: web
         run: npm ci && npm run build
       - name: The server image
         uses: docker/build-push-action@v7
@@ -501,12 +503,13 @@ jobs:
           fi
           exit "$status"
       - name: Seconds from a fresh image to a signed-in account
+        id: first_sign_in
         run: ./dev first-sign-in masks:ci
+      - name: The last release's data, migrated and signed in to by this image
+        run: ./dev upgrade masks:ci
       - uses: actions/setup-go@v7
         with:
           go-version-file: go/go.mod
-      - name: The last release's data, migrated and signed in to by this image
-        run: ./dev upgrade masks:ci
           cache-dependency-path: go/go.sum
       - uses: astral-sh/setup-uv@v10.4.2
         with:
@@ -518,3 +521,22 @@ jobs:
           (cd test/live/go && go mod download)
       - name: Each SDK against a real masks
         run: ./dev live masks:ci
+
+  record:
+    needs: build
+    if: >-
+      !cancelled() &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.build.outputs.first_sign_in != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Keep the seconds to a first sign-in on the results branch
+        env:
+          SECONDS_TAKEN: ${{ needs.build.outputs.first_sign_in }}
+        run: |
+          printf '%s' "$SECONDS_TAKEN" > first-sign-in.json
+          ruby test/measures/record.rb first-sign-in first-sign-in.json

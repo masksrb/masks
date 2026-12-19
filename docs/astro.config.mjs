@@ -210,6 +210,7 @@ export default defineConfig({
           { label: "Environment variables", slug: "reference/environment" },
           { label: "Errors", slug: "reference/errors" },
           { label: "Manage API", slug: "reference/manage" },
+          { label: "Measurements", slug: "reference/measurements" },
           { label: "Style guide", slug: "reference/style-guide" },
         ],
       },

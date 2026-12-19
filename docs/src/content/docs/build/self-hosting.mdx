@@ -71,9 +71,13 @@ Postgres stops too.
 - The web process also serves [LDAP](/build/ldap/) for apps that sign people in only over LDAP.
 
 CI times a first sign-in on every push: it starts the image with the command above, waits for
-`/up`, then creates the first manager and signs in. The seconds for each step are in the build
-job's summary on GitHub Actions. `./dev first-sign-in` runs the same check on your computer against
-any image, and fails past 120 seconds.
+`/up`, then creates the first manager and signs in. [Measurements](/reference/measurements/) shows
+the seconds over time. `./dev first-sign-in` runs the same check on your computer against any image,
+and fails past 120 seconds.
+
+CI also upgrades the last release on every push. It sets up an account on the last release's image,
+starts the new image on the same data, and signs in to the same account. `./dev upgrade` runs the
+same check on your computer.
 
 ## Image tags
 

@@ -352,7 +352,12 @@ credentials in code. See [Python apps](/reference/python/) and [Go apps](/refere
 | `MASKS_TEMPLATE_GEM_PATH` | none | A path the Rails template adds the `masks` gem from in place of the released gem. `./dev template` sets it to `engine/`. |
 | `MASKS_LIVE_TOKEN` | a fixed value | The setup token `./dev live` gives its throwaway stack. |
 | `MASKS_LIVE_BIND` | `127.0.0.1`, or `0.0.0.0` when `CI` is set | The address the live apps listen on. On Linux, masks in its container reaches the host through the bridge gateway, so the apps bind every interface there. |
-| `GITHUB_STEP_SUMMARY` | none | Set by GitHub Actions. When present, `./dev first-sign-in`, `./dev live`, the conformance summary, and the readability report append their tables to the file it names. |
+| `GITHUB_STEP_SUMMARY` | none | Set by GitHub Actions. When present, `./dev first-sign-in`, `./dev upgrade`, `./dev live`, the conformance summary, the security report, and the readability report append their tables to the file it names. |
+| `GITHUB_OUTPUT` | none | Set by GitHub Actions. When present, `./dev first-sign-in` writes its seconds to the file it names. |
+| `GITHUB_SHA` | none | Set by GitHub Actions. The commit that `test/measures/record.rb` writes beside a result. |
+| `GITHUB_RUN_ID` | none | Set by GitHub Actions. The run that `test/measures/record.rb` writes beside a result. A second try of a run replaces the first. |
+| `GITHUB_ACTIONS` | none | Set by GitHub Actions. When present, the security report leaves out which private report is late. |
+| `GITHUB_REPOSITORY` | `masksrb/masks` | Set by GitHub Actions. The repository the security report reads. |
 | `CHECK_LINKS` | unset | When set, the docs build checks every internal link and fails on a broken one. The Docs workflow sets it. |
 | `MASKS_POSTGRES_PORT` | `5435` | The host port of PostgreSQL. |
 | `MASKS_HOST_SUFFIX` | `masks.localhost` | The domain whose subdomains the dev server answers. |

@@ -59,3 +59,28 @@ jobs:
           name: conformance-results
           path: test/conformance/results
           if-no-files-found: warn
+
+  record:
+    needs: oidcc
+    if: >-
+      !cancelled() &&
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: conformance-results
+          path: results
+      - name: Keep the night's counts on the results branch
+        env:
+          SUITE: ${{ env.SUITE_REF }}
+        run: |
+          ruby -rjson -e '
+            summary = JSON.parse(File.read("results/summary.json"))
+            puts JSON.generate(summary["totals"].transform_keys(&:downcase).merge("suite" => ENV.fetch("SUITE")))
+          ' > conformance.json
+          ruby test/measures/record.rb conformance conformance.json
