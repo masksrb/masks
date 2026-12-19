@@ -27,6 +27,28 @@ module Masks
                      "applying again prints no new secret"
       end
 
+      test "an app that signs in as itself is given a manage role, and loses it when the file says so" do
+        deploy = { "grant_types" => [ "client_credentials" ], "manage_roles" => [ ManageRoles::SECURITY ] }
+        apply(single("apps" => { "deploy" => deploy }))
+
+        client = within { Client.find_by!(client_id: "deploy") }
+        assert_equal [ ManageRoles::SECURITY ], within { client.held_manage_roles }
+
+        apply(single("apps" => { "deploy" => deploy.except("manage_roles") }))
+        assert_equal [ ManageRoles::SECURITY ], within { client.reload.held_manage_roles }
+
+        apply(single("apps" => { "deploy" => deploy.merge("manage_roles" => []) }))
+        assert_empty within { client.reload.held_manage_roles }
+      end
+
+      test "a manage role on an app that signs people in stops the file" do
+        error = assert_raises(Declared::Invalid) do
+          apply(single("apps" => { "wiki" => { "redirect_uris" => [ "https://wiki.example.com/cb" ], "manage_roles" => [ Scopes::MANAGE ] } }))
+        end
+
+        assert_match "wiki", error.message
+      end
+
       test "limits at the top of the file belong to the server, and are not read as a tenant's settings" do
         said = apply({ "limits" => { "token" => 5 }, "tenants" => { @tenant.subdomain => { "name" => "Declared" } } })
 

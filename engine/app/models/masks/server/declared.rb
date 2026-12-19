@@ -41,7 +41,7 @@ module Masks
                            saml_attributes saml_slo_url consent_required app_passwords forward_auth_rules logo_uri tos_uri
                            policy_uri consent_lifetime authorization_details_types authorization_details_schemas].freeze
       APP_KEYS = (%w[preset url slug name client_id client_secret_env redirect_uris scopes allowed_groups sign_in_policy
-                     access_token_lifetime refresh_token_lifetime refresh_token_absolute_lifetime] + CLIENT_SETTINGS).freeze
+                     access_token_lifetime refresh_token_lifetime refresh_token_absolute_lifetime manage_roles] + CLIENT_SETTINGS).freeze
 
       def self.apply!(path = ::Rails.configuration.masks.config_path)
         return [] if path.blank?
@@ -390,6 +390,7 @@ module Masks
 
           client.assign_attributes(described(preset, key, declared).merge(dynamic: false, approved_at: client.approved_at || Time.current))
           configure_client(key, client, declared.slice(*CLIENT_SETTINGS))
+          client.manage_roles = Scopes.join(declared["manage_roles"]).presence if declared.key?("manage_roles")
 
           if declared.key?("sign_in_policy")
             policy = declared["sign_in_policy"]
