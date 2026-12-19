@@ -85,6 +85,8 @@ module Masks
           when Ldap::Filter::Negated then Ber.sequence([ encode(filter.filter) ], 0xa2)
           when Ldap::Filter::Present then Ber.octets(filter.attribute, 0x87)
           when Ldap::Filter::Equal then Ber.sequence([ Ber.octets(filter.attribute), Ber.octets(filter.value) ], 0xa3)
+          when Ldap::Filter::Ordered
+            Ber.sequence([ Ber.octets(filter.attribute), Ber.octets(filter.value) ], filter.direction == :greater ? 0xa5 : 0xa6)
           when Ldap::Filter::Substrings
             parts = []
             parts << Ber.octets(filter.initial, 0x80) if filter.initial

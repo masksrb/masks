@@ -61,6 +61,17 @@ module Masks
           field :birthdate, String
           field :zoneinfo, String
           field :locale, String
+          field :profile_values, GraphQL::Types::JSON, null: false, description: "The actor's value for each of the tenant's own profile fields that is filled in."
+          field :uid_number, GraphQL::Types::BigInt, description: "The actor's numeric user id on Linux. Null until Linux accounts are on and the nickname fits."
+          field :gid_number, GraphQL::Types::BigInt, description: "The numeric id of the actor's primary group on Linux."
+          field :home_directory, String, description: "The home directory a manager set. Null is /home and their nickname."
+          field :login_shell, String, description: "The shell a manager set. Null is /bin/bash."
+          field :posix, Boolean, null: false, description: "Whether LDAP serves this actor as a Linux account.", method: :posix?
+          field :ssh_keys, [ SshKeyType ], null: false
+
+          def profile_values
+            object.profile_values || {}
+          end
 
           def email_verified
             object.email_verified_at.present?

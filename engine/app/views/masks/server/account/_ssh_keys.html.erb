@@ -1,0 +1,67 @@
+<section class="group" id="ssh-keys">
+  <h2><%= account_text("ssh_keys.heading") %></h2>
+
+  <div class="entries">
+    <details class="entry">
+      <summary>
+        <span class="entry-icon"><%= account_icon(:terminal) %></span>
+        <span class="entry-label"><%= account_text("ssh_keys.entry") %></span>
+        <span class="entry-state"><%= ssh_keys.any? ? ssh_keys.size : account_text("ssh_keys.state.none") %></span>
+        <span class="entry-mark" aria-hidden="true"></span>
+      </summary>
+
+      <div class="entry-body">
+        <p class="aside"><%= account_text("ssh_keys.lede") %></p>
+
+        <% if offered %>
+          <p class="aside">
+            <%= actor.posix? ? account_text("ssh_keys.login", login: actor.nickname) : account_text("ssh_keys.no_login") %>
+          </p>
+        <% end %>
+
+        <% if ssh_keys.any? %>
+          <div class="items">
+            <% ssh_keys.each do |held| %>
+              <div class="item">
+                <span class="item-name"><span><%= held.name %></span></span>
+
+                <span class="item-meta">
+                  <code><%= held.fingerprint %></code>
+                  ·
+                  <%= account_text("ssh_keys.added_ago", age: time_ago_in_words(held.created_at)) %>
+                </span>
+
+                <%= button_to account_text("ssh_keys.remove"), account_ssh_key_path(held.id), method: :delete,
+                      class: "action action-quiet action-sm", form_class: "item-act",
+                      form: { data: { turbo_confirm: account_text("ssh_keys.confirm", name: held.name) } } %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+
+        <% if offered %>
+          <%= form_with url: account_ssh_keys_path, method: :post, id: "add-ssh-key", class: "flow-tight" do |form| %>
+            <% if fresh %>
+              <label class="field">
+                <span class="field-label"><%= account_text("ssh_keys.key") %></span>
+                <%= form.text_area :public_key, required: true, rows: 3, class: "control", id: "ssh-key-public",
+                      autocomplete: "off", spellcheck: false, placeholder: "ssh-ed25519 AAAA…" %>
+                <span class="field-hint"><%= account_text("ssh_keys.key_hint") %></span>
+              </label>
+
+              <label class="field">
+                <span class="field-label"><%= account_text("ssh_keys.name") %></span>
+                <%= form.text_field :name, class: "control", id: "ssh-key-name", autocomplete: "off",
+                      maxlength: Masks::Server::SshKey::NAME_LIMIT, placeholder: account_text("ssh_keys.name_placeholder") %>
+              </label>
+            <% end %>
+
+            <div class="action-row">
+              <button type="submit" class="action action-sm"><%= account_text(fresh ? "ssh_keys.add" : "ssh_keys.add_again") %></button>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    </details>
+  </div>
+</section>

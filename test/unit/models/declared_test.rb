@@ -49,6 +49,36 @@ module Masks
         assert_match "wiki", error.message
       end
 
+      test "fields, Linux ids, and SSH keys are declared, and applying them again changes nothing" do
+        key = "ssh-ed25519 #{Base64.strict_encode64([ 11 ].pack('N') + 'ssh-ed25519' + [ 32 ].pack('N') + ('k' * 32))}"
+        document = single(
+          "ldap_enabled" => true, "ldap_posix" => true,
+          "fields" => { "department" => { "name" => "Department" }, "badges" => { "multiple" => true } },
+          "actors" => { "ada" => { "fields" => { "department" => "Research", "badges" => %w[north south] },
+                                   "uid_number" => 1001, "login_shell" => "/bin/zsh", "ssh_keys" => [ key ] } },
+          "groups" => { "staff" => { "gid_number" => 2001, "members" => [ "ada" ] } },
+          "apps" => { "wiki" => { "redirect_uris" => [ "https://wiki.example.com/cb" ], "released_fields" => { "dept" => "department", "roles" => "groups" } } }
+        )
+
+        2.times { apply(document) }
+
+        within do
+          ada = @ada.reload
+          assert_equal({ "department" => "Research", "badges" => %w[north south] }, ada.profile_values)
+          assert_equal [ 1001, 1001, "/bin/zsh" ], [ ada.uid_number, ada.gid_number, ada.login_shell ]
+          assert_equal 1, ada.ssh_keys.count
+          assert_equal 2001, Group.find_by!(key: "staff").gid_number
+          assert_equal({ "dept" => "department", "roles" => "groups" }, Client.find_by!(client_id: "wiki").released_fields)
+        end
+      end
+
+      test "a field, key, or id that cannot be kept is refused by name" do
+        assert_raises(Declared::Invalid) { apply(single("fields" => { "Bad Key" => {} })) }
+        assert_raises(Declared::Invalid) { apply(single("actors" => { "ada" => { "fields" => { "nope" => "x" } } })) }
+        assert_raises(Declared::Invalid) { apply(single("actors" => { "ada" => { "ssh_keys" => [ "ssh-dss AAAA" ] } })) }
+        assert_raises(Declared::Invalid) { apply(single("groups" => { "staff" => { "gid_number" => 0 } })) }
+      end
+
       test "limits at the top of the file belong to the server, and are not read as a tenant's settings" do
         said = apply({ "limits" => { "token" => 5 }, "tenants" => { @tenant.subdomain => { "name" => "Declared" } } })
 

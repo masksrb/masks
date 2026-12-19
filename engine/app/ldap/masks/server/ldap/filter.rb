@@ -20,6 +20,7 @@ module Masks
         FINAL = 0x82
 
         DISTINGUISHED = %w[member memberof].freeze
+        NUMERIC = %w[uidnumber gidnumber shadowmin shadowmax shadowwarning].freeze
 
         All = Data.define(:filters) do
           def match(entry)
@@ -92,10 +93,12 @@ module Masks
 
         Ordered = Data.define(:attribute, :value, :direction) do
           def match(entry)
-            wanted = value.downcase
+            wanted = Filter.ordered(attribute, value)
 
             entry.values(attribute).any? do |held|
-              compared = held.to_s.downcase <=> wanted
+              compared = wanted && (Filter.ordered(attribute, held) <=> wanted)
+              next false if compared.nil?
+
               direction == :greater ? compared >= 0 : compared <= 0
             end
           end
@@ -143,11 +146,18 @@ module Masks
         end
 
         def comparable(attribute, value)
+          return Integer(value.to_s, 10, exception: false) || value.to_s if NUMERIC.include?(attribute.to_s.downcase)
           return value.to_s.downcase unless DISTINGUISHED.include?(attribute.to_s.downcase)
 
           Dn.parse(value).normal
         rescue Dn::Invalid
           value.to_s.downcase
+        end
+
+        def ordered(attribute, value)
+          return value.to_s.downcase unless NUMERIC.include?(attribute.to_s.downcase)
+
+          Integer(value.to_s, 10, exception: false)
         end
 
         def attribute(description)

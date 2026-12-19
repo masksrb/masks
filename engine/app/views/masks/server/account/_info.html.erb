@@ -23,9 +23,26 @@
             <label class="field">
               <span class="field-label"><%= account_text("profile.nickname") %></span>
               <%= form.text_field :nickname, value: actor.nickname, autocomplete: "username",
-                    autocapitalize: "none", spellcheck: false, class: "control" %>
-              <span class="field-hint"><%= account_text("profile.nickname_hint") %></span>
+                    autocapitalize: "none", spellcheck: false, readonly: actor.login_name_kept?, class: "control" %>
+              <span class="field-hint"><%= actor.login_name_kept? ? t("profiles.login_name") : account_text("profile.nickname_hint") %></span>
             </label>
+
+            <% fields.each do |field| %>
+              <% held = actor.profile_value(field) %>
+              <label class="field">
+                <span class="field-label"><%= field.name %></span>
+                <% if field.multiple? %>
+                  <%= text_area_tag "fields[#{field.key}]", held.join("\n"), rows: 3, class: "control", id: "profile-field-#{field.key}" %>
+                <% else %>
+                  <%= text_field_tag "fields[#{field.key}]", held, class: "control", id: "profile-field-#{field.key}",
+                        maxlength: Masks::Server::ProfileField::LONGEST %>
+                <% end %>
+                <% hint = [ field.description, (account_text("profile.one_per_line") if field.multiple?) ].compact.join(" ") %>
+                <% if hint.present? %>
+                  <span class="field-hint"><%= hint %></span>
+                <% end %>
+              </label>
+            <% end %>
 
             <div class="action-row">
               <button type="submit" class="action action-sm"><%= account_text("profile.submit") %></button>

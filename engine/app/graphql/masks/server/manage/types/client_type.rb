@@ -26,6 +26,9 @@ module Masks
                 description: "The ordered rules forward auth follows for an app behind a proxy. Each has `paths`, `methods`, " \
                              "`networks`, and `groups` it covers, and an `outcome` of open, one_factor, two_factor, token, or deny. " \
                              "The first rule that covers a request decides it. With no rule, a signed-in person who may sign in is let through."
+          field :released_fields, GraphQL::Types::JSON, null: false,
+                description: "What this client gets about a person beyond its scopes. Each name maps to a profile field, or to `groups`. " \
+                             "The name is a claim in the ID token and userinfo, a SAML attribute, or a header for an app behind a proxy."
           field :namespaces, [ "Masks::Server::Manage::Types::NamespaceType" ], null: false
           field :token_endpoint_auth_method, String, null: false
           field :id_token_signed_response_alg, String, description: "The algorithm this client's ID and logout tokens are signed with, or null for the tenant's."

@@ -1,0 +1,57 @@
+en:
+  account:
+    index:
+      ssh_keys:
+        heading: "SSH keys"
+        entry: "SSH keys"
+        state:
+          none: "None"
+        lede: "A public key signs you in to the Linux servers that use this account, without your password. A key you remove stops working there within minutes."
+        login: "Your name on those servers is %{login}."
+        no_login: "Your nickname cannot be used as a name on a Linux server, so no server reads these keys yet. Ask a manager."
+        added_ago: "added %{age} ago"
+        remove: "Remove"
+        confirm: "Remove %{name}? Servers stop accepting it."
+        key: "Public key"
+        key_hint: "Paste the one line from your .pub file. Never paste a private key."
+        name: "Name"
+        name_placeholder: "Work laptop"
+        add: "Add SSH key"
+        add_again: "Sign in again to add one"
+      profile:
+        one_per_line: "One per line."
+  ssh_keys:
+    again: "Sign in again to add an SSH key. It has been a while since you did."
+    added: "%{name} is added."
+    removed: "%{name} is removed."
+    unknown: "There is no such SSH key on this account."
+    not_offered: "This server does not keep SSH keys."
+    refused:
+      unreadable: "That is not a public key masks can read. Paste the whole line from your .pub file."
+      private: "That is a private key. Never paste it anywhere. Paste the line from the .pub file, and replace this key if anyone else could have seen it."
+      several: "Add one key at a time, on one line."
+      options: "Leave out everything before the key type. A key with options is not accepted."
+      type: "That kind of key is not accepted. Use Ed25519, ECDSA, or RSA."
+      dsa: "DSA keys are too weak. Make an Ed25519 key."
+      weak: "RSA keys need at least 2048 bits. Make an Ed25519 key."
+      certificate: "That is a certificate. Add the public key it was made from."
+      name: "Give the key a name of up to %{limit} characters."
+      held: "That key is already on this account."
+      too_many: "You already have %{most} SSH keys. Remove one first."
+  profiles:
+    login_name: "Your nickname is your name on Linux servers, so only a manager can change it."
+  events:
+    actions:
+      ssh_key:
+        added: "SSH key added"
+        removed: "SSH key removed"
+      profile_field:
+        created: "Profile field added"
+        updated: "Profile field changed"
+        deleted: "Profile field deleted"
+  actor_mailer:
+    notification:
+      said:
+        ssh_key:
+          added: "An SSH key was added to your %{tenant} account. It signs in to the servers that use this account."
+          removed: "An SSH key was removed from your %{tenant} account."

@@ -1,0 +1,23 @@
+fr:
+  manage:
+    posix:
+      title: "Compte Linux"
+      lede: "Les numéros que LDAP fournit pour cet acteur. Les fichiers d’un serveur appartiennent au numéro : ne le changez que pour un compte qui arrive d’ailleurs."
+      waiting: "Ce pseudo ne peut pas servir de nom sur un serveur Linux, ou les comptes Linux sont désactivés, donc LDAP ne fournit pas de compte Linux."
+      uid: "Numéro d’utilisateur"
+      gid: "Numéro de groupe"
+      home: "Répertoire personnel"
+      shell: "Shell"
+      save: "Enregistrer le compte Linux"
+      saved: "Compte Linux enregistré."
+      "on": "Fournir des comptes Linux"
+      help: "Les acteurs et les groupes reçoivent des numéros, pour que les serveurs Linux et les NAS puissent connecter les personnes. Chacun garde ses clés SSH sur la page de son compte. Tant que cette option est active, seul un gestionnaire change un pseudo."
+      updated: "Comptes Linux modifiés."
+      group_gid: "Numéro de groupe sous Linux"
+    ssh_keys:
+      title: "Clés SSH"
+      none: "Aucune."
+      added: "ajoutée %{when}"
+      remove: "Retirer"
+      question: "Retirer %{name} ? Les serveurs ne l’acceptent plus."
+      removed: "Clé SSH retirée."

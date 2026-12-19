@@ -5,9 +5,10 @@ module Masks
 
       TENANT_SETTINGS = (%w[name accent_color named_by dynamic_registration dynamic_client_scopes signing_algorithm
                             pkce_required browsers_only blocked_agents suspend_after delete_after event_retention_days
-                            risky_networks key_rotation_days ldap_enabled ldap_password_only] +
+                            risky_networks key_rotation_days ldap_enabled ldap_password_only
+                            ldap_posix] +
                          Tenant::LINK_LIFETIMES.keys.map(&:to_s)).freeze
-      TENANT_KEYS = (TENANT_SETTINGS + %w[logo captcha policy policies mail_templates senders providers managers actors groups apps]).freeze
+      TENANT_KEYS = (TENANT_SETTINGS + %w[logo captcha policy policies mail_templates senders providers fields managers actors groups apps]).freeze
       PINS = {
         "named_by" => [ :names_pinned?, "MASKS_NAMED_BY" ],
         "dynamic_registration" => [ :registration_pinned?, "MASKS_DYNAMIC_REGISTRATION" ],
@@ -25,8 +26,11 @@ module Masks
                          receives_signals email_domains signup_scopes delegates delegated_scopes delegation_params
                          resource_url].freeze
       CREDENTIAL_KEYS = %w[password password_env otp_secret otp_secret_env].freeze
-      MANAGER_KEYS = (%w[nickname] + CREDENTIAL_KEYS).freeze
-      ACTOR_KEYS = (%w[email scopes] + CREDENTIAL_KEYS).freeze
+      FIELD_KEYS = %w[name description multiple self_service].freeze
+      POSIX_KEYS = %w[uid_number gid_number home_directory login_shell].freeze
+      DESCRIBED_KEYS = (%w[fields ssh_keys] + POSIX_KEYS).freeze
+      MANAGER_KEYS = (%w[nickname] + CREDENTIAL_KEYS + DESCRIBED_KEYS).freeze
+      ACTOR_KEYS = (%w[email scopes] + CREDENTIAL_KEYS + DESCRIBED_KEYS).freeze
       POLICY_KEYS = %w[name signup nickname email email_verified phone phone_verified password_minimum password_required
                        refuse_common_passwords refuse_breached_passwords first_factors second_factors
                        second_factor_required apps_require_second_factor proof_of_work captcha risk_step_up_at
@@ -38,7 +42,7 @@ module Masks
                            require_signed_request_object token_endpoint_auth_method id_token_signed_response_alg
                            access_token_signed_response_alg
                            saml_entity_id saml_certificate saml_name_id_format saml_requests_signed saml_idp_initiated
-                           saml_attributes saml_slo_url consent_required app_passwords forward_auth_rules logo_uri tos_uri
+                           saml_attributes released_fields saml_slo_url consent_required app_passwords forward_auth_rules logo_uri tos_uri
                            policy_uri consent_lifetime authorization_details_types authorization_details_schemas].freeze
       APP_KEYS = (%w[preset url slug name client_id client_secret_env redirect_uris scopes allowed_groups sign_in_policy
                      access_token_lifetime refresh_token_lifetime refresh_token_absolute_lifetime manage_roles] + CLIENT_SETTINGS).freeze
@@ -97,12 +101,40 @@ module Masks
           Array(declared["senders"]).each { |key, sender| apply_sender(key, sender || {}) }
           Array(declared["providers"]).each { |key, provider| apply_provider(key, provider || {}) }
 
+          Array(declared["fields"]).each { |key, field| apply_field(key, field || {}) }
+
           people = managers(declared["managers"]).filter_map { |email, manager| apply_manager(tenant, email, manager) }
           people += Array(declared["actors"]).filter_map { |nickname, actor| apply_actor(tenant, nickname, actor || {}) }
           Array(declared["groups"]).each { |key, group| apply_group(key, group || {}) }
           registered = Array(declared["apps"]).filter_map { |key, app| apply_app(tenant, key, app || {}) }
 
           people + registered
+        end
+
+        def apply_field(key, declared)
+          known!(declared, FIELD_KEYS, "field #{key}")
+
+          field = ProfileField.find_or_initialize_by(key: key.to_s)
+          field.assign_attributes(declared)
+          field.name = key.to_s.humanize if field.name.blank?
+          field.save!
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "field #{key}: #{e.record.errors.full_messages.to_sentence}"
+        end
+
+        def describe_person(actor, declared)
+          raise Invalid, "#{named(actor)}: fields must be a mapping" unless declared["fields"].nil? || declared["fields"].is_a?(Hash)
+
+          actor.fill_profile(declared["fields"]) if declared["fields"].present?
+          actor.assign_attributes(declared.slice(*POSIX_KEYS))
+          actor.save! if actor.changed?
+
+          Array(declared["ssh_keys"]).each do |text|
+            held = SshKey.add!(actor: actor, text: text)
+            Event.record!(Event::SSH_KEY_ADDED, actor: actor, by: nil, name: held.name, fingerprint: held.fingerprint, declared: true)
+          rescue SshKey::Refused => e
+            raise Invalid, "#{named(actor)}: #{e.message}" unless e.reason == "held"
+          end
         end
 
         def apply_policy(tenant, declared)
@@ -149,6 +181,7 @@ module Masks
             actor.grant!(Scopes::MANAGE)
           end
 
+          describe_person(actor, declared)
           settle_person(tenant, actor, declared)
         rescue ActiveRecord::RecordInvalid => e
           raise Invalid, "manager #{email}: #{e.record.errors.full_messages.to_sentence}"
@@ -167,6 +200,7 @@ module Masks
             actor.grant!(declared["scopes"]) if declared["scopes"].present?
           end
 
+          describe_person(actor, declared)
           settle_person(tenant, actor, declared)
         rescue ActiveRecord::RecordInvalid => e
           raise Invalid, "actor #{nickname}: #{e.record.errors.full_messages.to_sentence}"
@@ -373,12 +407,15 @@ module Masks
 
         def apply_group(key, declared)
           group = Group.find_or_initialize_by(key: key)
+          group.gid_number = declared["gid_number"] if declared["gid_number"]
           group.update!(name: declared["name"] || group.name || key.to_s.humanize)
 
           Array(declared["members"]).each do |identifier|
             actor = Actor.locate(identifier) || raise(Invalid, "group #{key} names #{identifier}, who has no account")
             group.add!(actor)
           end
+        rescue ActiveRecord::RecordInvalid => e
+          raise Invalid, "group #{key}: #{e.record.errors.full_messages.to_sentence}"
         end
 
         def apply_app(tenant, key, declared)

@@ -115,6 +115,10 @@ module Masks
               Masks::Server::Group.find_by(key: key) || refuse!("no group keyed #{key}")
             end
 
+            def profile_field!(key)
+              Masks::Server::ProfileField.find_by(key: key) || refuse!("no profile field keyed #{key}")
+            end
+
             def access_request!(id)
               held = id.to_s[/\A\d+\z/] && Masks::Server::AccessRequest.open.find_by(id: id)
 

@@ -14,6 +14,7 @@ module Masks
           field :upstream_group, String, description: "The group name the provider lists for people who belong."
           field :parent_labels, [ String ], null: false, description: "The group keys and organization roles, as key:role, a nested group holds everyone from."
           field :refreshed_at, GraphQL::Types::ISO8601DateTime, description: "When the source last filled the group."
+          field :gid_number, GraphQL::Types::BigInt, description: "The group's numeric id on Linux. Null until Linux accounts are on and the key fits."
           field :member_count, Integer, null: false
           field :members, [ ActorType ], null: false
           field :memberships, [ GroupMemberType ], null: false, description: "Each member with what put them in the group."

@@ -99,7 +99,9 @@ module Masks
           end
 
           def search_within(message, request)
-            unless Tenant.ldap.exists?(id: @bound.tenant.id)
+            tenant = Tenant.ldap.find_by(id: @bound.tenant.id)
+
+            if tenant.nil?
               @bound = nil
               return write(Protocol.search_done(message.id, Protocol::INSUFFICIENT_ACCESS_RIGHTS, "this tenant's directory is closed"))
             end
@@ -109,9 +111,10 @@ module Masks
               return write(Protocol.search_done(message.id, Protocol::INSUFFICIENT_ACCESS_RIGHTS, "the LDAP credential was revoked"))
             end
 
-            directory = Directory.new(@bound.tenant)
+            directory = Directory.new(tenant)
             base = Dn.parse(request.base)
-            entries = directory.search(base, request.scope, uid: Filter.pinned(request.filter, "uid"))
+            entries = directory.search(base, request.scope, uid: Filter.pinned(request.filter, "uid"),
+                                                        uid_number: Filter.pinned(request.filter, "uidnumber"))
             limit = [ request.size_limit, MOST_ENTRIES ].select(&:positive?).min
             sent = 0
 

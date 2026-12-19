@@ -1,0 +1,57 @@
+de:
+  account:
+    index:
+      ssh_keys:
+        heading: "SSH-Schlüssel"
+        entry: "SSH-Schlüssel"
+        state:
+          none: "Keine"
+        lede: "Ein öffentlicher Schlüssel meldet Sie ohne Passwort an den Linux-Servern an, die dieses Konto nutzen. Ein entfernter Schlüssel wird dort innerhalb weniger Minuten nicht mehr angenommen."
+        login: "Ihr Name auf diesen Servern ist %{login}."
+        no_login: "Ihr Spitzname ist kein gültiger Name auf einem Linux-Server, daher liest noch kein Server diese Schlüssel. Wenden Sie sich an einen Verwalter."
+        added_ago: "vor %{age} hinzugefügt"
+        remove: "Entfernen"
+        confirm: "%{name} entfernen? Server nehmen ihn dann nicht mehr an."
+        key: "Öffentlicher Schlüssel"
+        key_hint: "Fügen Sie die eine Zeile aus Ihrer .pub-Datei ein. Fügen Sie niemals einen privaten Schlüssel ein."
+        name: "Name"
+        name_placeholder: "Arbeitslaptop"
+        add: "SSH-Schlüssel hinzufügen"
+        add_again: "Zum Hinzufügen erneut anmelden"
+      profile:
+        one_per_line: "Einer pro Zeile."
+  ssh_keys:
+    again: "Melden Sie sich erneut an, um einen SSH-Schlüssel hinzuzufügen. Ihre letzte Anmeldung liegt eine Weile zurück."
+    added: "%{name} ist hinzugefügt."
+    removed: "%{name} ist entfernt."
+    unknown: "Diesen SSH-Schlüssel gibt es in diesem Konto nicht."
+    not_offered: "Dieser Server verwaltet keine SSH-Schlüssel."
+    refused:
+      unreadable: "Das ist kein öffentlicher Schlüssel, den masks lesen kann. Fügen Sie die ganze Zeile aus Ihrer .pub-Datei ein."
+      private: "Das ist ein privater Schlüssel. Fügen Sie ihn nirgendwo ein. Fügen Sie die Zeile aus der .pub-Datei ein und ersetzen Sie diesen Schlüssel, falls ihn jemand gesehen haben könnte."
+      several: "Fügen Sie einen Schlüssel nach dem anderen hinzu, jeweils in einer Zeile."
+      options: "Lassen Sie alles vor dem Schlüsseltyp weg. Ein Schlüssel mit Optionen wird nicht angenommen."
+      type: "Diese Art von Schlüssel wird nicht angenommen. Verwenden Sie Ed25519, ECDSA oder RSA."
+      dsa: "DSA-Schlüssel sind zu schwach. Erstellen Sie einen Ed25519-Schlüssel."
+      weak: "RSA-Schlüssel brauchen mindestens 2048 Bit. Erstellen Sie einen Ed25519-Schlüssel."
+      certificate: "Das ist ein Zertifikat. Fügen Sie den öffentlichen Schlüssel hinzu, aus dem es erstellt wurde."
+      name: "Geben Sie dem Schlüssel einen Namen mit höchstens %{limit} Zeichen."
+      held: "Dieser Schlüssel ist bereits in diesem Konto."
+      too_many: "Sie haben bereits %{most} SSH-Schlüssel. Entfernen Sie zuerst einen."
+  profiles:
+    login_name: "Ihr Spitzname ist Ihr Name auf Linux-Servern, daher kann ihn nur ein Verwalter ändern."
+  events:
+    actions:
+      ssh_key:
+        added: "SSH-Schlüssel hinzugefügt"
+        removed: "SSH-Schlüssel entfernt"
+      profile_field:
+        created: "Profilfeld hinzugefügt"
+        updated: "Profilfeld geändert"
+        deleted: "Profilfeld gelöscht"
+  actor_mailer:
+    notification:
+      said:
+        ssh_key:
+          added: "Ihrem %{tenant}-Konto wurde ein SSH-Schlüssel hinzugefügt. Er meldet an den Servern an, die dieses Konto nutzen."
+          removed: "Ein SSH-Schlüssel wurde aus Ihrem %{tenant}-Konto entfernt."

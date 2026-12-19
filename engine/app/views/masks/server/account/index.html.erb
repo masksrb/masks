@@ -39,7 +39,11 @@
                                                        app_password: @app_password, fresh: @fresh %>
     <% end %>
 
-    <%= render "masks/server/account/info", actor: @actor, directed: @directed, fresh: @fresh %>
+    <% if @ssh_keys_offered || @ssh_keys.any? %>
+      <%= render "masks/server/account/ssh_keys", actor: @actor, ssh_keys: @ssh_keys, offered: @ssh_keys_offered, fresh: @fresh %>
+    <% end %>
+
+    <%= render "masks/server/account/info", actor: @actor, directed: @directed, fresh: @fresh, fields: @profile_fields %>
 
     <%= render "masks/server/account/activity", events: @events %>
 

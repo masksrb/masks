@@ -23,6 +23,10 @@ module Masks
           field :disable_authenticator, mutation: Mutations::DisableAuthenticator
           field :reset_second_factors, mutation: Mutations::ResetSecondFactors
           field :dismiss_recovery, mutation: Mutations::DismissRecovery
+          field :create_profile_field, mutation: Mutations::CreateProfileField
+          field :update_profile_field, mutation: Mutations::UpdateProfileField
+          field :delete_profile_field, mutation: Mutations::DeleteProfileField
+          field :remove_ssh_key, mutation: Mutations::RemoveSshKey
           field :create_group, mutation: Mutations::CreateGroup
           field :update_group, mutation: Mutations::UpdateGroup
           field :delete_group, mutation: Mutations::DeleteGroup

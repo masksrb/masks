@@ -43,6 +43,9 @@ module Masks
           field :ldap_password_only, Boolean, null: false,
                                      description: "Whether a password alone binds to LDAP for an account that would otherwise need a second factor.",
                                      method: :ldap_password_only?
+          field :ldap_posix, Boolean, null: false,
+                             description: "Whether LDAP serves actors and groups as Linux accounts, with numeric ids and SSH keys.",
+                             method: :ldap_posix?
           field :created_at, GraphQL::Types::ISO8601DateTime, null: false
           field :signing_keys, [ SigningKeyType ], null: false
 

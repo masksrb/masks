@@ -1,0 +1,57 @@
+fr:
+  account:
+    index:
+      ssh_keys:
+        heading: "Clés SSH"
+        entry: "Clés SSH"
+        state:
+          none: "Aucune"
+        lede: "Une clé publique vous connecte aux serveurs Linux qui utilisent ce compte, sans votre mot de passe. Une clé retirée cesse d’y fonctionner en quelques minutes."
+        login: "Votre nom sur ces serveurs est %{login}."
+        no_login: "Votre pseudo ne peut pas servir de nom sur un serveur Linux, donc aucun serveur ne lit encore ces clés. Demandez à un gestionnaire."
+        added_ago: "ajoutée il y a %{age}"
+        remove: "Retirer"
+        confirm: "Retirer %{name} ? Les serveurs ne l’acceptent plus."
+        key: "Clé publique"
+        key_hint: "Collez la seule ligne de votre fichier .pub. Ne collez jamais une clé privée."
+        name: "Nom"
+        name_placeholder: "Ordinateur du travail"
+        add: "Ajouter une clé SSH"
+        add_again: "Se reconnecter pour en ajouter une"
+      profile:
+        one_per_line: "Une par ligne."
+  ssh_keys:
+    again: "Reconnectez-vous pour ajouter une clé SSH. Votre dernière connexion date un peu."
+    added: "%{name} est ajoutée."
+    removed: "%{name} est retirée."
+    unknown: "Cette clé SSH n’existe pas sur ce compte."
+    not_offered: "Ce serveur ne conserve pas de clés SSH."
+    refused:
+      unreadable: "Ce n’est pas une clé publique que masks peut lire. Collez la ligne entière de votre fichier .pub."
+      private: "C’est une clé privée. Ne la collez nulle part. Collez la ligne du fichier .pub, et remplacez cette clé si quelqu’un d’autre a pu la voir."
+      several: "Ajoutez une clé à la fois, sur une seule ligne."
+      options: "Retirez tout ce qui précède le type de clé. Une clé avec des options n’est pas acceptée."
+      type: "Ce type de clé n’est pas accepté. Utilisez Ed25519, ECDSA ou RSA."
+      dsa: "Les clés DSA sont trop faibles. Créez une clé Ed25519."
+      weak: "Les clés RSA doivent avoir au moins 2048 bits. Créez une clé Ed25519."
+      certificate: "C’est un certificat. Ajoutez la clé publique dont il est issu."
+      name: "Donnez à la clé un nom de %{limit} caractères au plus."
+      held: "Cette clé est déjà sur ce compte."
+      too_many: "Vous avez déjà %{most} clés SSH. Retirez-en une d’abord."
+  profiles:
+    login_name: "Votre pseudo est votre nom sur les serveurs Linux, donc seul un gestionnaire peut le changer."
+  events:
+    actions:
+      ssh_key:
+        added: "Clé SSH ajoutée"
+        removed: "Clé SSH retirée"
+      profile_field:
+        created: "Champ de profil ajouté"
+        updated: "Champ de profil modifié"
+        deleted: "Champ de profil supprimé"
+  actor_mailer:
+    notification:
+      said:
+        ssh_key:
+          added: "Une clé SSH a été ajoutée à votre compte %{tenant}. Elle connecte aux serveurs qui utilisent ce compte."
+          removed: "Une clé SSH a été retirée de votre compte %{tenant}."

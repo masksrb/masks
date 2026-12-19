@@ -12,6 +12,9 @@ module Masks
         @app_passwords = AppPassword.live.where(actor: @actor).includes(:client).newest_first.to_a
         @app_password_clients = AppPassword.offered(@actor)
         @app_password = flash[:app_password]
+        @ssh_keys = @actor.ssh_keys.to_a
+        @ssh_keys_offered = SshKey.offered?
+        @profile_fields = ProfileField.self_service.listed.to_a
         @launchable = Apps.launchable(@actor, issuer)
         @invitations = @actor.memberships.outstanding.joins(:organization).merge(Organization.active)
                              .includes(:organization, :invited_by).order("organizations.name").to_a

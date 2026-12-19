@@ -68,12 +68,14 @@ module Masks
           services_dn.child(:cn, label)
         end
 
-        def search(from, scope, uid: nil)
+        def search(from, scope, uid: nil, uid_number: nil)
           raise NoSuchObject.new(nil) unless from.under?(base)
+
+          Posix.settle!(tenant)
 
           uid = from.first_value if from.parent == people_dn && from.first_type == "uid"
           entries = containers
-          entries += people(uid) if reaches?(people_dn, from, scope)
+          entries += people(uid, uid_number) if reaches?(people_dn, from, scope)
           entries += groups if reaches?(groups_dn, from, scope)
 
           raise NoSuchObject.new(matched(from, entries)) unless entries.any? { |entry| entry.dn == from }
@@ -95,27 +97,38 @@ module Masks
             ]
           end
 
-          def people(uid)
+          def people(uid, uid_number)
             actors = listed
             if uid
               wanted = uid.to_s.downcase
               actors = actors.where("LOWER(nickname) = :uid OR (nickname IS NULL AND LOWER(email) = :uid)", uid: wanted)
             end
 
+            actors = actors.where(uid_number: Integer(uid_number, 10, exception: false) || -1) if uid_number && from_posix?
             actors = actors.order(:id).to_a
             joined = GroupMember.where(actor_id: actors.map(&:id)).pluck(:actor_id, :group_id).group_by(&:first)
+            ssh = from_posix? ? SshKey.where(actor_id: actors.map(&:id)).order(:id).pluck(:actor_id, :public_key).group_by(&:first) : {}
             keys = Group.where(id: joined.values.flatten(1).map(&:last)).pluck(:id, :key).to_h
 
-            actors.map { |actor| person(actor, joined.fetch(actor.id, []).filter_map { |_actor, group| keys[group] }) }
+            actors.map do |actor|
+              person(actor, joined.fetch(actor.id, []).filter_map { |_actor, group| keys[group] },
+                     ssh.fetch(actor.id, []).map(&:last))
+            end
           end
 
-          def person(actor, group_keys)
+          def from_posix?
+            tenant.ldap_posix?
+          end
+
+          def person(actor, group_keys, ssh_keys)
             uid = self.class.uid_for(actor)
             cn = actor.name.presence || uid
 
+            account = from_posix? && actor.posix? ? posix_account(actor, cn, ssh_keys) : {}
+
             Entry.new(
               person_dn(actor),
-              "objectClass" => %w[top person organizationalPerson inetOrgPerson],
+              "objectClass" => %w[top person organizationalPerson inetOrgPerson] + account.fetch("objectClass", []),
               "uid" => uid,
               "cn" => cn,
               "sn" => actor.family_name.presence || cn,
@@ -123,27 +136,52 @@ module Masks
               "displayName" => cn,
               "mail" => (actor.email if actor.email.present? && actor.email_verified_at.present?),
               "memberOf" => group_keys.sort.map { |key| groups_dn.child(:cn, key).to_s },
-              "entryUUID" => actor.uuid
+              "entryUUID" => actor.uuid,
+              **account.except("objectClass")
             )
+          end
+
+          def posix_account(actor, cn, ssh_keys)
+            {
+              "objectClass" => ssh_keys.any? ? %w[posixAccount shadowAccount ldapPublicKey] : %w[posixAccount shadowAccount],
+              "uidNumber" => actor.uid_number,
+              "gidNumber" => actor.gid_number,
+              "homeDirectory" => actor.home,
+              "loginShell" => actor.shell,
+              "gecos" => I18n.transliterate(cn, replacement: "?", locale: :en).tr(":,\n", " "),
+              "shadowMin" => 0,
+              "shadowMax" => 99_999,
+              "shadowWarning" => 7,
+              "sshPublicKey" => ssh_keys
+            }
           end
 
           def groups
             held = Group.order(:key).to_a
             members = GroupMember.where(group_id: held.map(&:id), actor_id: listed.select(:id))
-                                 .joins(:actor).pluck(:group_id, "actors.nickname", "actors.email")
+                                 .joins(:actor).pluck(:group_id, "actors.nickname", "actors.email", "actors.uid_number")
                                  .group_by(&:first)
 
             held.map do |group|
-              dns = members.fetch(group.id, []).map { |_group, nickname, email| people_dn.child(:uid, nickname.presence || email).to_s }
+              held_by = members.fetch(group.id, [])
+              dns = held_by.map { |_group, nickname, email| people_dn.child(:uid, nickname.presence || email).to_s }
+              posix = from_posix? && group.posix? ? posix_group(group, held_by) : {}
 
               Entry.new(
                 group_dn(group),
-                "objectClass" => %w[top groupOfNames],
+                "objectClass" => %w[top groupOfNames] + posix.fetch("objectClass", []),
                 "cn" => group.key,
                 "description" => group.name,
-                "member" => dns.sort
+                "member" => dns.sort,
+                **posix.except("objectClass")
               )
             end
+          end
+
+          def posix_group(group, held_by)
+            logins = held_by.filter_map { |_group, nickname, _email, uid_number| nickname if uid_number && Posix.name?(nickname) }
+
+            { "objectClass" => %w[posixGroup], "gidNumber" => group.gid_number, "memberUid" => logins.sort }
           end
 
           def reaches?(container, from, scope)

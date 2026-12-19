@@ -26,6 +26,8 @@ module Masks
                                          description: "Whether the LDAP directory answers for this tenant."
           argument :ldap_password_only, Boolean, required: false,
                                                  description: "Lets a password alone bind to LDAP for accounts that would otherwise need a second factor."
+          argument :ldap_posix, Boolean, required: false,
+                                         description: "Serves actors and groups over LDAP as Linux accounts, with numeric ids and SSH keys."
 
           argument :accent_color, String, required: false,
                    description: "A color such as #3355aa for buttons and headings on sign-in and account pages. Empty goes back to masks' own."

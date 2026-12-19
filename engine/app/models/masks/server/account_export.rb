@@ -32,6 +32,8 @@ module Masks
           "account" => account,
           "factors" => factors,
           "passkeys" => passkeys,
+          "ssh_keys" => ssh_keys,
+          "profile_fields" => profile_fields,
           "organizations" => organizations,
           "connections" => connections,
           "apps" => apps,
@@ -49,7 +51,9 @@ module Masks
         def account
           PROFILE.to_h { |field| [ field.to_s, actor.public_send(field) ] }
                  .merge(MOMENTS.to_h { |field| [ field.to_s, moment(actor.public_send(field)) ] })
-                 .merge("uuid" => actor.uuid, "suspension_reason" => actor.suspension_reason)
+                 .merge("uuid" => actor.uuid, "suspension_reason" => actor.suspension_reason,
+                        "uid_number" => actor.uid_number, "gid_number" => actor.gid_number,
+                        "home_directory" => actor.home_directory, "login_shell" => actor.login_shell)
                  .compact
         end
 
@@ -71,6 +75,19 @@ module Masks
               "last_used_at" => moment(passkey.last_used_at)
             }.compact
           end
+        end
+
+        def ssh_keys
+          actor.ssh_keys.map do |key|
+            { "name" => key.name, "public_key" => key.public_key, "fingerprint" => key.fingerprint, "added_at" => moment(key.created_at) }
+          end
+        end
+
+        def profile_fields
+          ProfileField.listed.filter_map do |field|
+            value = actor.profile_value(field)
+            [ field.key, value ] if value.present?
+          end.to_h
         end
 
         def organizations

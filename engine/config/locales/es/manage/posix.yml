@@ -1,0 +1,23 @@
+es:
+  manage:
+    posix:
+      title: "Cuenta de Linux"
+      lede: "Los números que LDAP sirve para este actor. Los archivos de un servidor pertenecen al número, así que cámbialo solo para una cuenta que se traslada."
+      waiting: "Este apodo no sirve como nombre en un servidor Linux, o las cuentas de Linux están desactivadas, así que LDAP no sirve ninguna cuenta de Linux."
+      uid: "Número de usuario"
+      gid: "Número de grupo"
+      home: "Directorio personal"
+      shell: "Shell"
+      save: "Guardar cuenta de Linux"
+      saved: "Cuenta de Linux guardada."
+      "on": "Servir cuentas de Linux"
+      help: "Los actores y los grupos reciben números, para que los servidores Linux y los NAS puedan iniciar la sesión de las personas. Cada persona guarda sus claves SSH en la página de su cuenta. Mientras esté activado, solo un gestor cambia un apodo."
+      updated: "Cuentas de Linux cambiadas."
+      group_gid: "Número de grupo en Linux"
+    ssh_keys:
+      title: "Claves SSH"
+      none: "Ninguna."
+      added: "añadida %{when}"
+      remove: "Quitar"
+      question: "¿Quitar %{name}? Los servidores dejan de aceptarla."
+      removed: "Clave SSH quitada."

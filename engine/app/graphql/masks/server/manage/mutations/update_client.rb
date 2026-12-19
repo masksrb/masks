@@ -53,6 +53,9 @@ module Masks
                    description: "The ordered rules forward auth follows, for an app behind a proxy only. Each rule has `paths` " \
                                 "(absolute, with * for one segment and ** for any depth), `methods`, `networks` (addresses or ranges), " \
                                 "and `groups` it covers, and an `outcome` of open, one_factor, two_factor, token, or deny. Empty removes them all."
+          argument :released_fields, GraphQL::Types::JSON, required: false,
+                   description: "Names mapped to the profile field each one holds, or to `groups`. The name is a claim in the ID token and " \
+                                "userinfo, a SAML attribute, or a header for an app behind a proxy. Replaces the whole map. Empty removes it."
           argument :sign_in_policy, ID, required: false
           argument :client_uri, String, required: false
           argument :logo_uri, String, required: false

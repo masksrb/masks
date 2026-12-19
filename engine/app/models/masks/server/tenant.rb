@@ -23,7 +23,7 @@ module Masks
 
       attribute :uuid, default: -> { SecureRandom.uuid }
 
-      store_accessor :settings, :ldap_enabled, :ldap_password_only
+      store_accessor :settings, :ldap_enabled, :ldap_password_only, :ldap_posix
 
       has_many :signing_keys, dependent: :destroy
       has_many :actors, dependent: :destroy
@@ -84,6 +84,7 @@ module Masks
                                if: -> { suspend_after && delete_after }
 
       after_update_commit :forget_idle_warnings, if: -> { saved_change_to_suspend_after? || saved_change_to_delete_after? }
+      after_update_commit :settle_posix_ids, if: -> { saved_change_to_settings? && ldap_posix? }
       validates :subdomain, presence: true, uniqueness: true,
                             format: { with: /\A[a-z0-9][a-z0-9-]*\z/ }
       validates :name, presence: true
@@ -108,6 +109,10 @@ module Masks
 
       def ldap_password_only?
         ActiveModel::Type::Boolean.new.cast(ldap_password_only) || false
+      end
+
+      def ldap_posix?
+        ActiveModel::Type::Boolean.new.cast(ldap_posix) || false
       end
 
       def event_retention
@@ -457,6 +462,10 @@ module Masks
           shut_out = Tenancy.switch(self) { PasskeyLockout.shuts_managers_out?(tenant: self) }
 
           errors.add(:sign_in_policy, PasskeyLockout.refusal) if shut_out
+        end
+
+        def settle_posix_ids
+          Tenancy.switch(self) { Posix.settle!(self) }
         end
 
         def custom_host_is_proven

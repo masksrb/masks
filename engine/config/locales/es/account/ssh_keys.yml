@@ -1,0 +1,57 @@
+es:
+  account:
+    index:
+      ssh_keys:
+        heading: "Claves SSH"
+        entry: "Claves SSH"
+        state:
+          none: "Ninguna"
+        lede: "Una clave pública inicia tu sesión en los servidores Linux que usan esta cuenta, sin tu contraseña. Una clave que quites deja de funcionar en ellos en unos minutos."
+        login: "Tu nombre en esos servidores es %{login}."
+        no_login: "Tu apodo no sirve como nombre en un servidor Linux, así que ningún servidor lee estas claves todavía. Pregunta a un gestor."
+        added_ago: "añadida hace %{age}"
+        remove: "Quitar"
+        confirm: "¿Quitar %{name}? Los servidores dejan de aceptarla."
+        key: "Clave pública"
+        key_hint: "Pega la única línea de tu archivo .pub. Nunca pegues una clave privada."
+        name: "Nombre"
+        name_placeholder: "Portátil del trabajo"
+        add: "Añadir clave SSH"
+        add_again: "Inicia sesión de nuevo para añadir una"
+      profile:
+        one_per_line: "Uno por línea."
+  ssh_keys:
+    again: "Inicia sesión de nuevo para añadir una clave SSH. Ha pasado un tiempo desde la última vez."
+    added: "%{name} se ha añadido."
+    removed: "%{name} se ha quitado."
+    unknown: "No existe esa clave SSH en esta cuenta."
+    not_offered: "Este servidor no guarda claves SSH."
+    refused:
+      unreadable: "Esa no es una clave pública que masks pueda leer. Pega la línea completa de tu archivo .pub."
+      private: "Esa es una clave privada. No la pegues en ningún sitio. Pega la línea del archivo .pub y cambia esta clave si alguien más pudo verla."
+      several: "Añade las claves de una en una, cada una en una línea."
+      options: "Quita todo lo que va antes del tipo de clave. No se acepta una clave con opciones."
+      type: "Ese tipo de clave no se acepta. Usa Ed25519, ECDSA o RSA."
+      dsa: "Las claves DSA son demasiado débiles. Crea una clave Ed25519."
+      weak: "Las claves RSA necesitan al menos 2048 bits. Crea una clave Ed25519."
+      certificate: "Eso es un certificado. Añade la clave pública con la que se creó."
+      name: "Pon a la clave un nombre de hasta %{limit} caracteres."
+      held: "Esa clave ya está en esta cuenta."
+      too_many: "Ya tienes %{most} claves SSH. Quita una primero."
+  profiles:
+    login_name: "Tu apodo es tu nombre en los servidores Linux, así que solo un gestor puede cambiarlo."
+  events:
+    actions:
+      ssh_key:
+        added: "Clave SSH añadida"
+        removed: "Clave SSH quitada"
+      profile_field:
+        created: "Campo de perfil añadido"
+        updated: "Campo de perfil cambiado"
+        deleted: "Campo de perfil eliminado"
+  actor_mailer:
+    notification:
+      said:
+        ssh_key:
+          added: "Se añadió una clave SSH a tu cuenta de %{tenant}. Inicia sesión en los servidores que usan esta cuenta."
+          removed: "Se quitó una clave SSH de tu cuenta de %{tenant}."

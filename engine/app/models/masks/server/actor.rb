@@ -12,6 +12,7 @@ module Masks
       include Notices
       include Claims
       include Profile
+      include PosixAccount
 
       has_many :tokens, dependent: :destroy
       has_many :sessions, dependent: :destroy

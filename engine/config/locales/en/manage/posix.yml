@@ -1,0 +1,23 @@
+en:
+  manage:
+    posix:
+      title: "Linux account"
+      lede: "The ids LDAP serves for this actor. Files on a server belong to the number, so change it only for an account that moves in."
+      waiting: "This nickname cannot be a name on a Linux server, or Linux accounts are off, so LDAP serves no Linux account."
+      uid: "User id"
+      gid: "Group id"
+      home: "Home directory"
+      shell: "Shell"
+      save: "Save Linux account"
+      saved: "Linux account saved."
+      "on": "Serve Linux accounts"
+      help: "Actors and groups get numeric ids, so Linux servers and NAS boxes can sign people in. People keep SSH keys on their account page. While this is on, only a manager changes a nickname."
+      updated: "Linux accounts changed."
+      group_gid: "Group id on Linux"
+    ssh_keys:
+      title: "SSH keys"
+      none: "None."
+      added: "added %{when}"
+      remove: "Remove"
+      question: "Remove %{name}? Servers stop accepting it."
+      removed: "SSH key removed."

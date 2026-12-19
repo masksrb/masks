@@ -20,7 +20,9 @@ module Masks
           Event::RECOVERY_REQUESTED,
           Event::SECOND_FACTORS_RESET,
           Event::APP_PASSWORD_CREATED,
-          Event::APP_PASSWORD_REVOKED
+          Event::APP_PASSWORD_REVOKED,
+          Event::SSH_KEY_ADDED,
+          Event::SSH_KEY_REMOVED
         ],
         "sessions" => [
           Event::SESSION_STARTED,

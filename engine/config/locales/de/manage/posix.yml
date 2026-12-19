@@ -1,0 +1,23 @@
+de:
+  manage:
+    posix:
+      title: "Linux-Konto"
+      lede: "Die Nummern, die LDAP für diesen Akteur liefert. Dateien auf einem Server gehören zur Nummer. Ändern Sie sie nur für ein Konto, das umzieht."
+      waiting: "Dieser Spitzname ist kein gültiger Name auf einem Linux-Server, oder Linux-Konten sind aus. LDAP liefert daher kein Linux-Konto."
+      uid: "Benutzernummer"
+      gid: "Gruppennummer"
+      home: "Home-Verzeichnis"
+      shell: "Shell"
+      save: "Linux-Konto speichern"
+      saved: "Linux-Konto gespeichert."
+      "on": "Linux-Konten bereitstellen"
+      help: "Akteure und Gruppen bekommen Nummern, damit Linux-Server und NAS-Geräte Personen anmelden können. Personen verwalten SSH-Schlüssel auf ihrer Kontoseite. Solange dies an ist, ändert nur ein Verwalter einen Spitznamen."
+      updated: "Linux-Konten geändert."
+      group_gid: "Gruppennummer unter Linux"
+    ssh_keys:
+      title: "SSH-Schlüssel"
+      none: "Keine."
+      added: "hinzugefügt %{when}"
+      remove: "Entfernen"
+      question: "%{name} entfernen? Server nehmen ihn dann nicht mehr an."
+      removed: "SSH-Schlüssel entfernt."

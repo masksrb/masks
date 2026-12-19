@@ -44,12 +44,21 @@ module Masks
       validates :name, presence: true, length: { maximum: 100 }
       validates :source, inclusion: { in: SOURCES }
       validate :source_is_complete
+      validate :gid_is_kept, on: :update
+      validate :gid_is_free, if: -> { will_save_change_to_gid_number? && gid_number }
+
+      after_save :claim_gid, if: -> { saved_change_to_gid_number? && gid_number }
+      after_create_commit -> { Posix.settle!(tenant) }
 
       after_commit :refresh_after_change, on: %i[create update], if: -> { saved_changes.keys.intersect?(SETTINGS) }
       after_commit :refresh_children, on: :destroy
 
       def sourced?
         SOURCED.include?(source)
+      end
+
+      def posix?
+        gid_number.present? && Posix.group_name?(key)
       end
 
       def children
@@ -142,6 +151,18 @@ module Masks
       end
 
       private
+
+        def gid_is_kept
+          errors.add(:gid_number, "cannot be removed") if gid_number.nil? && gid_number_in_database
+        end
+
+        def gid_is_free
+          PosixId.refusal(PosixId::GID, gid_number, group: self)&.then { |refusal| errors.add(:gid_number, refusal) }
+        end
+
+        def claim_gid
+          PosixId.claim!(PosixId::GID, gid_number, group: self)
+        end
 
         def wanted_actor_ids
           case source

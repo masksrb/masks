@@ -10,6 +10,7 @@ module Masks
             included do
               field :provisioning_tokens, [ ProvisioningTokenType ], null: false
               field :scim_base_url, String, null: false
+              field :profile_fields, [ ProfileFieldType ], null: false, description: "The fields this tenant keeps about each actor, beyond the standard profile."
               field :ldap_credentials, [ LdapCredentialType ], null: false
               field :ldap_base_dn, String, null: false, description: "The base DN of this tenant's LDAP directory."
               field :ldap_port, Integer, null: false, description: "The port masks serves LDAP on."
@@ -25,6 +26,10 @@ module Masks
 
             def scim_base_url
               Scim.base(Issuer.new(Current.tenant, Current.origin))
+            end
+
+            def profile_fields
+              ProfileField.listed
             end
 
             def ldap_credentials
