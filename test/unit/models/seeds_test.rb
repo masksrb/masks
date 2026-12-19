@@ -223,6 +223,22 @@ module Masks
         ENV.delete("SEED_CAPTCHA")
       end
 
+      test "an organization, a profile field, an LDAP credential, and an event stream are seeded" do
+        seed do
+          organization "acme", name: "Acme", roles: [ "auditor" ]
+          field "badge", name: "Badge", multiple: true
+          ldap_credential "nas", secret: "the-password-of-the-nas"
+          event_stream "siem", url: "https://siem.example/in", organization: "acme"
+        end
+
+        within do
+          assert_equal [ "auditor" ], Organization.find_by!(key: "acme").roles
+          assert_predicate ProfileField.find_by!(key: "badge"), :multiple
+          assert LdapCredential.named("nas")
+          assert_equal "acme", EventStream.find_by!(key: "siem").organization.key
+        end
+      end
+
       test "a logo, a mail template, a sender, and a provider are seeded" do
         require "vips"
         ENV.update("SEED_SMTP_PASSWORD" => "smtp-secret", "SEED_GITHUB_SECRET" => "github-secret")

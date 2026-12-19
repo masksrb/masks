@@ -70,10 +70,16 @@ module Masks
         policies[key.to_s] = stringify(values)
       end
 
-      def group(key, name: nil, members: [])
+      def group(key, name: nil, members: [], **values)
         groups = @document["groups"] ||= {}
-        groups[key.to_s] = stringify({ name: name, members: Array(members).map(&:to_s) }.compact)
+        groups[key.to_s] = stringify({ name: name, members: Array(members).map(&:to_s), **values }.compact)
       end
+
+      def organization(key, **values) = place("organizations", key, values)
+      def domain(name, **values) = place("domains", name, values)
+      def field(key, **values) = place("fields", key, values)
+      def ldap_credential(label, **values) = place("ldap_credentials", label, values)
+      def event_stream(key, **values) = place("event_streams", key, values)
 
       def client(key, **attributes)
         clients = @document["apps"] ||= {}
@@ -81,6 +87,10 @@ module Masks
       end
 
       private
+
+        def place(section, key, values)
+          (@document[section] ||= {})[key.to_s] = stringify(values)
+        end
 
         def stringify(values)
           values.to_h.transform_keys(&:to_s).transform_values do |value|
