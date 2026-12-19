@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.27.0](https://github.com/masksrb/masks/compare/masks-server-v0.26.0...masks-server-v0.27.0) (2026-12-19)
+
+
+### Features
+
+* **engine:** masks keeps its tables in MySQL 8.4 too, and triggers keep each tenant's rows apart there ([01a57c6](https://github.com/masksrb/masks/commit/01a57c6ea00c2bb506c4e4140dd07a04aea9f855))
+
+
+### Fixes
+
+* **engine:** a Rails app with masks in it runs its own tests, and builds its assets and its Docker image ([66baca5](https://github.com/masksrb/masks/commit/66baca5f1fe82123cc07ca27eb77cf00ccb41c08))
+* **engine:** a SQLite server that lost a tenant guard gets it back from db:migrate and db:prepare ([27c2429](https://github.com/masksrb/masks/commit/27c2429be33d79984bd453d84a8e6ffdae679fa8))
+* **engine:** masks refuses to serve as a MySQL user that holds TRIGGER through a role, and leaves an engine host's own MySQL tables alone ([1b1403e](https://github.com/masksrb/masks/commit/1b1403ea74cf745e70405f65906ceee254d27066))
+* **engine:** the sign-in pages are in words for a browser set to US English inside a Rails app ([117ce6b](https://github.com/masksrb/masks/commit/117ce6b12b68b7bb6f8ccdab551f24acf1bb0d0d))
+* **engine:** two requests that bring the same new replay id at once on MySQL find one first sighting, and neither ends in a deadlock ([17d0d44](https://github.com/masksrb/masks/commit/17d0d44360307c0706ac035ea11cd5b049abc344))
+
+
+### Documentation
+
+* **rails:** examples for groups and scopes, Google sign-in, and the sign-in view ([5de6d90](https://github.com/masksrb/masks/commit/5de6d900e9c7f299549a1a13c4dce92eee46e6ba))
+
+
+### Refactoring
+
+* **engine:** the scope and email domain queries build their SQL from constants, so Brakeman passes on main again ([b67cc4f](https://github.com/masksrb/masks/commit/b67cc4f36b623a21a68c2d9aa2d30fa2c2568912))
+
 ## [0.26.0](https://github.com/masksrb/masks/compare/masks-server-v0.25.0...masks-server-v0.26.0) (2026-12-15)
 
 
