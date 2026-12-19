@@ -358,6 +358,7 @@ credentials in code. See [Python apps](/reference/python/) and [Go apps](/refere
 | `DEV_CLIENT_PORT` | none | The port the browser uses to reach the Vite or Astro dev server, so pages reload when files change. Compose sets it. |
 | `VITE_RUBY_HOST` | `localhost` | Where Rails finds the Vite dev server. `vite_ruby` reads it, and Compose sets it. |
 | `VITE_RUBY_SKIP_PROXY` | `false` | `vite_ruby` reads it, and Compose sets it. |
+| `VITE_RUBY_SKIP_ASSETS_PRECOMPILE_EXTENSION` | `true` in a Rails app with no `config/vite.json` | `vite_ruby` reads it. When `true`, `bin/rails assets:precompile` does not build assets with Vite. The gem ships its assets already built. |
 | `DOCS_SITE` | `https://masks.pages.dev` | The docs site's published address, used for canonical links and the sitemap. The docs workflow sets it for preview deploys. |
 
 ### Tests
