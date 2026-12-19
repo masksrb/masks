@@ -84,6 +84,11 @@ fr:
       passkeys: "Clés d’accès"
       no_passkeys: "Aucune enregistrée."
       verifying: "vérification"
+      attested: "modèle prouvé"
+      passkey_refusals:
+        passkey-compromised: "La politique de cet espace refuse cette clé d’accès, car son modèle est signalé comme compromis."
+        passkey-unattested: "La politique de cet espace refuse cette clé d’accès, car elle n’a pas prouvé son modèle."
+        passkey-model-refused: "La politique de cet espace refuse cette clé d’accès, car son modèle n’est pas dans la liste."
       remove: "Supprimer"
       compromise: "Compromission signalée pour ce modèle : %{compromise}."
       no_aaguid: "pas d’aaguid"

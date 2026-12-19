@@ -108,6 +108,8 @@ en:
         mfa: "two factors"
         user: "a presence check"
       factor:
+        protect_passkey: "a new passkey at sign-in"
+        signup_passkey: "a new passkey at signup"
         password: "password"
         passkey: "passkey"
         risk: "risk score"
@@ -125,6 +127,10 @@ en:
       limit:
         attempt: "sign-in attempts from one address"
         account_attempt: "sign-in attempts on one account"
+      reason:
+        passkey_compromised: "the passkey's model is reported as compromised"
+        passkey_unattested: "the passkey did not prove its model"
+        passkey_model_refused: "the passkey's model is not accepted"
     actions:
       session:
         started: "Signed in"

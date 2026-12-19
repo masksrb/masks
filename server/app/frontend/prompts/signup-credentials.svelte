@@ -150,6 +150,10 @@ async function createPasskey() {
     <div class="flow-tight">
       <p class="aside">{login.t("passkey_lede")} {login.t("passkey_later")}</p>
 
+      {#if credentials.passkeyModels}
+        <p class="aside">{login.t("passkeys_accepted", { models: credentials.passkeyModels.join(", ") })}</p>
+      {/if}
+
       <Action
         {login}
         busy={creating}

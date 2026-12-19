@@ -20,16 +20,22 @@ module Masks
       end
 
       def party
-        @party ||= WebAuthn::RelyingParty.new(
+        @party ||= party_with(verify_attestation_statement: false)
+      end
+
+      def party_with(**options)
+        WebAuthn::RelyingParty.new(
           allowed_origins: [ URI.parse(origin).then { |uri| "#{uri.scheme}://#{uri.authority}" } ],
           name: tenant&.name.presence || id,
           id: id,
-          algorithms: ALGORITHMS
+          algorithms: ALGORITHMS,
+          **options
         )
       end
 
       def registration_options(actor, user_verification: "preferred", resident_key: "preferred")
         party.options_for_registration(
+          attestation: Attestation.wanted? ? Attestation::REQUESTED : "none",
           user: {
             id: handle_for(actor),
             name: actor.email.presence || actor.nickname,
@@ -53,7 +59,8 @@ module Masks
       def verify_registration(response, challenge)
         credential = WebAuthn::Credential.from_create(response, relying_party: party)
         credential.verify(challenge)
-        credential
+
+        PasskeyEnrollment.new(credential, attested: attested?(response, challenge))
       end
 
       def verify_authentication(response, challenge, passkey)
@@ -66,6 +73,16 @@ module Masks
         )
 
         credential
+      end
+
+      def attested?(response, challenge)
+        trusting = party_with(attestation_root_certificates_finders: [ Attestation::Roots.new ])
+        credential = WebAuthn::Credential.from_create(response, relying_party: trusting)
+        credential.verify(challenge)
+
+        Attestation.verified?(credential.response)
+      rescue StandardError
+        false
       end
 
       def handle_for(actor)

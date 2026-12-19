@@ -45,6 +45,7 @@ de:
         confirmed_by: "bestätigt per %{confirmation}"
         phone_required: "Telefon erforderlich"
         hidden: "verborgene Konten"
+        attested_passkeys: "nur Passkeys mit Modellnachweis"
       form:
         new: "Neue Richtlinie"
         name: "Name"
@@ -91,6 +92,31 @@ de:
           legend: "Zweiter Faktor"
           required: "Für alle erforderlich, nicht nur für Verwalter"
           apps: "Bei einer Anmeldung an einem Client erneut abgefragt, wenn die Sitzung keinen verwendet hat"
+        passkeys:
+          legend: "Passkeys"
+          refuse_compromised: "Als kompromittiert gemeldete Modelle ablehnen"
+          attestation: "Nachweis des Modells verlangen"
+          attestation_hint: "Der Nachweis heißt Attestierung, und masks prüft ihn anhand der FIDO-Metadaten. Die meisten synchronisierten Passkeys, etwa im iCloud-Schlüsselbund und im Google Passwortmanager, haben keinen. Ein Passkey, der hinzugefügt wurde, bevor dieser Server Nachweise prüfte, hat keinen gespeicherten Nachweis und muss neu hinzugefügt werden."
+          models: "Akzeptierte Modelle"
+          add_model: "Modell hinzufügen"
+          remove_model: "%{model} entfernen"
+          every_model: "Jedes Modell. Wer eines hinzufügt, verlangt damit auch den Nachweis des Modells."
+          reported: "als kompromittiert gemeldet"
+          no_metadata: "Dieser Server hat noch keine FIDO-Metadaten und kann daher keinen Nachweis prüfen. Er versucht es täglich um 3 Uhr erneut."
+          counting: "Betroffene werden gezählt…"
+          refused:
+            one: "%{count} Person hat einen Passkey, den diese Regeln ablehnen."
+            other: "%{count} Personen haben einen Passkey, den diese Regeln ablehnen."
+          locked_out:
+            one: "%{count} Person könnte sich nicht ohne Hilfe anmelden."
+            other: "%{count} Personen könnten sich nicht ohne Hilfe anmelden."
+          managers:
+            one: "%{count} davon ist Verwalter."
+            other: "%{count} davon sind Verwalter."
+          every_manager: "Kein Verwalter könnte sich anmelden. Eine Richtlinie, die für Verwalter gilt, lässt sich so nicht speichern. Fügen Sie zuerst dem Konto eines Verwalters einen Passkey hinzu, den diese Regeln akzeptieren."
+          confirm:
+            one: "Diese Passkey-Regeln sperren %{count} Person aus, die dann Hilfe bei der Anmeldung braucht. Fortfahren?"
+            other: "Diese Passkey-Regeln sperren %{count} Personen aus, die dann Hilfe bei der Anmeldung brauchen. Fortfahren?"
         captcha:
           legend: "Captcha"
           ask: "Abfragen"

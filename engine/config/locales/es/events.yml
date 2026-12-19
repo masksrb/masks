@@ -108,6 +108,8 @@ es:
         mfa: "dos factores"
         user: "una prueba de presencia"
       factor:
+        protect_passkey: "una llave de acceso nueva al iniciar sesión"
+        signup_passkey: "una llave de acceso nueva al registrarse"
         password: "contraseña"
         passkey: "llave de acceso"
         risk: "puntuación de riesgo"
@@ -125,6 +127,10 @@ es:
       limit:
         attempt: "intentos de inicio de sesión desde una dirección"
         account_attempt: "intentos de inicio de sesión en una cuenta"
+      reason:
+        passkey_compromised: "el modelo de la llave de acceso está notificado como comprometido"
+        passkey_unattested: "la llave de acceso no demostró su modelo"
+        passkey_model_refused: "el modelo de la llave de acceso no se acepta"
     actions:
       session:
         started: "Inició sesión"

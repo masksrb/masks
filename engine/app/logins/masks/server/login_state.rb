@@ -145,13 +145,14 @@ module Masks
         raise Refused.new(error, description)
       end
 
-      def refused!(factor)
+      def refused!(factor, **details)
         Event.record!(
           Event::LOGIN_REFUSED,
           actor: (identifier.present? && Actor.locate(identifier)) || actor || nil,
           by: nil,
           factor: factor,
-          identifier: identifier.presence
+          identifier: identifier.presence,
+          **details
         )
       end
     end

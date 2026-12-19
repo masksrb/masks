@@ -12,6 +12,7 @@
                                          lede: sent && t(".sent_to", to: sent["to"]) %>
 <% else %>
   <% why = if json["codesWithheld"].present? then ".stuck_inbox"
+           elsif json.dig("secondFactors", "passkeyRefused") then ".stuck_passkey_refused"
            elsif login.actor&.verified_passkeys? then ".stuck_no_script"
            else ".stuck_nothing" end %>
   <noscript>

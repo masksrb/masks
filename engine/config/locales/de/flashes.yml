@@ -48,6 +48,11 @@ de:
     expired: "Diese Einrichtung ist abgelaufen. Versuchen Sie es erneut."
     crowded: "Sie haben bereits so viele Passkeys, wie dieser Server speichert."
     unusable: "Dieser Passkey konnte nicht hinzugefügt werden."
+    refused:
+      passkey_compromised: "Dieser Passkey wurde nicht hinzugefügt. Die FIDO Alliance meldet ein Sicherheitsproblem mit seinem Modell. Verwenden Sie ein anderes Modell."
+      passkey_unattested: "Dieser Passkey wurde nicht hinzugefügt. Er hat sein Modell nicht nachgewiesen. Verwenden Sie einen Sicherheitsschlüssel, der sein Modell nachweist."
+      passkey_model_refused: "Dieser Passkey wurde nicht hinzugefügt. Sein Modell wird hier nicht akzeptiert."
+      accepted: "Akzeptierte Modelle: %{models}."
     unknown: "Diesen Passkey gibt es in diesem Konto nicht."
     last_way_in: "Dieser Passkey ist der einzige Zugang zu diesem Konto. Fügen Sie einen weiteren hinzu, bevor Sie ihn entfernen."
     added: "Passkey hinzugefügt."

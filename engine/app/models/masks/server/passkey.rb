@@ -3,6 +3,15 @@ module Masks
     class Passkey < ApplicationRecord
       include TenantScoped
 
+      class Refused < StandardError
+        attr_reader :reason
+
+        def initialize(reason)
+          @reason = reason
+          super
+        end
+      end
+
       MAX_PER_ACTOR = 20
       SIGN_COUNT_CEILING = (2**32) - 1
 
@@ -26,25 +35,25 @@ module Masks
         where(actor_id: actor.id).count >= MAX_PER_ACTOR
       end
 
-      def self.register!(actor:, credential:, name: nil)
-        create!(
+      def self.register!(actor:, enrollment:, policy:, name: nil)
+        passkey = new(
           actor: actor,
           name: name,
-          external_id: credential.id,
-          public_key: credential.public_key,
-          sign_count: credential.sign_count,
-          aaguid: aaguid_of(credential),
-          discoverable: !!credential.response&.authenticator_data&.user_verified?,
-          user_verified: !!credential.response&.authenticator_data&.user_verified?
-        ).tap do |passkey|
-          Event.record!(Event::PASSKEY_ADDED, actor: actor, passkey: passkey.name)
-        end
-      end
+          external_id: enrollment.id,
+          public_key: enrollment.public_key,
+          sign_count: enrollment.sign_count,
+          aaguid: enrollment.aaguid,
+          attested: enrollment.attested?,
+          discoverable: enrollment.user_verified?,
+          user_verified: enrollment.user_verified?
+        )
+        refusal = policy.passkey_refusal(passkey)
 
-      def self.aaguid_of(credential)
-        credential.response&.attestation_object&.authenticator_data&.attested_credential_data&.aaguid
-      rescue StandardError
-        nil
+        raise Refused, refusal if refusal
+
+        passkey.save!
+        Event.record!(Event::PASSKEY_ADDED, actor: actor, passkey: passkey.name)
+        passkey
       end
 
       def used!(sign_count, user_verified:)

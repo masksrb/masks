@@ -153,6 +153,10 @@
       <div class="entry-body">
         <p class="aside"><%= account_text("passkeys.explained") %></p>
 
+        <% if passkey_policy.passkey_models.any? %>
+          <p class="aside"><%= account_text("passkeys.accepted", models: passkey_policy.passkey_model_names.to_sentence) %></p>
+        <% end %>
+
         <% if passkeys.any? %>
           <div class="items">
             <% passkeys.each do |passkey| %>
@@ -173,6 +177,9 @@
                       <%= account_text("passkeys.compromised",
                             report: passkey.compromise.downcase.tr("_", " ")) %>
                     </span>
+                  <% end %>
+                  <% if (refusal = passkey_policy.passkey_refusal(passkey)) %>
+                    <span class="aside-bad"><%= account_text("passkeys.refused.#{refusal.tr("-", "_")}") %></span>
                   <% end %>
                 </span>
 

@@ -33,9 +33,9 @@ namespace :masks do
 
     Masks::Server::Health.key_notices.each { |line| puts "masks: #{line}" }
 
-    if Masks::Server::Authenticator.none?
+    if Masks::Server::Authenticator.attestable.none?
       Masks::Server::RefreshAuthenticatorsJob.perform_later
-      puts "masks: the passkey authenticator list is empty, so a refresh is queued"
+      puts "masks: no FIDO metadata is stored for passkeys yet, so a refresh is queued"
     end
 
     if config.recover.present?

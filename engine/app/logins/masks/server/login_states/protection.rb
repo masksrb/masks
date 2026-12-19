@@ -50,6 +50,7 @@ module Masks
               "passkeys" => {
                 "count" => actor.passkeys.count,
                 "verified" => actor.verified_passkeys?,
+                "accepted" => login.policy.passkey_model_names.presence,
                 "options" => @passkey_options
               }.compact,
               "backupCodes" => {
@@ -173,16 +174,19 @@ module Masks
             return warn!("passkey-expired") if challenge.blank?
             return warn!("passkey-crowded") if Masks::Server::Passkey.crowded?(actor)
 
-            credential = relying_party.verify_registration(JSON.parse(update(:passkey).to_s), challenge)
+            enrollment = relying_party.verify_registration(JSON.parse(update(:passkey).to_s), challenge)
 
-            unless credential.response.authenticator_data.user_verified?
+            unless enrollment.user_verified?
               refused! "protect_passkey"
               return warn!("passkey-unverified")
             end
 
-            Masks::Server::Passkey.register!(actor: actor, credential: credential)
+            Masks::Server::Passkey.register!(actor: actor, enrollment: enrollment, policy: login.policy)
 
             factor_added! "swk", "user", "mfa"
+          rescue Masks::Server::Passkey::Refused => refusal
+            refused! "protect_passkey", reason: refusal.reason.tr("-", "_")
+            warn! refusal.reason
           rescue WebAuthn::Error, COSE::Error, JSON::ParserError, ActiveRecord::RecordInvalid
             refused! "protect_passkey"
             warn! "passkey-unusable"

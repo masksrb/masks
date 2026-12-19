@@ -84,6 +84,11 @@ es:
       passkeys: "Llaves de acceso"
       no_passkeys: "Ninguna registrada."
       verifying: "verificando"
+      attested: "modelo demostrado"
+      passkey_refusals:
+        passkey-compromised: "La política del inquilino rechaza esta llave de acceso, porque su modelo está notificado como comprometido."
+        passkey-unattested: "La política del inquilino rechaza esta llave de acceso, porque no demostró su modelo."
+        passkey-model-refused: "La política del inquilino rechaza esta llave de acceso, porque su modelo no está en la lista."
       remove: "Eliminar"
       compromise: "Se informó de un problema de seguridad con este modelo: %{compromise}."
       no_aaguid: "sin aaguid"

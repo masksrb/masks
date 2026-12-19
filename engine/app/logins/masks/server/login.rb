@@ -193,8 +193,10 @@ module Masks
         store["factors"]&.delete(key.to_s)
       end
 
-      def first_factored_by!(factor, provider: nil)
-        store[FIRST_FACTOR_BY] = { "factor" => factor.to_s, "provider_id" => provider&.id }.compact
+      def first_factored_by!(factor, provider: nil, passkey: nil)
+        store[FIRST_FACTOR_BY] = {
+          "factor" => factor.to_s, "provider_id" => provider&.id, "passkey_id" => passkey&.id
+        }.compact
       end
 
       def first_factored_by
@@ -213,8 +215,17 @@ module Masks
         provider = held["provider_id"] && Provider.signing_in.find_by(id: held["provider_id"])
 
         return true if provider && !provider.offered_to?(organization)
+        return true if held["factor"] == "passkey" && refused_passkey?(governing, held["passkey_id"])
 
         !governing.admits_first_factor?(held["factor"], provider: provider)
+      end
+
+      def refused_passkey?(governing, id)
+        return false unless governing.passkey_rules?
+
+        passkey = id && Passkey.find_by(id: id, actor_id: actor.id)
+
+        passkey.nil? || !governing.accepts_passkey?(passkey)
       end
 
       def organization_refuses?

@@ -45,6 +45,7 @@ en:
         confirmed_by: "confirmed by %{confirmation}"
         phone_required: "phone required"
         hidden: "hidden accounts"
+        attested_passkeys: "attested passkeys only"
       form:
         new: "New policy"
         name: "Name"
@@ -91,6 +92,31 @@ en:
           legend: "Second factor"
           required: "Required for everyone, not just managers"
           apps: "Asked again at a sign-in to a client when the session did not use one"
+        passkeys:
+          legend: "Passkeys"
+          refuse_compromised: "Refuse models reported as compromised"
+          attestation: "Require proof of the model"
+          attestation_hint: "The proof is called attestation, and masks checks it against the FIDO metadata. Most synced passkeys, such as those in iCloud Keychain and Google Password Manager, have none. A passkey added before this server checked for proof has none on record and must be added again."
+          models: "Accepted models"
+          add_model: "Add a model"
+          remove_model: "Remove %{model}"
+          every_model: "Every model. Adding one also requires proof of the model."
+          reported: "reported as compromised"
+          no_metadata: "This server has no FIDO metadata yet, so it cannot check any proof. It tries again every day at 3am."
+          counting: "Counting who this affects…"
+          refused:
+            one: "%{count} person has a passkey these rules refuse."
+            other: "%{count} people have a passkey these rules refuse."
+          locked_out:
+            one: "%{count} person could not sign in without help."
+            other: "%{count} people could not sign in without help."
+          managers:
+            one: "%{count} of them is a manager."
+            other: "%{count} of them are managers."
+          every_manager: "No manager could sign in. A policy that covers managers cannot be saved like this. Add a passkey these rules accept to a manager's account first."
+          confirm:
+            one: "These passkey rules lock out %{count} person, who then needs help to sign in. Continue?"
+            other: "These passkey rules lock out %{count} people, who then need help to sign in. Continue?"
         captcha:
           legend: "Captcha"
           ask: "Ask"

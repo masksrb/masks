@@ -68,6 +68,11 @@ es:
         remove: "Eliminar"
         confirm_remove: "¿Eliminar esto?"
         compromised: "La FIDO Alliance informa de un problema con este modelo (%{report}). Reemplázala."
+        refused:
+          passkey_compromised: "No se puede iniciar sesión con esta llave de acceso, porque su modelo tiene un problema de seguridad notificado. Añade otra y luego quita esta."
+          passkey_unattested: "No se puede iniciar sesión con esta llave de acceso, porque no demostró su modelo cuando se añadió. Añade una que lo haga y luego quita esta."
+          passkey_model_refused: "No se puede iniciar sesión con esta llave de acceso, porque su modelo no se acepta aquí. Añade una aceptada y luego quita esta."
+        accepted: "Modelos aceptados: %{models}."
         name: "¿Cómo se llama este dispositivo?"
         name_placeholder: "Mi portátil"
         save_name: "Guardar nombre"

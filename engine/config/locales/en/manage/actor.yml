@@ -84,6 +84,11 @@ en:
       passkeys: "Passkeys"
       no_passkeys: "None enrolled."
       verifying: "verifying"
+      attested: "attested"
+      passkey_refusals:
+        passkey-compromised: "The tenant's policy refuses this passkey, because its model is reported as compromised."
+        passkey-unattested: "The tenant's policy refuses this passkey, because it did not prove its model."
+        passkey-model-refused: "The tenant's policy refuses this passkey, because its model is not on the list."
       remove: "Remove"
       compromise: "Compromise reported for this model: %{compromise}."
       no_aaguid: "no aaguid"

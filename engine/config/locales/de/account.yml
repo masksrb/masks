@@ -68,6 +68,11 @@ de:
         remove: "Entfernen"
         confirm_remove: "Entfernen?"
         compromised: "Die FIDO Alliance meldet ein Problem mit diesem Modell (%{report}). Ersetzen Sie ihn."
+        refused:
+          passkey_compromised: "Die Anmeldung mit diesem Passkey wird abgelehnt, weil für sein Modell ein Sicherheitsproblem gemeldet ist. Fügen Sie einen anderen Passkey hinzu und entfernen Sie dann diesen."
+          passkey_unattested: "Die Anmeldung mit diesem Passkey wird abgelehnt, weil er sein Modell beim Hinzufügen nicht nachgewiesen hat. Fügen Sie einen hinzu, der das tut, und entfernen Sie dann diesen."
+          passkey_model_refused: "Die Anmeldung mit diesem Passkey wird abgelehnt, weil sein Modell hier nicht akzeptiert wird. Fügen Sie einen akzeptierten hinzu und entfernen Sie dann diesen."
+        accepted: "Akzeptierte Modelle: %{models}."
         name: "Wie heißt dieses Gerät?"
         name_placeholder: "Mein Laptop"
         save_name: "Namen speichern"

@@ -81,6 +81,7 @@ module Masks
       validates :id_token_signed_response_alg, :access_token_signed_response_alg, inclusion: { in: SigningKey::ALGORITHMS }, allow_nil: true
       normalizes :id_token_signed_response_alg, :access_token_signed_response_alg, with: ->(value) { value.to_s.strip.presence }
       validate :grant_types_are_known
+      validate :a_manager_keeps_a_way_in, if: -> { client_id == CONSOLE_ID && persisted? && sign_in_policy_id_changed? }
       validate :sector_is_derivable
       validate :sector_identifier_uri_is_owned, if: :sector_declared?
       validate :authorization_details_are_declared
@@ -233,6 +234,10 @@ module Masks
 
         def unreserved(requested)
           Scopes.list(requested).reject { |scope| Scopes.prefix?(scope) || Scopes.reserved(scope).any? }
+        end
+
+        def a_manager_keeps_a_way_in
+          errors.add(:sign_in_policy, PasskeyLockout.refusal) if PasskeyLockout.shuts_managers_out?(client: self)
         end
 
         def grant_types_are_known

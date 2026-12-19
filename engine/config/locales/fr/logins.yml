@@ -88,6 +88,7 @@ fr:
       stuck_no_script: "Le second facteur de ce compte est une clé d’accès, et une clé d’accès nécessite JavaScript. Activez JavaScript pour continuer."
       stuck_inbox: "Cette connexion a commencé depuis votre boîte de réception, donc un code envoyé à cette adresse ne peut pas la confirmer. Recommencez et connectez-vous avec votre mot de passe pour utiliser un code par e-mail."
       stuck_nothing: "Ce compte n’a aucun second facteur utilisable pour cette connexion. Un gestionnaire peut le réinitialiser."
+      stuck_passkey_refused: "La clé d’accès de ce compte n’est plus acceptée ici. Demandez de l’aide, et un gestionnaire pourra la réinitialiser pour que vous en ajoutiez une autre."
       recovery_request: "Je ne peux utiliser aucun de ces moyens"
       recovery_ask: "Demander de l’aide à un gestionnaire"
       recovery_requested: "Un gestionnaire a été invité à réinitialiser vos seconds facteurs. Il peut vous contacter pour s’assurer qu’il s’agit bien de vous. Ensuite, reconnectez-vous pour en configurer un nouveau."
@@ -116,6 +117,7 @@ fr:
       otp_on: "Activée"
       scan_hint: "Scannez ceci avec votre application d'authentification, ou saisissez-y la clé :"
       passkey_about: "Votre téléphone ou ordinateur vérifie que c'est vous avec votre visage, votre empreinte ou votre code PIN."
+      passkeys_accepted: "Modèles acceptés : %{models}."
       codes_email_about: "Un code est envoyé à %{to} à chaque connexion."
       codes_sms_about: "Un code est envoyé à %{to} par SMS à chaque connexion."
       another_way: "Choisir un autre moyen"
@@ -172,6 +174,7 @@ fr:
       way_passkey: "Une clé d’accès"
       way_password: "Un mot de passe"
       passkey_later: "Elle compte pour les deux facteurs à la fois. Vous pourrez ajouter un mot de passe plus tard depuis votre compte."
+      passkeys_accepted: "Modèles acceptés : %{models}."
 
     prove_email:
       title: "Consultez vos e-mails"
@@ -247,6 +250,9 @@ fr:
       passkey-unverified: "Cette clé d’accès n’a pas vérifié votre identité. Utilisez-en une qui vérifie un code PIN ou une empreinte digitale."
       passkey-unusable: "Cette clé d’accès n’a pas pu être ajoutée."
       passkey-crowded: "Ce compte a déjà le nombre maximal de clés d’accès que ce serveur conserve."
+      passkey-compromised: "La FIDO Alliance signale un problème de sécurité sur le modèle de cette clé d’accès, elle n’est donc pas acceptée ici. Utilisez une autre clé d’accès ou un autre mode de connexion."
+      passkey-unattested: "Cette clé d’accès n’a pas prouvé son modèle, elle n’est donc pas acceptée ici. Utilisez une clé de sécurité qui prouve son modèle, ou un autre mode de connexion."
+      passkey-model-refused: "Le modèle de cette clé d’accès n’est pas accepté ici. Utilisez un modèle accepté ou un autre mode de connexion."
       second-factor-required: "Activez au moins un second facteur pour continuer."
       backup-codes-unkept: "Conservez vos codes de secours avant de continuer."
       missing-identifier: "Saisissez votre e-mail ou votre pseudo."

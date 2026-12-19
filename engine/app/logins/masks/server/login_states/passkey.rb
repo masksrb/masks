@@ -74,6 +74,16 @@ module Masks
               return warn!("invalid-passkey")
             end
 
+            refusal = login.policy.passkey_refusal(passkey)
+
+            if refusal
+              Event.record!(
+                Event::LOGIN_REFUSED,
+                actor: passkey.actor, by: nil, factor: "passkey", reason: refusal.tr("-", "_")
+              )
+              return warn!(refusal)
+            end
+
             passkey.used!(credential.sign_count, user_verified: verified)
 
             accept(passkey, verified)
@@ -89,7 +99,7 @@ module Masks
             login.actor = passkey.actor
 
             factored! :first_factor, expiry: FIRST_EXPIRY
-            login.first_factored_by! :passkey
+            login.first_factored_by! :passkey, passkey: passkey
             login.noted! "swk"
 
             second_factored! "user" if verified

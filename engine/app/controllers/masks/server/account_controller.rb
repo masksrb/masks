@@ -23,6 +23,7 @@ module Masks
           CodeFactors.held?(@actor, factor) || CodeFactors.offered?(@actor, factor)
         end
         @passkeys = Passkey.where(actor: @actor).includes(:authenticator).newest_first
+        @passkey_policy = SignInPolicy.for(tenant: current_tenant)
         @devices = @actor.devices.newest_first
         @trusted = DeviceFactor.live.where(actor: @actor).pluck(:device_id).to_set
         @live = Session.live.where(device_id: @devices.map(&:id)).pluck(:device_id).to_set

@@ -68,6 +68,11 @@ fr:
         remove: "Supprimer"
         confirm_remove: "Supprimer cette clé ?"
         compromised: "La FIDO Alliance signale un problème avec ce modèle (%{report}). Remplacez-la."
+        refused:
+          passkey_compromised: "La connexion avec cette clé d’accès est refusée, car un problème de sécurité est signalé sur son modèle. Ajoutez-en une autre, puis retirez celle-ci."
+          passkey_unattested: "La connexion avec cette clé d’accès est refusée, car elle n’a pas prouvé son modèle lors de son ajout. Ajoutez-en une qui le prouve, puis retirez celle-ci."
+          passkey_model_refused: "La connexion avec cette clé d’accès est refusée, car son modèle n’est pas accepté ici. Ajoutez-en une acceptée, puis retirez celle-ci."
+        accepted: "Modèles acceptés : %{models}."
         name: "Comment s’appelle cet appareil ?"
         name_placeholder: "Mon ordinateur portable"
         save_name: "Enregistrer le nom"

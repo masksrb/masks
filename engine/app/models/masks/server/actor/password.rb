@@ -111,7 +111,11 @@ module Masks
         end
 
         def last_way_in?(passkey)
-          !password? && !passkeys.where.not(id: passkey.id).exists? && !connections.live.exists?
+          return false if password? || connections.live.exists?
+
+          policy = SignInPolicy.for(tenant: tenant)
+
+          passkeys.where.not(id: passkey.id).includes(:authenticator).none? { |other| policy.accepts_passkey?(other) }
         end
 
         private

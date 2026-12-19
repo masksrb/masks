@@ -84,6 +84,11 @@ de:
       passkeys: "Passkeys"
       no_passkeys: "Keine eingerichtet."
       verifying: "wird geprüft"
+      attested: "nachgewiesen"
+      passkey_refusals:
+        passkey-compromised: "Die Richtlinie des Mandanten lehnt diesen Passkey ab, weil sein Modell als kompromittiert gemeldet ist."
+        passkey-unattested: "Die Richtlinie des Mandanten lehnt diesen Passkey ab, weil er sein Modell nicht nachgewiesen hat."
+        passkey-model-refused: "Die Richtlinie des Mandanten lehnt diesen Passkey ab, weil sein Modell nicht auf der Liste steht."
       remove: "Entfernen"
       compromise: "Für dieses Modell wurde eine Kompromittierung gemeldet: %{compromise}."
       no_aaguid: "keine AAGUID"

@@ -88,6 +88,7 @@ module Masks
       validates :name, presence: true
       validates :custom_host, uniqueness: true, allow_nil: true,
                               format: { with: DomainClaim::HOSTNAME, message: "is not a host name" }
+      validate :a_manager_keeps_a_way_in, if: -> { persisted? && sign_in_policy_id_changed? && sign_in_policy_id.present? }
       validate :custom_host_is_proven, if: -> { custom_host.present? && will_save_change_to_custom_host? }
 
       normalizes :accent_color, with: ->(value) { value.to_s.strip.downcase.presence }
@@ -450,6 +451,12 @@ module Masks
       private
 
         def keyed(&) = TenantKeyProvider.keyed(self, &)
+
+        def a_manager_keeps_a_way_in
+          shut_out = Tenancy.switch(self) { PasskeyLockout.shuts_managers_out?(tenant: self) }
+
+          errors.add(:sign_in_policy, PasskeyLockout.refusal) if shut_out
+        end
 
         def custom_host_is_proven
           if self.class.own_domain?(custom_host)

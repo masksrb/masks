@@ -32,6 +32,7 @@ const stuck = $derived(
 const recovery = $derived(login.auth.recovery ?? {});
 const why = $derived.by(() => {
   if (login.auth.codesWithheld?.includes("email")) return "stuck_inbox";
+  if (methods.passkeyRefused) return "stuck_passkey_refused";
   if (!methods.passkey) return "stuck_nothing";
 
   return globalThis.isSecureContext ? "stuck_unsupported" : "stuck_insecure";

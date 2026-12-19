@@ -88,6 +88,7 @@ en:
       stuck_no_script: "This account's second factor is a passkey, and a passkey needs JavaScript. Turn JavaScript on to continue."
       stuck_inbox: "This sign-in began from your inbox, so a code sent there cannot confirm it. Start over and sign in with your password to use an email code."
       stuck_nothing: "This account has no second factor this sign-in can use. A manager can reset it."
+      stuck_passkey_refused: "This account's passkey is not accepted here any more. Ask for help, and a manager can reset it so that you can add another."
       recovery_request: "I can't use any of these"
       recovery_ask: "Ask a manager for help"
       recovery_requested: "A manager has been asked to reset your second factors. They may contact you to make sure it is you. Once they have, sign in again to set up a new one."
@@ -116,6 +117,7 @@ en:
       otp_on: "On"
       scan_hint: "Scan this with your authenticator app, or type the key into it:"
       passkey_about: "Your phone or computer checks it's you with your face, fingerprint, or PIN."
+      passkeys_accepted: "Accepted models: %{models}."
       codes_email_about: "A code goes to %{to} each time you sign in."
       codes_sms_about: "A code goes to %{to} by text message each time you sign in."
       another_way: "Choose another way"
@@ -172,6 +174,7 @@ en:
       way_passkey: "A passkey"
       way_password: "A password"
       passkey_later: "It counts as both factors at once. A password can be added later from your account."
+      passkeys_accepted: "Accepted models: %{models}."
 
     prove_email:
       title: "Check your email"
@@ -247,6 +250,9 @@ en:
       passkey-unverified: "That passkey did not ask who you are. Use one that checks a PIN or fingerprint."
       passkey-unusable: "That passkey could not be added."
       passkey-crowded: "This account already has as many passkeys as this server keeps."
+      passkey-compromised: "The FIDO Alliance reports a security problem with that passkey's model, so it is not accepted here. Use another passkey or another way to sign in."
+      passkey-unattested: "That passkey did not prove which model it is, so it is not accepted here. Use a security key that proves its model, or another way to sign in."
+      passkey-model-refused: "That passkey's model is not accepted here. Use an accepted model, or another way to sign in."
       second-factor-required: "Turn on at least one second factor to continue."
       backup-codes-unkept: "Keep your backup codes before you continue."
       missing-identifier: "Enter your email or nickname."

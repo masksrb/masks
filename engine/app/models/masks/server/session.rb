@@ -41,6 +41,7 @@ module Masks
             amr: Array(amr),
             first_factor: first_factor["factor"],
             provider_id: first_factor["provider_id"],
+            passkey_id: first_factor["passkey_id"],
             expires_at: now + lifetime,
             idle_timeout: policy&.session_idle_timeout,
             bounded: policy.present? && policy.bounds_sessions?
@@ -69,12 +70,14 @@ module Masks
       end
 
       def first_factored_by
-        { "factor" => first_factor, "provider_id" => provider_id }.compact
+        { "factor" => first_factor, "provider_id" => provider_id, "passkey_id" => passkey_id }.compact
       end
 
       def first_factored!(held, at: nil)
         self.authenticated_at = at if at && at > authenticated_at
-        assign_attributes(first_factor: held["factor"], provider_id: held["provider_id"]) if held["factor"].present?
+        if held["factor"].present?
+          assign_attributes(first_factor: held["factor"], provider_id: held["provider_id"], passkey_id: held["passkey_id"])
+        end
 
         save! if changed?
       end

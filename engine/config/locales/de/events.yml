@@ -108,6 +108,8 @@ de:
         mfa: "zwei Faktoren"
         user: "einer Anwesenheitsprüfung"
       factor:
+        protect_passkey: "ein neuer Passkey bei der Anmeldung"
+        signup_passkey: "ein neuer Passkey bei der Registrierung"
         password: "Passwort"
         passkey: "Passkey"
         risk: "Risikowert"
@@ -125,6 +127,10 @@ de:
       limit:
         attempt: "Anmeldeversuche von einer Adresse"
         account_attempt: "Anmeldeversuche für ein Konto"
+      reason:
+        passkey_compromised: "das Modell des Passkeys ist als kompromittiert gemeldet"
+        passkey_unattested: "der Passkey hat sein Modell nicht nachgewiesen"
+        passkey_model_refused: "das Modell des Passkeys wird nicht akzeptiert"
     actions:
       session:
         started: "Angemeldet"

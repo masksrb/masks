@@ -48,6 +48,11 @@ en:
     expired: "That passkey registration expired. Try again."
     crowded: "You already have as many passkeys as this server keeps."
     unusable: "That passkey could not be added."
+    refused:
+      passkey_compromised: "That passkey was not added. The FIDO Alliance reports a security problem with its model. Use a different model."
+      passkey_unattested: "That passkey was not added. It did not prove which model it is. Use a security key that proves its model."
+      passkey_model_refused: "That passkey was not added. Its model is not accepted here."
+      accepted: "Accepted models: %{models}."
     unknown: "There is no such passkey on this account."
     last_way_in: "That passkey is the only way into this account. Add another before removing it."
     added: "Passkey added."

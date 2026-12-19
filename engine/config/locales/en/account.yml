@@ -68,6 +68,11 @@ en:
         remove: "Remove"
         confirm_remove: "Remove this?"
         compromised: "The FIDO Alliance reports a problem with this model (%{report}). Replace it."
+        refused:
+          passkey_compromised: "Signing in with this passkey is refused, because its model has a reported security problem. Add another passkey, then remove this one."
+          passkey_unattested: "Signing in with this passkey is refused, because it did not prove its model when it was added. Add one that does, then remove this one."
+          passkey_model_refused: "Signing in with this passkey is refused, because its model is not accepted here. Add an accepted one, then remove this one."
+        accepted: "Accepted models: %{models}."
         name: "What is this device called?"
         name_placeholder: "My laptop"
         save_name: "Save name"

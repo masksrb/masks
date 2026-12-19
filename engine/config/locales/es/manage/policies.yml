@@ -45,6 +45,7 @@ es:
         confirmed_by: "confirmado por %{confirmation}"
         phone_required: "teléfono obligatorio"
         hidden: "cuentas ocultas"
+        attested_passkeys: "solo llaves de acceso que demuestran su modelo"
       form:
         new: "Nueva política"
         name: "Nombre"
@@ -91,6 +92,31 @@ es:
           legend: "Segundo factor"
           required: "Obligatorio para todos, no solo para los gestores"
           apps: "Se vuelve a pedir al iniciar sesión en un cliente si la sesión no usó uno"
+        passkeys:
+          legend: "Llaves de acceso"
+          refuse_compromised: "Rechazar los modelos notificados como comprometidos"
+          attestation: "Exigir prueba del modelo"
+          attestation_hint: "La prueba se llama atestación, y masks la comprueba con los metadatos de FIDO. La mayoría de las llaves de acceso sincronizadas, como las del llavero de iCloud y el Gestor de contraseñas de Google, no la tienen. Una llave de acceso añadida antes de que este servidor comprobara la prueba no tiene ninguna registrada y hay que añadirla de nuevo."
+          models: "Modelos aceptados"
+          add_model: "Añadir un modelo"
+          remove_model: "Quitar %{model}"
+          every_model: "Todos los modelos. Añadir uno también exige la prueba del modelo."
+          reported: "notificado como comprometido"
+          no_metadata: "Este servidor aún no tiene metadatos de FIDO, así que no puede comprobar ninguna prueba. Lo intenta de nuevo cada día a las 3:00."
+          counting: "Contando a quién afecta…"
+          refused:
+            one: "%{count} persona tiene una llave de acceso que estas reglas rechazan."
+            other: "%{count} personas tienen una llave de acceso que estas reglas rechazan."
+          locked_out:
+            one: "%{count} persona no podría iniciar sesión sin ayuda."
+            other: "%{count} personas no podrían iniciar sesión sin ayuda."
+          managers:
+            one: "%{count} de ellas es gestor."
+            other: "%{count} de ellas son gestores."
+          every_manager: "Ningún gestor podría iniciar sesión. Una política que incluye a los gestores no se puede guardar así. Añade primero a la cuenta de un gestor una llave de acceso que estas reglas acepten."
+          confirm:
+            one: "Estas reglas de llaves de acceso dejan fuera a %{count} persona, que necesitará ayuda para iniciar sesión. ¿Continuar?"
+            other: "Estas reglas de llaves de acceso dejan fuera a %{count} personas, que necesitarán ayuda para iniciar sesión. ¿Continuar?"
         captcha:
           legend: "Captcha"
           ask: "Pedir"

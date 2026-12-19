@@ -21,12 +21,20 @@ module Masks
       validates :aaguid, :name, :source, presence: true
       validates :aaguid, uniqueness: true
 
+      normalizes :attestation_roots, with: ->(held) { Array(held) }
+
       scope :compromised, -> { where.not(compromised_at: nil) }
 
       def self.describing(aaguid)
         return nil if aaguid.blank?
 
         find_by(aaguid: aaguid)
+      end
+
+      def self.attestable
+        ids = pluck(:id, :attestation_roots).filter_map { |id, roots| id if roots.present? }
+
+        where(id: ids)
       end
 
       def self.compromise_in(statuses)
@@ -47,6 +55,14 @@ module Masks
 
       def compromise
         self.class.compromise_in(statuses)
+      end
+
+      def attestation_certificates
+        @attestation_certificates ||= attestation_roots.map { |root| OpenSSL::X509::Certificate.new(Base64.strict_decode64(root)) }
+      end
+
+      def attestable?
+        attestation_roots.any?
       end
 
       def authoritative?

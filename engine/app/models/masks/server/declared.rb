@@ -31,7 +31,7 @@ module Masks
                        refuse_common_passwords refuse_breached_passwords first_factors second_factors
                        second_factor_required apps_require_second_factor proof_of_work captcha risk_step_up_at
                        risk_refuse_at session_lifetime session_idle_timeout email_domains providers confirmation
-                       hidden signup_scopes].freeze
+                       hidden signup_scopes passkey_attestation passkey_models refuse_compromised_passkeys].freeze
       CLIENT_SETTINGS = %w[grant_types post_logout_redirect_uris resources required_scopes subject_type
                            dpop_bound_access_tokens sector_identifier_uri backchannel_logout_uri
                            backchannel_logout_session_required require_pushed_authorization_requests jwks jwks_uri

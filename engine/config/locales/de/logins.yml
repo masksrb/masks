@@ -88,6 +88,7 @@ de:
       stuck_no_script: "Der zweite Faktor dieses Kontos ist ein Passkey, und ein Passkey braucht JavaScript. Aktivieren Sie JavaScript, um fortzufahren."
       stuck_inbox: "Diese Anmeldung hat in Ihrem Posteingang begonnen, daher kann ein dorthin gesendeter Code sie nicht bestätigen. Beginnen Sie von vorn und melden Sie sich mit Ihrem Passwort an, um einen Code per E-Mail zu verwenden."
       stuck_nothing: "Dieses Konto hat keinen zweiten Faktor, den diese Anmeldung verwenden kann. Ein Verwalter kann ihn zurücksetzen."
+      stuck_passkey_refused: "Der Passkey dieses Kontos wird hier nicht mehr akzeptiert. Bitten Sie um Hilfe. Ein Verwalter kann ihn zurücksetzen, damit Sie einen anderen hinzufügen können."
       recovery_request: "Ich kann keinen davon verwenden"
       recovery_ask: "Einen Verwalter um Hilfe bitten"
       recovery_requested: "Ein Verwalter wurde gebeten, Ihre zweiten Faktoren zurückzusetzen. Er wird Sie möglicherweise kontaktieren, um sicherzugehen, dass Sie es sind. Danach melden Sie sich erneut an, um einen neuen einzurichten."
@@ -116,6 +117,7 @@ de:
       otp_on: "Aktiv"
       scan_hint: "Scannen Sie das mit Ihrer Authenticator-App, oder tippen Sie den Schlüssel dort ein:"
       passkey_about: "Ihr Telefon oder Computer prüft mit Gesicht, Fingerabdruck oder PIN, dass Sie es sind."
+      passkeys_accepted: "Akzeptierte Modelle: %{models}."
       codes_email_about: "Bei jeder Anmeldung geht ein Code an %{to}."
       codes_sms_about: "Bei jeder Anmeldung geht ein Code per SMS an %{to}."
       another_way: "Einen anderen Weg wählen"
@@ -172,6 +174,7 @@ de:
       way_passkey: "Einem Passkey"
       way_password: "Einem Passwort"
       passkey_later: "Er zählt als beide Faktoren zugleich. Ein Passwort können Sie später in Ihrem Konto hinzufügen."
+      passkeys_accepted: "Akzeptierte Modelle: %{models}."
 
     prove_email:
       title: "Prüfen Sie Ihre E-Mails"
@@ -247,6 +250,9 @@ de:
       passkey-unverified: "Dieser Passkey hat nicht geprüft, wer Sie sind. Verwenden Sie einen, der eine PIN oder einen Fingerabdruck prüft."
       passkey-unusable: "Dieser Passkey konnte nicht hinzugefügt werden."
       passkey-crowded: "Dieses Konto hat bereits so viele Passkeys, wie dieser Server speichert."
+      passkey-compromised: "Die FIDO Alliance meldet ein Sicherheitsproblem mit dem Modell dieses Passkeys, daher wird er hier nicht akzeptiert. Verwenden Sie einen anderen Passkey oder eine andere Art der Anmeldung."
+      passkey-unattested: "Dieser Passkey hat sein Modell nicht nachgewiesen, daher wird er hier nicht akzeptiert. Verwenden Sie einen Sicherheitsschlüssel, der sein Modell nachweist, oder eine andere Art der Anmeldung."
+      passkey-model-refused: "Das Modell dieses Passkeys wird hier nicht akzeptiert. Verwenden Sie ein akzeptiertes Modell oder eine andere Art der Anmeldung."
       second-factor-required: "Aktivieren Sie mindestens einen zweiten Faktor, um fortzufahren."
       backup-codes-unkept: "Bewahren Sie Ihre Backup-Codes auf, bevor Sie fortfahren."
       missing-identifier: "Geben Sie Ihre E-Mail oder Ihren Spitznamen ein."

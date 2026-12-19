@@ -63,7 +63,11 @@ module Masks
               "minimum" => policy.password_minimum,
               "asks" => { "nickname" => policy.nickname, "email" => policy.email, "phone" => policy.phone },
               "fixed" => proven_email ? [ "email" ] : [],
-              "credentials" => { "password" => policy.first_factor?(:password), "passkey" => policy.passkey_signup? },
+              "credentials" => {
+                "password" => policy.first_factor?(:password),
+                "passkey" => policy.passkey_signup?,
+                "passkeyModels" => policy.passkey_model_names.presence
+              }.compact,
               "nickname" => held.fetch("nickname") { suggested("nickname") },
               "email" => proven_email || held.fetch("email") { suggested("email") },
               "name" => held["name"],
@@ -217,28 +221,31 @@ module Masks
 
             return warn!("passkey-expired") if challenge.blank?
 
-            credential = relying_party.verify_registration(JSON.parse(update(:passkey).to_s), challenge)
+            enrollment = relying_party.verify_registration(JSON.parse(update(:passkey).to_s), challenge)
 
-            unless credential.response.authenticator_data.user_verified?
+            unless enrollment.user_verified?
               refused! "signup_passkey"
               return warn!("passkey-unverified")
             end
 
             actor = create(webauthn_id: held["webauthn_id"]) do |created|
-              Masks::Server::Passkey.register!(actor: created, credential: credential)
+              Masks::Server::Passkey.register!(actor: created, enrollment: enrollment, policy: login.policy)
             end
 
             return if actor.nil?
 
-            settle(actor, :passkey)
+            settle(actor, :passkey, passkey: actor.passkeys.first)
             factored! :second_factor, expiry: EXPIRY
             login.noted! "swk", "user", "mfa"
+          rescue Masks::Server::Passkey::Refused => refusal
+            refused! "signup_passkey", reason: refusal.reason.tr("-", "_")
+            warn! refusal.reason
           rescue WebAuthn::Error, COSE::Error, JSON::ParserError
             refused! "signup_passkey"
             warn! "passkey-unusable"
           end
 
-          def settle(actor, factor)
+          def settle(actor, factor, passkey: nil)
             Event.record!(Event::ACCOUNT_CREATED, actor: actor, first_run: @first_run,
                                                   signup: !@first_run, policy: login.policy.key)
 
@@ -250,7 +257,7 @@ module Masks
             login.actor = actor
             login.first_run!
             factored! :first_factor, expiry: EXPIRY
-            login.first_factored_by! factor
+            login.first_factored_by! factor, passkey: passkey
             login.store[SIGNED_UP] = { "first_run" => @first_run, "expires_at" => (Time.current + EXPIRY).to_i }
             login.store[Configure::HELD] = true if @first_run
             tenant.set_up! if @first_run

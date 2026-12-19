@@ -48,6 +48,11 @@ fr:
     expired: "Cet enregistrement a expiré. Réessayez."
     crowded: "Vous avez déjà le nombre maximal de clés d’accès que ce serveur conserve."
     unusable: "Cette clé d’accès n’a pas pu être ajoutée."
+    refused:
+      passkey_compromised: "Cette clé d’accès n’a pas été ajoutée. La FIDO Alliance signale un problème de sécurité sur son modèle. Utilisez un autre modèle."
+      passkey_unattested: "Cette clé d’accès n’a pas été ajoutée. Elle n’a pas prouvé son modèle. Utilisez une clé de sécurité qui prouve son modèle."
+      passkey_model_refused: "Cette clé d’accès n’a pas été ajoutée. Son modèle n’est pas accepté ici."
+      accepted: "Modèles acceptés : %{models}."
     unknown: "Cette clé d’accès n’existe pas sur ce compte."
     last_way_in: "Cette clé d’accès est le seul moyen d’accéder à ce compte. Ajoutez-en une autre avant de la supprimer."
     added: "Clé d’accès ajoutée."

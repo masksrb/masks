@@ -45,6 +45,7 @@ fr:
         confirmed_by: "confirmé par %{confirmation}"
         phone_required: "téléphone obligatoire"
         hidden: "comptes masqués"
+        attested_passkeys: "uniquement les clés d’accès qui prouvent leur modèle"
       form:
         new: "Nouvelle politique"
         name: "Nom"
@@ -91,6 +92,31 @@ fr:
           legend: "Second facteur"
           required: "Obligatoire pour tout le monde, pas seulement les gestionnaires"
           apps: "Redemandé à la connexion à un client quand la session n’en a pas utilisé"
+        passkeys:
+          legend: "Clés d’accès"
+          refuse_compromised: "Refuser les modèles signalés comme compromis"
+          attestation: "Exiger la preuve du modèle"
+          attestation_hint: "Cette preuve s’appelle l’attestation, et masks la vérifie avec les métadonnées FIDO. La plupart des clés d’accès synchronisées, comme celles du trousseau iCloud et du Gestionnaire de mots de passe de Google, n’en ont pas. Une clé d’accès ajoutée avant que ce serveur ne vérifie la preuve n’en a aucune d’enregistrée et doit être ajoutée de nouveau."
+          models: "Modèles acceptés"
+          add_model: "Ajouter un modèle"
+          remove_model: "Retirer %{model}"
+          every_model: "Tous les modèles. En ajouter un exige aussi la preuve du modèle."
+          reported: "signalé comme compromis"
+          no_metadata: "Ce serveur n’a pas encore de métadonnées FIDO, il ne peut donc vérifier aucune preuve. Il réessaie chaque jour à 3 h."
+          counting: "Calcul des personnes concernées…"
+          refused:
+            one: "%{count} personne a une clé d’accès que ces règles refusent."
+            other: "%{count} personnes ont une clé d’accès que ces règles refusent."
+          locked_out:
+            one: "%{count} personne ne pourrait pas se connecter sans aide."
+            other: "%{count} personnes ne pourraient pas se connecter sans aide."
+          managers:
+            one: "%{count} d’entre elles est gestionnaire."
+            other: "%{count} d’entre elles sont gestionnaires."
+          every_manager: "Aucun gestionnaire ne pourrait se connecter. Une politique qui couvre les gestionnaires ne peut pas être enregistrée ainsi. Ajoutez d’abord au compte d’un gestionnaire une clé d’accès que ces règles acceptent."
+          confirm:
+            one: "Ces règles bloquent l’accès de %{count} personne, qui aura besoin d’aide pour se connecter. Continuer ?"
+            other: "Ces règles bloquent l’accès de %{count} personnes, qui auront besoin d’aide pour se connecter. Continuer ?"
         captcha:
           legend: "Captcha"
           ask: "Demander"

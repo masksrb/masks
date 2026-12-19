@@ -16,7 +16,7 @@
   </aside>
 
   <div class="place-body">
-    <%= render "masks/server/account/signing_in", actor: @actor, passkeys: @passkeys,
+    <%= render "masks/server/account/signing_in", actor: @actor, passkeys: @passkeys, passkey_policy: @passkey_policy,
                                                   code_factors: @code_factors, fresh: @fresh,
                                                   authenticator: @authenticator,
                                                   authenticator_secret: @authenticator_secret,

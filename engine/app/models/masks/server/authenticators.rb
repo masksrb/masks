@@ -39,10 +39,17 @@ module Masks
           name: statement&.description.presence || aaguid,
           source: Authenticator::MDS,
           icon: statement&.icon,
+          attestation_roots: roots_in(statement),
           certification: Authenticator.certification_in(statuses),
           statuses: statuses,
           compromised_at: Authenticator.compromise_in(statuses) ? Time.current : nil
         )
+      end
+
+      def self.roots_in(statement)
+        Array(statement&.attestation_root_certificates).map { |root| Base64.strict_encode64(root.to_der) }
+      rescue OpenSSL::X509::CertificateError
+        []
       end
 
       def self.fill_gaps
@@ -55,7 +62,8 @@ module Masks
         end
       end
 
-      def self.upsert(aaguid:, name:, source:, statuses:, icon: nil, certification: nil, compromised_at: nil)
+      def self.upsert(aaguid:, name:, source:, statuses:, icon: nil, certification: nil, compromised_at: nil,
+                      attestation_roots: [])
         held = Authenticator.find_or_initialize_by(aaguid: aaguid)
 
         return held if held.persisted? && held.authoritative? && source == Authenticator::BUNDLED
@@ -63,7 +71,7 @@ module Masks
         held.update!(
           name: name, source: source, icon: icon,
           certification: certification, statuses: statuses,
-          compromised_at: compromised_at
+          compromised_at: compromised_at, attestation_roots: attestation_roots
         )
 
         held

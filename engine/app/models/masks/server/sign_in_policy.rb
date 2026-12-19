@@ -3,6 +3,7 @@ module Masks
     class SignInPolicy < ApplicationRecord
       include TenantScoped
       include Archivable
+      include PasskeyRules
 
       SIGNUP_FIELDS = %w[nickname email name phone].freeze
       ASKED_FIELDS = %w[nickname email phone].freeze

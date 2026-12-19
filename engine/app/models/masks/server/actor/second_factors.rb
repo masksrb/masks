@@ -28,6 +28,12 @@ module Masks
           passkeys.where(user_verified: true).exists?
         end
 
+        def verified_passkey_accepted?(policy)
+          return verified_passkeys? unless policy.passkey_rules?
+
+          passkeys.where(user_verified: true).includes(:authenticator).any? { |passkey| policy.accepts_passkey?(passkey) }
+        end
+
         def second_factor?
           otp? || verified_passkeys?
         end

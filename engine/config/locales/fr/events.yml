@@ -108,6 +108,8 @@ fr:
         mfa: "deux facteurs"
         user: "un contrôle de présence"
       factor:
+        protect_passkey: "une nouvelle clé d’accès à la connexion"
+        signup_passkey: "une nouvelle clé d’accès à l’inscription"
         password: "mot de passe"
         passkey: "clé d’accès"
         risk: "score de risque"
@@ -125,6 +127,10 @@ fr:
       limit:
         attempt: "tentatives de connexion depuis une adresse"
         account_attempt: "tentatives de connexion sur un compte"
+      reason:
+        passkey_compromised: "le modèle de la clé d’accès est signalé comme compromis"
+        passkey_unattested: "la clé d’accès n’a pas prouvé son modèle"
+        passkey_model_refused: "le modèle de la clé d’accès n’est pas accepté"
     actions:
       session:
         started: "Connexion"

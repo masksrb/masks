@@ -12,11 +12,13 @@ module Masks
         return refuse(t("passkeys.expired")) if held.blank?
         return refuse(t("passkeys.crowded")) if Passkey.crowded?(current_actor)
 
-        credential = RelyingParty.for.verify_registration(attestation, held)
+        enrollment = RelyingParty.for.verify_registration(attestation, held)
 
-        Passkey.register!(actor: current_actor, credential: credential, name: params[:name])
+        Passkey.register!(actor: current_actor, enrollment: enrollment, policy: policy, name: params[:name])
 
         redirect_to root_path, notice: t("passkeys.added")
+      rescue Passkey::Refused => refusal
+        refuse([ t("passkeys.refused.#{refusal.reason.tr("-", "_")}"), accepted ].compact.join(" "))
       rescue WebAuthn::Error, COSE::Error, ActiveRecord::RecordInvalid, JSON::ParserError
         refuse(t("passkeys.unusable"))
       end
@@ -67,6 +69,15 @@ module Masks
           render json: { "redirectTo" => login_path(return_to: root_path(anchor: "passkeys")) }, status: :unauthorized
         end
 
+        def policy
+          @policy ||= SignInPolicy.for(tenant: current_tenant)
+        end
+
+        def accepted
+          names = policy.passkey_model_names
+
+          t("passkeys.refused.accepted", models: names.to_sentence) if names.any?
+        end
 
         def attestation
           JSON.parse(params.require(:credential))

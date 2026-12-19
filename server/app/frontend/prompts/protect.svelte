@@ -207,6 +207,10 @@ function done(event) {
         <span class="ledger-label">{login.t("passkeys")}</span>
         <span class="field-hint">{login.t("passkey_about")}</span>
 
+        {#if passkeys.accepted}
+          <span class="field-hint">{login.t("passkeys_accepted", { models: passkeys.accepted.join(", ") })}</span>
+        {/if}
+
         <PasskeyButton
           {login}
           enrolling

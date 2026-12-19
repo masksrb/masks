@@ -48,6 +48,11 @@ es:
     expired: "Ese registro caducó. Vuelve a intentarlo."
     crowded: "Ya tienes tantas llaves de acceso como admite este servidor."
     unusable: "No se pudo añadir esa llave de acceso."
+    refused:
+      passkey_compromised: "Esa llave de acceso no se añadió. La FIDO Alliance informa de un problema de seguridad en su modelo. Usa un modelo diferente."
+      passkey_unattested: "Esa llave de acceso no se añadió. No demostró qué modelo es. Usa una llave de seguridad que demuestre su modelo."
+      passkey_model_refused: "Esa llave de acceso no se añadió. Su modelo no se acepta aquí."
+      accepted: "Modelos aceptados: %{models}."
     unknown: "No hay ninguna llave de acceso así en esta cuenta."
     last_way_in: "Esa llave de acceso es la única forma de entrar en esta cuenta. Añade otra antes de eliminarla."
     added: "Llave de acceso añadida."

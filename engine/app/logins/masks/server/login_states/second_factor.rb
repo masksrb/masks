@@ -24,7 +24,8 @@ module Masks
           {
             "secondFactors" => {
               "otp" => actor.otp?,
-              "passkey" => actor.verified_passkeys?,
+              "passkey" => actor.verified_passkey_accepted?(login.policy),
+              "passkeyRefused" => passkey_refused?,
               "trustedDevice" => login.state("trusted-device").offered?
             },
             "rememberable" => device.present?,
@@ -44,6 +45,10 @@ module Masks
 
             HelpRequests.request!(actor, journey: Masks::Server::Journey.sign_in(login))
             false
+          end
+
+          def passkey_refused?
+            actor.verified_passkeys? && !actor.verified_passkey_accepted?(login.policy)
           end
 
           def codes
