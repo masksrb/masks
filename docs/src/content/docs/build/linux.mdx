@@ -1,0 +1,220 @@
+---
+title: Linux servers
+description: Sign people in to Linux servers with their masks account and SSH keys, through sssd and LDAP.
+---
+
+masks serves Linux accounts over [LDAP](/build/ldap/). A server reads them with sssd, the service
+that most Linux distributions use to look up accounts in a directory. People keep their own SSH
+public keys on their account page, and the server accepts those keys.
+
+This page sets up one server for the people in one group.
+
+## Turning it on
+
+1. Turn on LDAP, and give it a certificate. See [turning LDAP on](/build/ldap/#turning-it-on).
+2. In `/manage`, open **Settings**, then **Directory**.
+3. Turn on **Serve Linux accounts**. Only a manager holding `masks:manage` can do this.
+4. Issue an LDAP credential with the label `sssd`. Copy its bind DN and secret. See
+   [connecting an app](/build/ldap/#connecting-an-app).
+5. Open **Settings**, then **General**, then **Groups**. Add a group with the key `servers`, and put
+   the people who may sign in to the server in it.
+
+While **Serve Linux accounts** is on, a person cannot change their own nickname, because it is their
+name on the servers. A manager or a directory still can.
+
+## sssd
+
+1. Install sssd. On Debian and Ubuntu:
+
+   ```sh
+   apt install sssd-ldap sssd-tools libnss-sss libpam-sss
+   ```
+
+2. Write `/etc/sssd/sssd.conf`:
+
+   ```ini
+   [sssd]
+   services = nss, pam, ssh
+   domains = masks
+
+   [domain/masks]
+   id_provider = ldap
+   auth_provider = none
+   access_provider = permit
+
+   ldap_uri = ldaps://ldap.example.com
+   ldap_tls_reqcert = demand
+   ldap_default_bind_dn = cn=sssd,ou=services,dc=acme,dc=masks
+   ldap_default_authtok = the-secret
+
+   ldap_schema = rfc2307bis
+   ldap_search_base = dc=acme,dc=masks
+   ldap_user_search_base = ou=people,dc=acme,dc=masks?subtree?(memberOf=cn=servers,ou=groups,dc=acme,dc=masks)
+   ldap_group_search_base = ou=groups,dc=acme,dc=masks
+   ldap_user_ssh_public_key = sshPublicKey
+
+   auto_private_groups = hybrid
+   min_id = 1000
+   entry_cache_timeout = 300
+   ```
+
+3. Let only root read it, then start sssd:
+
+   ```sh
+   chmod 600 /etc/sssd/sssd.conf
+   systemctl enable --now sssd
+   ```
+
+4. Make a home directory the first time someone signs in. On Debian and Ubuntu:
+
+   ```sh
+   pam-auth-update --enable mkhomedir
+   ```
+
+5. Check an account and its keys:
+
+   ```sh
+   getent passwd alice
+   sss_ssh_authorizedkeys alice
+   ```
+
+The filter in `ldap_user_search_base` leaves out everyone who is not in `servers`, so the server
+does not know their accounts at all.
+
+:::caution
+A person whose nickname matches a local account on the server, such as `deploy`, could sign in as
+that account with their own key. masks refuses the names that most systems use, such as `root` and
+`ubuntu`. For each other local account that can sign in, add its name to the filter:
+`(&(memberOf=cn=servers,ou=groups,dc=acme,dc=masks)(!(uid=deploy)))`.
+:::
+
+## sshd
+
+Add these lines at the end of `/etc/ssh/sshd_config`, then reload sshd:
+
+```
+UsePAM yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+
+Match Group servers
+  AuthorizedKeysCommand /usr/bin/sss_ssh_authorizedkeys %u
+  AuthorizedKeysCommandUser nobody
+```
+
+sshd runs `sss_ssh_authorizedkeys` with the name of the person signing in, and accepts the keys it
+prints. Keep a session open while you test, in case the new settings lock you out.
+
+## Suspending and removing
+
+A suspended actor has no Linux account and no keys in LDAP. Neither has an actor who is waiting for
+approval or has not finished signing up.
+
+- sssd keeps an answer for `entry_cache_timeout` seconds. With the file above, a suspended actor, or
+  a key somebody removed, stops working within five minutes.
+- sssd keeps using its saved answers while it cannot reach masks.
+- An SSH session that is already open stays open. End it on the server.
+
+## SSH keys
+
+People add and remove keys under **SSH keys** on their account page. The section appears while the
+tenant serves Linux accounts. Adding a key asks for a sign-in within the last 15 minutes.
+
+An account holds up to 20 keys. masks accepts these kinds:
+
+| Kind | |
+| --- | --- |
+| `ssh-ed25519` | |
+| `ecdsa-sha2-nistp256` | |
+| `ecdsa-sha2-nistp384` | |
+| `ecdsa-sha2-nistp521` | |
+| `ssh-rsa` | From 2048 to 16384 bits. |
+| `sk-ssh-ed25519@openssh.com` | A key held on a security key. |
+| `sk-ecdsa-sha2-nistp256@openssh.com` | A key held on a security key. |
+
+masks refuses everything else, including private keys, certificates, DSA keys, several keys at once,
+and a line with options before the key.
+
+Each change records **SSH key added** or **SSH key removed**, with the key's name and fingerprint.
+Both are mailed under the [security emails](/build/security/#security-emails) for second factors. A
+manager sees an actor's keys on the actor's **Sign-in** tab, and can remove one.
+
+## Ids
+
+Linux knows accounts and groups by number. Files on a server belong to the number, so a number must
+never move to someone else.
+
+- masks gives each actor a user id and a group id, and each group a group id, starting at 10000.
+- Actors and groups never share an allocated number. Numbers 60001 to 65535 are left out, because
+  systems keep them for themselves.
+- A number is never used again in the tenant, even after its account or group is deleted.
+- Turning **Serve Linux accounts** off and on again keeps every number.
+
+An actor gets a Linux account when their nickname can be a Linux name: up to 32 letters, digits,
+dots, dashes, and underscores, starting with a letter or an underscore.
+
+### Accounts that move in
+
+An account that already owns files on a server has to keep its number. Set it before the person
+signs in:
+
+1. In `/manage`, open the actor, then **Sign-in**, then **Linux account**.
+2. Enter their **User id**. The **Group id** follows it unless you enter another one.
+3. Enter a **Home directory** or a **Shell** when they differ from `/home/<nickname>` and
+   `/bin/bash`.
+4. Choose **Save Linux account**.
+
+A number set by hand is from 1000 to 2147483646, outside 60001 to 65535. masks refuses one that
+another actor or group has, or used to have. A person's group id may also be the id of an existing
+group. Changing these needs `masks:manage:security` or `masks:manage`.
+
+To set a group's number, open **Fills from** beside the group under **Settings**, then **General**.
+
+## Attributes
+
+With **Serve Linux accounts** on, each actor with a Linux account has these attributes as well:
+
+| Attribute | |
+| --- | --- |
+| `objectClass` | Adds `posixAccount` and `shadowAccount`, and `ldapPublicKey` when they have an SSH key. |
+| `uidNumber` | Their user id. |
+| `gidNumber` | The id of their primary group. |
+| `homeDirectory` | Their home directory. |
+| `loginShell` | Their shell. |
+| `gecos` | Their name, in plain letters. |
+| `sshPublicKey` | Each of their SSH public keys, without its comment. |
+| `shadowMin` | `0`. |
+| `shadowMax` | `99999`. masks does not expire passwords. |
+| `shadowWarning` | `7`. |
+
+Each group has these:
+
+| Attribute | |
+| --- | --- |
+| `objectClass` | Adds `posixGroup`. |
+| `gidNumber` | The group's id. |
+| `memberUid` | The nickname of each listed member with a Linux account. |
+
+## In a file
+
+[`MASKS_CONFIG`](/build/self-hosting/#declared-apps) sets all of this too:
+
+```yaml
+ldap_enabled: true
+ldap_posix: true
+
+actors:
+  alice:
+    email: alice@example.com
+    uid_number: 1001
+    login_shell: /bin/zsh
+    ssh_keys:
+      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKAG96c9h4C2dr3ubNgRBUCQOOlAkZc13bkLUPAX8LZ5
+
+groups:
+  servers:
+    gid_number: 2001
+    members: [alice]
+```
+
+Applying the file adds SSH keys. It never removes one.

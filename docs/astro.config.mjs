@@ -199,6 +199,7 @@ export default defineConfig({
           { label: "Security", slug: "build/security" },
           { label: "Single sign-on and SAML", slug: "build/sso-saml" },
           { label: "LDAP", slug: "build/ldap" },
+          { label: "Linux servers", slug: "build/linux" },
           { label: "Enterprise", slug: "build/enterprise" },
           { label: "Event streams", slug: "build/event-streams" },
           { label: "Shared signals", slug: "build/shared-signals" },

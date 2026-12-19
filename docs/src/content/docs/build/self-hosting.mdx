@@ -713,6 +713,8 @@ apps:
 | `key_rotation_days`                | Days between signing key rotations, 7 to 365. 0 leaves rotation to a manager.                                     |
 | `ldap_enabled`                     | The tenant is served over [LDAP](/build/ldap/).                                                                   |
 | `ldap_password_only`               | A password alone binds to LDAP for accounts that would otherwise need a second factor.                            |
+| `ldap_posix` | LDAP serves [Linux accounts](/build/linux/), with numeric ids and SSH keys. |
+| `fields` | The tenant's own [profile fields](/build/features/#profile-fields), by key: `name`, `description`, `multiple`, and `self_service`. |
 | `invitation_lifetime`              | Seconds an [invitation link](/build/features/#link-lifetimes) stays valid.                                        |
 | `organization_invitation_lifetime` | Seconds an organization's invitation link stays valid.                                                            |
 | `password_reset_lifetime`          | Seconds a password reset link stays valid.                                                                        |
@@ -731,6 +733,7 @@ apps:
 | `client_secret_env`                | The variable that holds the app's secret. Without it, masks makes a secret the first time and prints it to the logs once. |
 | `allowed_groups`                   | The groups whose people may sign in, as on a client's **Access** tab.                                             |
 | `manage_roles`                     | The [manage roles](/build/security/#clients-that-manage) an app holds when it signs in as itself. Needs `grant_types: [client_credentials]`. An empty list takes them away.|
+| `released_fields` | The names an app gets [profile fields](/build/features/#choosing-what-a-client-gets) under. Each name maps to a field's key, or to `groups`. |
 | `sign_in_policy`                   | The key of a policy under `policies` the app's sign-ins follow.                                                   |
 | `access_token_lifetime`            | Seconds an access token lasts.                                                                                    |
 | `refresh_token_lifetime`           | Seconds a refresh token lasts unused.                                                                             |
@@ -740,6 +743,13 @@ apps:
 | `actors`                                                                                                            | People by nickname, each with `email`, `scopes`, and the same credential keys as a manager.                                                                        |
 | `managers`                                                                                                          | The tenant's managers, by email. A new one gets the manage scope. `password_env` and `otp_secret_env` name the variables that hold their first password and a base32 authenticator secret, so they sign in at once. Without a password, the invitation link is printed to the logs once, in place of the setup token. `nickname` names the nickname; without it, the part before the `@`. A list of emails alone invites each one. |
 | `groups`                                                                                                            | Each group's name, and the nicknames or emails of its members. A member must already have an account.                                                             |
+| `fields` under an actor or a manager | Their value for each profile field, by key. A list for a field that holds several. |
+| `uid_number` under an actor or a manager | Their user id on [Linux servers](/build/linux/#ids). |
+| `gid_number` under an actor or a manager | The id of their primary group on Linux servers. Without it, the same as `uid_number`. |
+| `home_directory` under an actor or a manager | Their home directory on Linux servers. |
+| `login_shell` under an actor or a manager | Their shell on Linux servers. |
+| `ssh_keys` under an actor or a manager | SSH public keys to add to their account. |
+| `gid_number` under a group | The group's id on Linux servers. |
 | `limits`                                                                                                            | Each [rate limit](/reference/environment/#rate-limits) by name, and its count. Applies to the whole server, so it sits at the top of the file, beside `tenants:`. |
 
 - An app takes every other key the manage API's `updateClient` does, in snake case.
