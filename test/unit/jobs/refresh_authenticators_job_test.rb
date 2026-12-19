@@ -11,6 +11,8 @@ module Masks
         def initialize(description) = @description = description
 
         def icon = nil
+
+        def attestation_root_certificates = nil
       end
 
       class FakeEntry
@@ -21,8 +23,6 @@ module Masks
           @status_reports = []
           @metadata_statement = statement
         end
-
-        def attestation_root_certificates = nil
       end
 
       class FakeStore
