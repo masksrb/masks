@@ -17,5 +17,8 @@ namespace :docs do
     table = [ "| Variable | Limit | Default | Counts |", "| --- | --- | --- | --- |", *Masks::Server::Throttle.reference ]
     page = File.read(environment).sub(%r{\{/\* limits \*/\}.*\{/\* /limits \*/\}}m, "{/* limits */}\n#{table.join("\n")}\n{/* /limits */}")
     File.write(environment, page)
+
+    problems = Masks::Server::Declared::Keys.problems_in(File.read("#{docs}/src/content/docs/reference/tenant-file.mdx"))
+    abort problems.join("\n") if problems.any?
   end
 end

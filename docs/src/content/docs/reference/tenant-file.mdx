@@ -1,0 +1,487 @@
+---
+title: Tenant file
+description: Every key of the YAML file that sets up a tenant, and what applying, pruning, exporting, and importing one does.
+---
+
+A tenant file is YAML. It holds a tenant's settings, sign-in policies, providers, groups, profile
+fields, apps, and the rest of its setup. masks uses the same format in two places:
+
+| | |
+| --- | --- |
+| [`MASKS_CONFIG`](#masks_config) | The operator writes the file, and masks applies it on every boot. |
+| [Export and import](#export-and-import) | masks writes the file from a tenant, and reads it into another one. |
+
+A key this page does not list is refused, with an error that names where it is.
+`./dev reference` fails when masks reads a key that this page does not list, or when this page lists
+a key that masks does not read.
+
+## MASKS_CONFIG
+
+Set `MASKS_CONFIG` to the path of the file. [Declared apps](/build/self-hosting/#declared-apps)
+shows how to mount one.
+
+- Each tenant is applied in one transaction. A mistake stops the boot and leaves that tenant as it
+  was.
+- Applying the same file again changes nothing.
+- A setting the file leaves out stays as it is.
+- A key that ends in `_env` names an environment variable that holds the value. A variable that is
+  missing or empty stops the boot.
+
+### Pruning
+
+`prune: true` removes what the file no longer names. Without it, masks only adds and updates.
+
+- Pruning covers only the sections the file holds. A file with no `apps` section prunes no app. To
+  remove the last app, write `apps: {}`. A section with nothing after the colon prunes nothing.
+- It runs after everything else in the file has been applied, in the same transaction. A file with a
+  mistake prunes nothing.
+- An archived item that the file names again is restored.
+
+| Section | What happens to an item the file does not name | What stays |
+| --- | --- | --- |
+| `apps` | Archived. | `/manage`, and any app that registered itself, was enrolled, was connected by the setup handshake, or is known by its metadata document. |
+| `providers` | Archived. Nobody can sign in with it. | |
+| `senders` | Archived. It stops being the primary one. | |
+| `event_streams` | Archived. It stops sending. | |
+| `organizations` | Archived, and its tokens end. | |
+| `policies` | Archived. | The tenant's own policy, and a policy that an app or an organization uses. |
+| `ldap_credentials` | Revoked. | |
+| `groups` | Deleted, with its list of members. The members keep their accounts. | |
+| `domains` | Released. | The domain that covers `custom_host`. |
+| `mail_templates` | Deleted. The email goes back to the built-in text. | |
+| `fields` | Deleted. | A field that an account holds a value for. |
+| `managers` | Nothing. | Every manager. |
+| `actors` | Nothing. | Every account. |
+
+## Export and import
+
+An export is a file in this format. Import it into another tenant to set that tenant up the same way.
+Both need the `masks:manage` role, held by a person. A client cannot export or import.
+
+### Export a tenant
+
+1. Open **Settings** in `/manage`, and find **Tenant file**.
+2. Turn on **Include secrets** if the file should hold them.
+3. Choose **Export tenant**.
+
+The link works for ten minutes, in a browser signed in as the manager who asked for it. A file with
+secrets also needs a sign-in from the last 15 minutes. Activity records each download, and whether it
+held secrets.
+
+| | Without secrets | With secrets |
+| --- | --- | --- |
+| Provider client secrets and private keys | The name of a variable | The value |
+| Passwords and keys of mail and text message services | The name of a variable | The value |
+| The captcha secret | The name of a variable | The value |
+| Event stream secrets | The name of a variable | The value |
+| App client secrets | The name of a variable | The bcrypt digest. masks does not keep the secret itself. |
+| LDAP credential passwords | The name of a variable | The SHA-256 digest. masks does not keep the password itself. |
+
+:::caution
+Anyone who has a file with secrets can use them. Store it the way you store a password.
+:::
+
+An export never holds:
+
+- accounts, managers, and the members of groups and organizations
+- passwords, passkeys, authenticator apps, and backup codes
+- sessions, tokens, and consents
+- signing keys. A new tenant makes its own, so apps fetch the new public keys from it.
+- `/manage`, and apps that registered themselves, were enrolled, wait for approval, or are known by
+  their metadata document
+- [namespaces](/build/core-concepts/#namespaces)
+- anything archived
+- the values that prove a domain
+- activity
+
+### Import a tenant
+
+1. Open **Settings** in `/manage`, and find **Tenant file**.
+2. Choose **Import tenant file**, and pick the file. masks lists what it changes and which secrets it
+   is missing. Nothing has changed yet.
+3. Choose **Import file**.
+
+The whole file is applied, or none of it. It changes only the tenant you are signed in to.
+
+- Each item the file names is replaced whole. An item it does not name stays.
+- A file may hold up to 8 MB.
+- `tenants`, `limits`, and `prune` are refused.
+- A domain has to be proven again. The import shows the TXT record to publish. `custom_host` is left
+  out until the tenant has proven a domain that covers it.
+- A setting that the server pins with a variable, such as `MASKS_PKCE_REQUIRED`, is left out.
+- An LDAP credential whose password is in use on the same server is left out, and listed as
+  missing.
+
+An uploaded file never reads the server's environment variables. It is also refused if it holds the
+path of a logo, a `verification` value, or a password or authenticator app secret for an account.
+
+A secret the file does not hold is listed as missing:
+
+| Missing secret | What the import does |
+| --- | --- |
+| App client secret | Makes a new one and shows it once. |
+| Event stream secret | Makes a new one and shows it once. |
+| LDAP credential password | Leaves the credential out. |
+| Provider client secret or private key | Adds the provider with a placeholder. Nobody can sign in with it until you enter the real one. |
+| Secret of a mail or text message service | Adds the service with a placeholder. It sends nothing until you enter the real one. |
+| Captcha secret | Leaves the captcha out, so nobody is locked out by one that cannot be passed. |
+
+An import keeps a secret that the tenant already holds for the same item.
+
+### From the command line
+
+An operator can do both with `bin/tenant` in the server's container:
+
+```sh
+docker exec masks ./bin/tenant export > tenant.yml
+```
+
+```sh
+docker exec -i masks ./bin/tenant import - < tenant.yml
+```
+
+```sh
+docker exec -i masks ./bin/tenant import --apply - < tenant.yml
+```
+
+| Argument | |
+| --- | --- |
+| `export` | Writes the file to standard output, or to the path you name. The path must not exist yet, and only its owner can read it. |
+| `import` | Lists what the file changes. Use `-` to read it from standard input. |
+| `--with-secrets` | Puts the secrets in the export. |
+| `--apply` | Makes the changes an import lists. |
+| `--tenant` | The subdomain of the tenant, on a server with several. |
+
+The command reads the environment variables the file names. It is refused the same `tenants`,
+`limits`, and `prune` keys.
+
+A Rails app that mounts masks has no `bin/tenant`. Use `/manage`.
+
+## Server keys
+
+These sit at the top of a `MASKS_CONFIG` file. Every other key belongs to a tenant.
+
+| Key | |
+| --- | --- |
+| `tenants` | Each tenant's keys, by subdomain. A server with one tenant leaves this out and puts the tenant's keys at the top. |
+| `limits` | Each [rate limit](/reference/environment/#rate-limits) by name, and its count. It applies to the whole server. |
+
+## Tenant keys
+
+| Key | |
+| --- | --- |
+| `prune` | `true` removes what the file no longer names. See [pruning](#pruning). `MASKS_CONFIG` only. |
+| `name` | The tenant's name. |
+| `accent_color` | The color of buttons and headings on sign-in and account pages, such as `"#3355aa"`. |
+| `logo` | The path of an image file inside the container, or the image itself as a `data:image/png;base64,` value. |
+| `custom_host` | The host that [sign-in is served from](/build/self-hosting/#custom-domains). A domain that the tenant has proven must cover it. |
+| `named_by` | What names an account: `nickname`, `email`, or `either`. |
+| `dynamic_registration` | Whether apps may register themselves: `off`, `anything`, or `bounded`. |
+| `dynamic_client_scopes` | The scopes an app that registers itself may ask for. |
+| `signing_algorithm` | The algorithm the tenant's tokens are signed with: `RS256`, `ES384`, or `ES256`. |
+| `pkce_required` | Every client sends a code challenge. |
+| `browsers_only` | Only browsers may sign in. |
+| `blocked_agents` | User agents refused at sign-in. |
+| `risky_networks` | Address ranges, in CIDR form, that add to a sign-in's risk score. |
+| `suspend_after` | Days idle before an account is suspended, 60 to 3650. 0 never suspends. |
+| `delete_after` | Days idle before an account is deleted, 60 to 3650. 0 never deletes. |
+| `event_retention_days` | Days that activity is kept, 30 to 2555. 0 is the default of 180. |
+| `key_rotation_days` | Days between signing key rotations, 7 to 365. 0 leaves rotation to a manager. |
+| `ldap_enabled` | The tenant is served over [LDAP](/build/ldap/). |
+| `ldap_password_only` | A password alone binds to LDAP for accounts that would otherwise need a second factor. |
+| `ldap_posix` | LDAP serves [Linux accounts](/build/linux/), with numeric ids and SSH keys. |
+| `invitation_lifetime` | Seconds an [invitation link](/build/features/#link-lifetimes) stays valid. |
+| `organization_invitation_lifetime` | Seconds an organization's invitation link stays valid. |
+| `password_reset_lifetime` | Seconds a password reset link stays valid. |
+| `email_verification_lifetime` | Seconds an email confirmation link stays valid. |
+| `captcha` | The tenant's [captcha](#captcha-keys). Nothing after the colon removes it. |
+| `policy` | The tenant's own sign-in policy, with the [policy keys](#policy-keys). |
+| `sign_in_policy` | The key of the policy under `policies` that the tenant uses as its own. Use this or `policy`. |
+| `policies` | Named [sign-in policies](#policy-keys), by key. An app or an organization picks one. |
+| `mail_templates` | The [text of each email](#mail-template-keys), by kind. |
+| `senders` | [Mail and text message services](#sender-keys), by key. |
+| `organizations` | [Organizations](#organization-keys), by key. |
+| `providers` | [Ways to sign in through another service](#provider-keys), by key. |
+| `domains` | [Domains the tenant claims](#domain-keys), by name. |
+| `fields` | The tenant's own [profile fields](#field-keys), by key. |
+| `managers` | The tenant's [managers](#manager-keys), by email. A list of emails invites each one. |
+| `actors` | [Accounts](#actor-keys), by nickname. |
+| `groups` | [Groups](#group-keys), by key. |
+| `apps` | [Apps](#app-keys), by key. |
+| `ldap_credentials` | [LDAP credentials](#ldap-credential-keys), by label. |
+| `event_streams` | [Event streams](#event-stream-keys), by key. |
+
+## Policy keys
+
+[Sign-in policies](/build/features/#sign-in-policies) describes how a policy is chosen.
+
+| Key | |
+| --- | --- |
+| `name` | The policy's name in `/manage`. Without it, masks makes one from the key. |
+| `signup` | Whether people can sign up. |
+| `nickname` | `off`, `optional`, or `required` at signup. |
+| `email` | `off`, `optional`, or `required` at signup. |
+| `email_verified` | Signup proves the address with an emailed code. |
+| `phone` | `off`, `optional`, or `required` at signup. |
+| `phone_verified` | Signup proves the phone number with a texted code. |
+| `password_minimum` | The shortest password, 8 or more. |
+| `password_required` | Every account made at signup sets a password. A passkey alone is not offered. |
+| `refuse_common_passwords` | Refuses passwords from the common list. |
+| `refuse_breached_passwords` | Checks each new and used password against known breaches, without sending it. |
+| `first_factors` | From `password`, `passkey`, `provider`, and `email_code`. |
+| `second_factors` | From `otp`, `passkey`, `backup_codes`, `email`, `sms`, and `trusted_device`. |
+| `second_factor_required` | Every sign-in needs a second factor. |
+| `apps_require_second_factor` | A second factor is needed to use an app, even when the session has one. |
+| `proof_of_work` | Leading zero bits a browser hashes for before signup, 0 to 28. 0 turns it off. |
+| `captcha` | When the tenant's captcha is asked for: `off`, `signup`, or `always`. |
+| `risk_step_up_at` | The risk score, 1 to 100, from which a sign-in needs a second factor. |
+| `risk_refuse_at` | The risk score, 1 to 100, from which a sign-in is refused. |
+| `session_lifetime` | Seconds a session lasts after signing in. The default is 14 days. |
+| `session_idle_timeout` | Seconds of inactivity that end a session. |
+| `email_domains` | Domains an address must belong to, to sign up. |
+| `providers` | The keys of the sign-in providers offered. Without it, all of them are. |
+| `confirmation` | What finishes signup: `none`, `code`, `link`, or `approval` by a manager. |
+| `hidden` | Hides who has an account. An email address is sent a code before anything else, and signup must require an email address. |
+| `signup_scopes` | The scopes an account made under this policy starts with. |
+| `passkey_attestation` | A passkey proves its model with attestation. See [which passkeys are accepted](/build/features/#accepted-passkeys). |
+| `passkey_models` | The AAGUIDs of the passkey models accepted. Without it, every model is. A list also needs `passkey_attestation`. |
+| `refuse_compromised_passkeys` | Refuses a passkey whose model is reported as compromised. |
+
+## App keys
+
+An app in the file is approved, and people are not asked to consent to it unless `consent_required`
+is `true`. The file cannot name `masks-manage`, the client `/manage` signs in with.
+
+| Key | |
+| --- | --- |
+| `preset` | A [known app](/build/features/#known-apps), which fills in the rest. |
+| `url` | Where the app lives. A preset's redirect URIs are built from it. |
+| `slug` | A preset's name in a path, when the app asks for one. |
+| `protocol` | `oidc`, `saml`, or `forward` for an app behind a [proxy](/build/forward-auth/). Without it, the preset's or `oidc`. |
+| `name` | The name shown at sign-in and consent. Without it, the preset's name or the app's key. |
+| `client_id` | The id the app sends. Without it, the app's key. |
+| `client_secret` | The app's secret. |
+| `client_secret_env` | The variable that holds the app's secret. With no secret in the file, masks makes one the first time and prints it once. |
+| `client_secret_digest` | The bcrypt digest of the app's secret, as an export with secrets writes it. |
+| `redirect_uris` | Where masks may send a person back after sign-in. |
+| `scopes` | The scopes the app may ask for. Without it, the preset's or `openid profile email`. |
+| `allowed_groups` | Group keys, or organization roles as `key:role`, whose people may sign in. Empty lets everyone in. |
+| `sign_in_policy` | The key of the policy the app's sign-ins follow. |
+| `access_token_lifetime` | Seconds an access token lasts. The default is an hour. |
+| `refresh_token_lifetime` | Seconds a refresh token lasts unused. The default is 30 days. |
+| `refresh_token_absolute_lifetime` | Seconds from a sign-in until its refresh tokens stop. The default is 90 days. |
+| `manage_roles` | The [manage roles](/build/security/#clients-that-manage) the app holds when it signs in as itself. Needs `client_credentials` in `grant_types`. An empty list takes them away. |
+| `grant_types` | The OAuth flows the app may use. Without it, `authorization_code` and `refresh_token`. |
+| `post_logout_redirect_uris` | Where masks may send a person after sign-out. |
+| `resources` | The APIs, by URL, the app's tokens are for. |
+| `required_scopes` | The scopes every token for the app holds. |
+| `subject_type` | `public` or `pairwise` subject identifiers. |
+| `dpop_bound_access_tokens` | Access tokens are bound to the app's DPoP key. |
+| `sector_identifier_uri` | The sector `pairwise` identifiers are derived for. |
+| `backchannel_logout_uri` | Where masks posts a logout token when a person signs out. |
+| `backchannel_logout_session_required` | The logout token names the session. |
+| `require_pushed_authorization_requests` | The app must push each authorization request first. |
+| `jwks` | The app's public keys, for `private_key_jwt` and signed requests. |
+| `jwks_uri` | Where masks fetches those keys. |
+| `require_signed_request_object` | The app must sign each authorization request. |
+| `token_endpoint_auth_method` | `client_secret_basic`, `client_secret_post`, `private_key_jwt`, or `none` for a public client. |
+| `id_token_signed_response_alg` | The algorithm ID and logout tokens are signed with. Without it, the tenant's. |
+| `access_token_signed_response_alg` | The algorithm access tokens are signed with. Without it, the tenant's. |
+| `saml_entity_id` | The entity id of a [SAML](/build/sso-saml/) service provider. |
+| `saml_certificate` | The certificate the service provider signs with. |
+| `saml_name_id_format` | The NameID format the service provider expects. |
+| `saml_requests_signed` | The service provider signs its requests. |
+| `saml_idp_initiated` | The service provider accepts a sign-in that starts at masks. |
+| `saml_attributes` | The attributes sent in an assertion, by name. |
+| `released_fields` | The names the app gets [profile fields](/build/features/#choosing-what-a-client-gets) under. Each name maps to a field's key, or to `groups`. |
+| `saml_slo_url` | Where masks posts a logout request when a person signs out. |
+| `consent_required` | People are asked to consent before the app gets a token. |
+| `app_passwords` | People may make an [app password](/build/features/#app-passwords) for this app. |
+| `forward_auth_rules` | The ordered rules an app behind a [proxy](/build/forward-auth/) follows. |
+| `logo_uri` | The logo the consent screen shows. |
+| `tos_uri` | The terms of service the consent screen links to. |
+| `policy_uri` | The privacy policy the consent screen links to. |
+| `consent_lifetime` | Seconds a consent lasts before it is asked again. 0 lasts until revoked. |
+| `authorization_details_types` | The types of authorization detail the app may ask for. |
+| `authorization_details_schemas` | The types the app accepts as a resource, each with a `label` and a `schema`. |
+
+## Provider keys
+
+[Single sign-on and SAML](/build/sso-saml/) describes how each provider works.
+
+| Key | |
+| --- | --- |
+| `name` | The name on the sign-in button. Without it, the preset's name or one made from the key. |
+| `preset` | A [known provider](/build/sso-saml/#known-providers), which fills in the rest when the provider is added. |
+| `preset_values` | What the preset asks for, such as `domain` or `tenant`, by name. |
+| `protocol` | `oidc`, `oauth2`, `saml`, or `mcp`. |
+| `organization` | The key of the organization the provider belongs to. |
+| `client_id` | The id masks has at the provider. |
+| `client_secret` | The secret masks has at the provider. |
+| `client_secret_env` | The variable that holds the client secret. |
+| `private_key` | The key that signs the client secret, for Apple. |
+| `private_key_env` | The variable that holds the private key. |
+| `team_id` | The Apple team id. |
+| `key_id` | The id of the private key at Apple. |
+| `issuer` | The OpenID Connect issuer. masks fills in the URLs it can discover from it. |
+| `authorization_url` | Where a person is sent to sign in. |
+| `token_url` | Where masks trades the code for tokens. |
+| `userinfo_url` | Where masks reads the person's claims. |
+| `emails_url` | Where masks reads the person's email addresses, for a provider that lists them apart. |
+| `jwks_uri` | Where the provider publishes its keys. |
+| `token_auth_method` | How masks sends its secret: `client_secret_post`, `client_secret_basic`, `signed_secret`, or `none`. |
+| `response_mode` | `form_post` when the provider posts its answer back. |
+| `scopes` | The scopes masks asks the provider for. |
+| `authorize_params` | Extra parameters for the authorization URL, by name. |
+| `claims` | Where each claim comes from, by masks' name for it. |
+| `subject_claim` | The claim that names the person at the provider. |
+| `idp_entity_id` | The SAML identity provider's entity id. |
+| `idp_sso_url` | The SAML identity provider's sign-in URL. |
+| `idp_certificates` | The certificates the SAML identity provider signs with, in PEM form. |
+| `metadata_url` | Where masks reads the SAML identity provider's metadata, every night. |
+| `name_id_format` | The NameID format masks asks for. |
+| `role` | `delegate` adds the people it signs in. `credential` signs in only accounts that exist. See [provider roles](/build/sso-saml/#provider-roles). |
+| `trusts_email` | Trusts the email addresses the provider confirms. |
+| `receives_signals` | Accepts the [shared signals](/build/shared-signals/) the provider sends. |
+| `email_domains` | The email domains the provider answers for. |
+| `signup_scopes` | The scopes an account it adds starts with. |
+| `delegates` | Apps may use a person's account at the provider, with that person's consent. |
+| `delegated_scopes` | The scopes such an app may use there. |
+| `delegation_params` | Extra parameters sent when a person connects an account for an app. |
+| `resource_url` | The URL of an MCP server. |
+| `registration_url` | Where masks registers itself with an MCP server's authorization server. |
+| `role_claim` | The claim that holds a person's groups at the provider, for `role_map`. Without it, `groups`. |
+| `role_map` | The organization role each of those groups gives. The first match is used. Needs `organization`. |
+| `unmapped_role` | The organization role of a person no group matches. Without it, `member`. Needs `organization`. |
+
+## Organization keys
+
+| Key | |
+| --- | --- |
+| `name` | The organization's name. Without it, masks makes one from the key. |
+| `roles` | The roles it offers beside `owner` and `member`. |
+| `sign_in_policy` | The key of the policy its members' sign-ins follow. |
+
+The members are not in the file. [Organizations](/build/organizations/) describes how they join.
+
+## Domain keys
+
+masks checks each domain on boot, and then every hour. Until a domain is proven, each boot prints the
+TXT record to publish.
+
+| Key | |
+| --- | --- |
+| `provider` | The key of the provider that people with an address there sign in with. |
+| `verification` | 32 to 64 letters and digits that the TXT record holds, so you can publish the record before the first boot. Without it, masks makes the value. `MASKS_CONFIG` and `bin/tenant` only. |
+
+## Field keys
+
+| Key | |
+| --- | --- |
+| `name` | The field's name. Without it, masks makes one from the key. |
+| `description` | What the field is for. |
+| `multiple` | The field holds a list. |
+| `self_service` | People fill it in on their account page. |
+
+## Group keys
+
+| Key | |
+| --- | --- |
+| `name` | The group's name. Without it, masks makes one from the key. |
+| `members` | The nicknames or emails of people to add. Each one must have an account. |
+| `gid_number` | The group's id on [Linux servers](/build/linux/#ids). |
+| `source` | Who is in the group beside its members: `manual` for nobody else, `rule`, `provider`, or `group`. |
+| `rule` | The conditions people match, for a `rule` source. Each one has a `kind` of `email_domain` or `profile`, and a `value`. `profile` also has a `field`. |
+| `provider` | The key of the provider, for a `provider` source. |
+| `upstream_group` | The group's name at that provider. |
+| `parent_labels` | The group keys, or organization roles as `key:role`, whose people are in the group, for a `group` source. |
+
+## Manager keys
+
+A manager is named by email, and gets the `masks:manage` scope. A new one gets an invitation link,
+printed to the logs once, unless the file gives a password.
+
+| Key | |
+| --- | --- |
+| `nickname` | A new account's nickname. Without it, the part of the email before the `@`. |
+| `password` | A new account's first password. |
+| `password_env` | The variable that holds the password. |
+| `otp_secret` | A new account's authenticator app secret, in base32. |
+| `otp_secret_env` | The variable that holds the authenticator app secret. |
+| `fields` | Their value for each profile field, by key. Use a list for a field that holds several. |
+| `ssh_keys` | SSH public keys to add to their account. |
+| `uid_number` | Their user id on [Linux servers](/build/linux/#ids). |
+| `gid_number` | The id of their primary group on Linux servers. Without it, the same as `uid_number`. |
+| `home_directory` | Their home directory on Linux servers. |
+| `login_shell` | Their shell on Linux servers. |
+
+## Actor keys
+
+An actor is named by nickname. A new one gets an invitation link in the same way.
+
+| Key | |
+| --- | --- |
+| `email` | The account's email address. |
+| `scopes` | The scopes the account holds. |
+| `password` | A new account's first password. |
+| `password_env` | The variable that holds the password. |
+| `otp_secret` | A new account's authenticator app secret, in base32. |
+| `otp_secret_env` | The variable that holds the authenticator app secret. |
+| `fields` | Their value for each profile field, by key. Use a list for a field that holds several. |
+| `ssh_keys` | SSH public keys to add to their account. |
+| `uid_number` | Their user id on [Linux servers](/build/linux/#ids). |
+| `gid_number` | The id of their primary group on Linux servers. Without it, the same as `uid_number`. |
+| `home_directory` | Their home directory on Linux servers. |
+| `login_shell` | Their shell on Linux servers. |
+
+## LDAP credential keys
+
+[Connecting an app](/build/ldap/#connecting-an-app) describes what a credential is for.
+
+| Key | |
+| --- | --- |
+| `app` | The `client_id` of the app the credential belongs to. |
+| `secret` | The password, 20 characters or more. |
+| `secret_env` | The variable that holds the password. With no password in the file, masks makes one the first time and prints it once. |
+| `secret_digest` | The SHA-256 digest of the password, as an export with secrets writes it. |
+
+## Event stream keys
+
+| Key | |
+| --- | --- |
+| `name` | The stream's name. Without it, masks makes one from the key. |
+| `url` | Where masks posts the events. |
+| `actions` | The [events to send](/build/event-streams/#events-sent). Without it, every event. |
+| `organization` | The key of the organization whose events it sends. |
+| `secret` | The secret that signs each delivery, 20 characters or more. |
+| `secret_env` | The variable that holds the secret. With no secret in the file, masks makes one the first time and prints it once. |
+
+## Sender keys
+
+| Key | |
+| --- | --- |
+| `service` | The service, such as `smtp`, `postmark`, or `twilio`. A sender keeps its service. |
+| `name` | The sender's name in `/manage`. Without it, masks makes one from the key. |
+| `config` | The service's own settings, such as `from` and `password`, by name. A name that ends in `_env` reads a variable. |
+| `primary` | masks sends through this one. Without it, the first mail service and the first text message service are. |
+
+## Mail template keys
+
+The kinds are `invitation`, `organization_invitation`, `password_reset`, `email_verification`,
+`confirmation_code`, `approval_requested`, `recovery_requested`, `approved`, `access_granted`,
+`access_declined`, and `signature`. [Email templates](/build/security/#email-templates) describes the
+words each one can fill in.
+
+| Key | |
+| --- | --- |
+| `subject` | The email's subject, up to 150 characters. |
+| `message` | The email's message, up to 2,000 characters. |
+
+## Captcha keys
+
+| Key | |
+| --- | --- |
+| `service` | A [captcha service](/build/features/#captcha): `turnstile`, `hcaptcha`, `recaptcha`, `recaptcha_score`, `friendly_captcha`, `friendly_captcha_eu`, `mtcaptcha`, or `prosopo`. |
+| `site_key` | The site key from the service. |
+| `secret` | The secret from the service. |
+| `secret_env` | The variable that holds the secret. |

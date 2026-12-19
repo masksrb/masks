@@ -162,16 +162,21 @@ end
 
 | Entry           |                                                                                   |
 | --------------- | --------------------------------------------------------------------------------- |
-| `settings`      | The tenant's name, color, link lifetimes, and security settings. [Self-hosting](/build/self-hosting/#declared-apps) lists each one. |
+| `settings`      | The tenant's name, color, link lifetimes, and security settings. [Tenant file](/reference/tenant-file/#tenant-keys) lists each one. |
 | `policy`        | The sign-in policy: signup, password minimum, factors, sessions, as `updateSignInPolicy` takes them. |
 | `captcha`       | A [captcha service](/build/features/#captcha), its `site_key`, and a `secret` or `secret_env`. `nil` removes it. |
 | `actor`         | A person by nickname, with `email`, `scopes`, and a first `password` or `otp_secret`. |
 | `manager`       | An actor with the manage scope, by email. Only with `/manage` on.                 |
 | `group`         | A name and the nicknames or emails of its members.                                |
 | `provider`      | A way to sign in through another service, as `createProvider` takes it, with `client_secret_env`. |
-| `client`        | The keys of an app in a [declared file](/build/self-hosting/#declared-apps). |
+| `client`        | The [keys of an app](/reference/tenant-file/#app-keys) in a declared file. |
 | `sender`        | A mail or text message service, with its `config`. A `_env` key in the config reads a variable. |
 | `mail_template` | The `subject` and `message` of one of masks' emails, by kind.                     |
+| `organization`  | An organization by key, with the [organization keys](/reference/tenant-file/#organization-keys). |
+| `domain`        | A domain the tenant claims, with the [domain keys](/reference/tenant-file/#domain-keys). |
+| `field`         | A profile field by key, with the [field keys](/reference/tenant-file/#field-keys). |
+| `ldap_credential` | An LDAP credential by label, with the [LDAP credential keys](/reference/tenant-file/#ldap-credential-keys). |
+| `event_stream`  | An event stream by key, with the [event stream keys](/reference/tenant-file/#event-stream-keys). |
 | `logo`          | The path of an image file in your app.                                            |
 | `tenant`        | A block that names the tenant, when the server serves more than one.              |
 

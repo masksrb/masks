@@ -210,6 +210,7 @@ export default defineConfig({
         items: [
           { label: "OpenID Connect and OAuth", slug: "reference/specs" },
           { label: "Environment variables", slug: "reference/environment" },
+          { label: "Tenant file", slug: "reference/tenant-file" },
           { label: "Errors", slug: "reference/errors" },
           { label: "Manage API", slug: "reference/manage" },
           { label: "Measurements", slug: "reference/measurements" },
