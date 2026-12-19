@@ -136,7 +136,7 @@ module Masks
 
         def events
           Event.where(actor: actor)
-               .includes(:actor, :by, :client, :organization).order(:created_at, :id)
+               .includes(:actor, :by, :by_client, :client, :organization).order(:created_at, :id)
                .map { |event| event.exported(tenant).except(:tenant, :id) }
         end
     end

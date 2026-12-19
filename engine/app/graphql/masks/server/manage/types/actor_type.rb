@@ -147,7 +147,7 @@ module Masks
             Masks::Server::Event
               .where(actor_id: object.id)
               .newest_first
-              .includes(:by, :client, :device)
+              .includes(:by, :by_client, :client, :device)
               .limit(Masks::Server::Event.bounded(limit))
           end
         end

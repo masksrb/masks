@@ -6,14 +6,19 @@ module Masks
           class_attribute :level, instance_accessor: false, default: :owner
           class_attribute :level_declared, instance_accessor: false, default: false
 
-          def self.requires(level)
+          class_attribute :person_only, instance_accessor: false, default: false
+
+          def self.requires(level, person: false)
             raise ArgumentError, "no manage level called #{level}" unless ManageRoles::LEVELS.key?(level)
 
             self.level = level
             self.level_declared = true
+            self.person_only = person
           end
 
           def authorized?(**arguments)
+            refuse!("#{field.name} needs a person, and this token belongs to a client") if self.class.person_only && viewer.nil?
+
             return super if ManageRoles.permits?(roles, self.class.level)
 
             refuse!("#{field.name} needs #{ManageRoles::LEVELS.fetch(self.class.level).join(' or ')}")
@@ -36,7 +41,7 @@ module Masks
             end
 
             def managed!(actor)
-              return actor if owner? || actor.id == viewer.id || !actor.manages?
+              return actor if owner? || self?(actor) || !actor.manages?
 
               refuse!("only an owner can change another manager")
             end
@@ -51,6 +56,14 @@ module Masks
 
             def viewer
               context[:actor]
+            end
+
+            def self?(actor)
+              viewer.present? && actor.id == viewer.id
+            end
+
+            def acting_name
+              viewer&.identifier || context[:client].name
             end
 
             def refuse!(message)
@@ -68,7 +81,7 @@ module Masks
             def client!(client_id)
               client = Client.find_by(client_id: client_id) || refuse!("no client with that client_id")
 
-              if !owner? && ManageRoles.owner_only(Scopes.union(client.allowed_scopes, client.required_scopes)).any?
+              if !owner? && ManageRoles.owner_only(Scopes.union(client.allowed_scopes, client.required_scopes, client.manage_roles)).any?
                 refuse!("only an owner can change a client that can carry a manage or provisioning scope")
               end
 
@@ -80,7 +93,7 @@ module Masks
 
               return device if owner?
 
-              others = Masks::Server::Session.live.where(device: device).where.not(actor_id: viewer.id).includes(:actor)
+              others = Masks::Server::Session.live.where(device: device).where.not(actor_id: viewer&.id).includes(:actor)
               refuse!("only an owner can act on a device another manager is signed in on") if others.any? { |held| held.actor.manages? }
 
               device

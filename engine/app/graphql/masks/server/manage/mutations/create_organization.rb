@@ -3,7 +3,7 @@ module Masks
     module Manage
       module Mutations
         class CreateOrganization < OrganizationMutation
-          requires :security
+          requires :security, person: true
 
           description "Creates an organization, owned by the person who creates it."
 

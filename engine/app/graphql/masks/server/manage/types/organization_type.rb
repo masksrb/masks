@@ -36,7 +36,7 @@ module Masks
           end
 
           def events
-            Masks::Server::Event.where(organization: object).newest_first.includes(:actor, :by, :client, :device)
+            Masks::Server::Event.where(organization: object).newest_first.includes(:actor, :by, :by_client, :client, :device)
                                 .limit(Masks::Server::Event::LIMIT)
           end
 

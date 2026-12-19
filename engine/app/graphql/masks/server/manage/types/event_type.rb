@@ -16,6 +16,8 @@ module Masks
 
           field :actor, ActorType
           field :by, ActorType
+          field :by_client, ClientType,
+                description: "The client that did this through the manage API, signed in as itself. Null when a person did it."
           field :client, ClientType
           field :device, DeviceType
           field :organization, "Masks::Server::Manage::Types::OrganizationType"

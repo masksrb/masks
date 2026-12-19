@@ -12,7 +12,7 @@ module Masks
           def resolve(uuid:)
             actor = actor!(uuid)
 
-            refuse!("that is you, and suspending yourself would lock you out") if actor.id == viewer.id
+            refuse!("that is you, and suspending yourself would lock you out") if self?(actor)
             refuse!("#{actor.identifier} is already suspended") if actor.suspended?
 
             actor.suspend!(reason: Masks::Server::Actor::MANAGER)

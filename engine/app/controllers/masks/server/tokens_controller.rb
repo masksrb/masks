@@ -192,32 +192,17 @@ module Masks
         end
 
         def client_credentials(req, res, client)
-          unless client.grants?(Client::CLIENT_CREDENTIALS) && client.approved? && !client.public?
-            req.bad_request!(:unauthorized_client, "this client is not registered for client_credentials")
-          end
-
-          if params[:authorization_details].present?
-            req.bad_request!(:invalid_authorization_details, "authorization_details is not offered for client_credentials")
-          end
-
-          available = client.unattended_scopes
-          requested = Scopes.list(req.scope)
-          refused = Scopes.refused(available, requested)
-
-          if refused.any?
-            req.bad_request!(:invalid_scope, "this client may not ask for #{refused.join(', ')} on its own behalf")
-          end
-
-          scopes = requested.presence || Scopes.concrete(available)
-
-          req.bad_request!(:invalid_scope, "this client has no scope it may hold on its own behalf") if scopes.empty?
-
-          access = AccessToken.issue!(
-            issuer: issuer, actor: nil, client: client,
-            scopes: scopes, audience: narrow(req, client.resources, client), jkt: jkt
-          )
+          access = MachineGrant.new(
+            client: client,
+            issuer: issuer,
+            scope: req.scope,
+            resource: repeated("resource"),
+            authorization_details: params[:authorization_details]
+          ).perform!(jkt: jkt)
 
           res.access_token = Payload.new(bearer(access))
+        rescue Policy::Denied => denial
+          req.bad_request!(denial.error.to_sym, denial.description)
         end
 
         def bearer(access)

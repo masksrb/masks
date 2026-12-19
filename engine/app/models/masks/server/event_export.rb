@@ -65,7 +65,7 @@ module Masks
       end
 
       def each_line(tenant)
-        scope.includes(:actor, :by, :client, :organization).order(:created_at, :id).find_each(batch_size: 1_000) do |event|
+        scope.includes(:actor, :by, :by_client, :client, :organization).order(:created_at, :id).find_each(batch_size: 1_000) do |event|
           yield "#{event.exported(tenant).to_json}\n"
         end
       end

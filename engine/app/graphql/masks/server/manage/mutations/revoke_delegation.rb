@@ -13,7 +13,7 @@ module Masks
             delegation = Masks::Server::Delegation.find_by(uuid: id) || refuse!("no delegation with that id")
             managed!(delegation.actor)
 
-            delegation.revoke!(reason: "revoked by #{viewer.identifier}", by: viewer)
+            delegation.revoke!(reason: "revoked by #{acting_name}", by: viewer)
 
             { delegation: delegation }
           end

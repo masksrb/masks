@@ -12,6 +12,8 @@ module Masks
           field :resources, [ String ], null: false
           field :required_scopes, [ String ], null: false
           field :allowed_scopes, [ String ], null: false
+          field :manage_roles, [ String ], null: false,
+                description: "The manage roles this client holds when it signs in as itself with client_credentials."
           field :access_token_lifetime, Integer,
                 description: "Seconds an access token lasts. Null is an hour."
           field :refresh_token_lifetime, Integer,
@@ -130,7 +132,7 @@ module Masks
             Masks::Server::Event
               .where(client_id: object.id)
               .newest_first
-              .includes(:actor, :by, :device)
+              .includes(:actor, :by, :by_client, :device)
               .limit(Masks::Server::Event.bounded(limit))
           end
 
@@ -140,6 +142,10 @@ module Masks
 
           def required_scopes
             Scopes.list(object.required_scopes)
+          end
+
+          def manage_roles
+            Scopes.list(object.manage_roles)
           end
 
           def allowed_scopes

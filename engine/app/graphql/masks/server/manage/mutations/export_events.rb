@@ -3,7 +3,7 @@ module Masks
     module Manage
       module Mutations
         class ExportEvents < BaseMutation
-          requires :read
+          requires :read, person: true
 
           description "Prepares a download of every event in a range as newline-delimited JSON, one event per line " \
                       "in the shape event streams send. The link works for ten minutes, in a browser signed in as the " \

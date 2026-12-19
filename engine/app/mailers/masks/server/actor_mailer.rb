@@ -63,7 +63,7 @@ module Masks
         @wrong = t("actor_mailer.notification.wrong_for.#{event.action}", **told, default: t("actor_mailer.notification.wrong"))
         @where = Notifications.where(event)
         @at = Notifications.at(event, actor)
-        @by = event.by if event.by && event.by_id != actor.id
+        @by = event.doer if event.by_client_id || (event.by_id && event.by_id != actor.id)
         @url = home
         @settings = home && "#{home}#notifications"
 

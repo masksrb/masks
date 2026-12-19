@@ -13,6 +13,8 @@ module Masks
           argument :resources, [ String ], required: false
           argument :required_scopes, [ String ], required: false
           argument :allowed_scopes, [ String ], required: false
+          argument :manage_roles, [ String ], required: false,
+                   description: "The manage roles this client holds when it signs in as itself with client_credentials: masks:manage, masks:manage:security, masks:manage:support, or masks:manage:read. Only an owner can grant one, to an approved client that is not public and did not register itself."
           argument :subject_type, String, required: false
           argument :dpop_bound_access_tokens, Boolean, required: false
           argument :sector_identifier_uri, String, required: false
@@ -65,10 +67,10 @@ module Masks
 
           field :client, Types::ClientType, null: false
 
-          def resolve(client_id:, required_scopes: nil, allowed_scopes: nil, sign_in_policy: nil,
+          def resolve(client_id:, required_scopes: nil, allowed_scopes: nil, manage_roles: nil, sign_in_policy: nil,
                       token_endpoint_auth_method: nil, **attributes)
             client = client!(client_id)
-            granting!(Scopes.union(required_scopes, allowed_scopes))
+            granting!(Scopes.union(required_scopes, allowed_scopes, manage_roles))
 
             authenticates!(client, token_endpoint_auth_method) if token_endpoint_auth_method
 
@@ -87,6 +89,10 @@ module Masks
             client.required_scopes = Scopes.join(required_scopes) unless required_scopes.nil?
             client.allowed_scopes = Scopes.join(allowed_scopes) unless allowed_scopes.nil?
 
+            held = Scopes.list(client.manage_roles)
+            client.manage_roles = Scopes.join(manage_roles).presence unless manage_roles.nil?
+            keeps_itself!(client)
+
             reserved = Scopes.reserved(client.scope_list)
 
             if reserved.any? && !client.approved?
@@ -97,12 +103,21 @@ module Masks
 
             client.refresh_logo! if attributes.key?(:logo_uri) && !client.saved_change_to_logo_uri?
 
-            audit!(Masks::Server::Event::CLIENT_UPDATED, client: client, name: client.name)
+            roles = Scopes.list(client.manage_roles)
+            audit!(Masks::Server::Event::CLIENT_UPDATED, client: client, name: client.name,
+                                                         **(roles == held ? {} : { was: held, now: roles }))
 
             { client: client }
           end
 
           private
+
+            def keeps_itself!(client)
+              return unless viewer.nil? && client.id == context[:client].id
+              return if client.held_manage_roles.include?(Scopes::MANAGE)
+
+              refuse!("a client cannot take #{Scopes::MANAGE} away from itself")
+            end
 
             def authenticates!(client, method)
               if client.public? || method == "none"

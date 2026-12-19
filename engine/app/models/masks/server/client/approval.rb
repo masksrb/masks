@@ -36,7 +36,7 @@ module Masks
             client = approved_for(handshake.resource) || new(client_id: SecureRandom.uuid)
 
             client.assign_attributes(
-              described_by(handshake).merge(approved_at: Time.current, approved_by: actor, archived_at: nil)
+              described_by(handshake).merge(approved_at: Time.current, approved_by: actor, archived_at: nil, manage_roles: nil)
             )
 
             client.save!

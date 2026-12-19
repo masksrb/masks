@@ -13,7 +13,7 @@ module Masks
           def resolve(uuid:)
             actor = actor!(uuid)
 
-            if actor.id == viewer.id
+            if self?(actor)
               refuse!("that is you, and deleting yourself would lock you out")
             end
 

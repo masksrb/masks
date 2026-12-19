@@ -13,7 +13,7 @@ module Masks
             connection = Masks::Server::Connection.find_by(uuid: id) || refuse!("no connection with that id")
             managed!(connection.actor)
 
-            connection.revoke!(reason: "revoked by #{viewer.identifier}")
+            connection.revoke!(reason: "revoked by #{acting_name}")
 
             audit!(
               Masks::Server::Event::CONNECTION_UNLINKED,

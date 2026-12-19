@@ -9,7 +9,7 @@ module Masks
 
       def perform(stream_id, event_id)
         stream = EventStream.active.find_by(id: stream_id)
-        event = Event.includes(:actor, :by, :client).find_by(id: event_id)
+        event = Event.includes(:actor, :by, :by_client, :client).find_by(id: event_id)
 
         return if stream.nil? || event.nil?
 

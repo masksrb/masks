@@ -99,7 +99,7 @@ module Masks
         end
 
         def worth_saying?(event)
-          return false if SELF_EVIDENT.include?(event.action) && event.by_id == event.actor_id
+          return false if SELF_EVIDENT.include?(event.action) && event.by_id == event.actor_id && event.by_client_id.nil?
           return true unless ONCE_PER_DEVICE.include?(event.action)
           return true if event.device_id.nil?
 
@@ -118,7 +118,7 @@ module Masks
             nickname: event.actor&.identifier,
             client: event.client&.name,
             device: event.device&.label,
-            by: event.by&.identifier,
+            by: event.doer,
             provider: provider_name(event),
             remaining: detail(event, "remaining"),
             passkey: detail(event, "passkey"),

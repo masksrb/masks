@@ -61,7 +61,8 @@ module Masks
         end
 
         def initiator(event)
-          if event.by_id.nil? then "system"
+          if event.by_client_id then "admin"
+          elsif event.by_id.nil? then "system"
           elsif event.by_id == event.actor_id then "user"
           else "admin"
           end

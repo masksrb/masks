@@ -195,6 +195,7 @@ module Masks
 
       belongs_to :actor, optional: true
       belongs_to :by, class_name: "Actor", optional: true
+      belongs_to :by_client, class_name: "Client", optional: true
       belongs_to :client, optional: true
       belongs_to :device, optional: true
       belongs_to :organization, optional: true
@@ -211,7 +212,8 @@ module Masks
           create!(
             action: action,
             actor: actor,
-            by: by == :subject ? actor : by,
+            by: by_actor(by, actor),
+            by_client: Current.acting_client,
             client: client,
             organization: organization_for(organization),
             device: device == :ambient ? Current.device : device,
@@ -219,6 +221,12 @@ module Masks
             user_agent: clip(user_agent == :ambient ? Current.user_agent : user_agent),
             details: details.compact.deep_stringify_keys
           )
+        end
+
+        def by_actor(by, actor)
+          return (actor unless Current.acting_client) if by == :subject
+
+          by
         end
 
         def organization_for(held)
@@ -246,12 +254,17 @@ module Masks
           created_at: created_at.utc.iso8601(3),
           actor: actor&.uuid,
           by: by&.uuid,
+          by_client: by_client&.client_id,
           client: client&.client_id,
           organization: organization&.key,
           ip_address: ip_address,
           user_agent: user_agent,
           details: details
         }
+      end
+
+      def doer
+        by&.identifier || by_client&.name
       end
 
       def readonly?

@@ -73,7 +73,7 @@ module Masks
             end
 
             def events(after_id: nil, limit: nil, **filters)
-              scope = event_scope(**filters).newest_first.includes(:actor, :by, :client, :device, :organization)
+              scope = event_scope(**filters).newest_first.includes(:actor, :by, :by_client, :client, :device, :organization)
               scope = scope.after(after_id) if after_id.present?
 
               scope.limit(Masks::Server::Event.bounded(limit))

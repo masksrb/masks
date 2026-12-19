@@ -20,7 +20,7 @@ module Masks
         private
 
           def zone(actor)
-            [ request.headers["Time-Zone"].to_s[0, 64], actor.zoneinfo.to_s ].each do |name|
+            [ request.headers["Time-Zone"].to_s[0, 64], actor&.zoneinfo.to_s ].each do |name|
               found = ActiveSupport::TimeZone[name] if name.present?
               return found if found
             end

@@ -1,6 +1,6 @@
 <%= @said %>
 <% if @by %>
-<%= t(".by", nickname: @by.identifier) %>
+<%= t(".by", nickname: @by) %>
 <% end %>
 <%= t(".seen", at: l(@at, format: :notification)) %>
 <% if @where.present? %>

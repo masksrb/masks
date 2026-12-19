@@ -38,7 +38,7 @@ module Masks
 
       STANDARD = [ OPENID, PROFILE, EMAIL, OFFLINE, IDENTITIES, ORGANIZATION, GROUPS ].freeze
       EVERYONE = [ GROUPS ].freeze
-      PERSONAL = (STANDARD + [ MANAGE, HANDSHAKE ]).freeze
+      PERSONAL = (STANDARD + [ MANAGE, MANAGE_SECURITY, MANAGE_SUPPORT, MANAGE_READ, HANDSHAKE ]).freeze
       NAMESPACE = "masks:".freeze
 
       class << self

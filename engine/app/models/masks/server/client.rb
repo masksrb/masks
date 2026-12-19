@@ -56,6 +56,7 @@ module Masks
       include Approval
       include SamlApplication
       include ForwardAuth
+      include Managing
 
       has_many :tokens, dependent: :destroy
       has_many :consents, dependent: :destroy
