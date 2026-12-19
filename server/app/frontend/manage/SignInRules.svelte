@@ -57,21 +57,8 @@
     const done = await feedback.attempt(
       () =>
         api.query(
-          `mutation Update(
-            $namedBy: String, $browsersOnly: Boolean, $blockedAgents: String, $signInPolicy: ID,
-            $riskyNetworks: String, $suspendAfter: Int, $deleteAfter: Int
-          ) {
-            updateTenant(
-              namedBy: $namedBy
-              browsersOnly: $browsersOnly
-              blockedAgents: $blockedAgents
-              riskyNetworks: $riskyNetworks
-              signInPolicy: $signInPolicy
-              suspendAfter: $suspendAfter
-              deleteAfter: $deleteAfter
-            ) { tenant { name } }
-          }`,
-          changes,
+          `mutation Update($input: TenantInput!) { updateTenant(input: $input) { tenant { name } } }`,
+          { input: changes },
         ),
       notice,
     );

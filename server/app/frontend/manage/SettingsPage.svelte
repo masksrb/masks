@@ -101,25 +101,8 @@
     const done = await feedback.attempt(
       () =>
         api.query(
-          `mutation Update(
-            $name: String, $dynamicClientScopes: [String!], $dynamicRegistration: String,
-            $eventRetentionDays: Int, $accentColor: String, $keyRotationDays: Int,
-            $invitationLifetime: Int, $organizationInvitationLifetime: Int, $passwordResetLifetime: Int, $emailVerificationLifetime: Int
-          ) {
-            updateTenant(
-              name: $name
-              dynamicClientScopes: $dynamicClientScopes
-              dynamicRegistration: $dynamicRegistration
-              eventRetentionDays: $eventRetentionDays
-              accentColor: $accentColor
-              keyRotationDays: $keyRotationDays
-              invitationLifetime: $invitationLifetime
-              organizationInvitationLifetime: $organizationInvitationLifetime
-              passwordResetLifetime: $passwordResetLifetime
-              emailVerificationLifetime: $emailVerificationLifetime
-            ) { tenant { name } }
-          }`,
-          changes,
+          `mutation Update($input: TenantInput!) { updateTenant(input: $input) { tenant { name } } }`,
+          { input: changes },
         ),
       notice,
     );

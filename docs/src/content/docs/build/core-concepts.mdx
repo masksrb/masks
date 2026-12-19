@@ -212,7 +212,7 @@ the public part checks them. A tenant signs with one of three algorithms:
 | `ES384` | ECDSA on the P-384 curve.                                                         |
 | `ES256` | ECDSA on the P-256 curve. Kept for apps that already use it.                      |
 
-A manager sets the tenant's algorithm with `signingAlgorithm` in the manage API's `updateTenant`.
+A manager sets the tenant's algorithm with `signingAlgorithm` in the input of the manage API's `updateTenant`.
 A client may ask for any of the three for its own ID and logout tokens with
 `id_token_signed_response_alg`.
 

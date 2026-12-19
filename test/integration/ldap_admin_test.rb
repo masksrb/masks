@@ -73,18 +73,18 @@ module Masks
         assert_equal false, facts["ldapTls"]
         assert_equal true, facts["ldapLocalOnly"]
 
-        ask("mutation { updateTenant(ldapEnabled: true) { tenant { ldapEnabled } } }")
+        ask("mutation { updateTenant(input: { ldapEnabled: true }) { tenant { ldapEnabled } } }")
         assert @tenant.reload.ldap?
         assert_equal [ @tenant ], Tenant.ldap.to_a
 
-        ask("mutation { updateTenant(ldapEnabled: false) { tenant { ldapEnabled } } }")
+        ask("mutation { updateTenant(input: { ldapEnabled: false }) { tenant { ldapEnabled } } }")
         assert_not @tenant.reload.ldap?
       end
 
       test "an owner allows a password alone over LDAP" do
         assert_equal false, ask("{ tenant { ldapPasswordOnly } }").dig("data", "tenant", "ldapPasswordOnly")
 
-        ask("mutation { updateTenant(ldapPasswordOnly: true) { tenant { ldapPasswordOnly } } }")
+        ask("mutation { updateTenant(input: { ldapPasswordOnly: true }) { tenant { ldapPasswordOnly } } }")
 
         assert @tenant.reload.ldap_password_only?
       end

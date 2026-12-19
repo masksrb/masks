@@ -4,6 +4,7 @@ module Masks
       class Refused < StandardError; end
 
       include TenantScoped
+      include CallsOut
 
       PUSH = "urn:ietf:rfc:8935".freeze
       ENABLED = "enabled".freeze
@@ -125,10 +126,8 @@ module Masks
           { "format" => "iss_sub", "iss" => issuer, "sub" => Subjects.for(actor, client) }
         end
 
-        def routable!(uri)
-          return if ::Rails.env.local?
-
-          Outbound.vetted(uri) || raise(Refused, "#{client.name} resolves to an address this server will not call")
+        def called
+          client.name
         end
 
         def endpoint_is_callable

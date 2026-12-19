@@ -113,59 +113,23 @@ module Masks
         end
 
         def refresh(req, res, client)
-          held!(req, RefreshToken.redeem(req.refresh_token))
-
-          token = RefreshToken.claim(req.refresh_token)
-
-          if token.nil?
-            replayed!(RefreshToken.spent(req.refresh_token), client)
-            req.invalid_grant!("that refresh token is not valid or has expired")
-          end
-
-          req.invalid_grant!("that refresh token was issued to another client") if token.client_id != client.id
-          req.invalid_grant!("the session that refresh token was issued in has ended") if outlived?(token)
-          exhausted!(req, token, client)
-          member!(req, token)
-          consented!(req, token, client)
-          Current.organization = token.organization
-
-          held = token.bound? ? token.jkt : jkt
-          kept = still_held(token, client, token.scope_list)
-          scopes = narrowed_scopes(req, kept)
-          audience = narrow(req, token.audience, client)
-
-          access = AccessToken.issue!(
-            issuer: issuer, actor: token.actor, client: client,
-            scopes: scopes, audience: audience, parent: token, jkt: held,
-            authorization_details: detailed(req, token.authorization_details)
+          held = Refresh.new(
+            client: client,
+            issuer: issuer,
+            secret: req.refresh_token,
+            scope: req.scope,
+            resource: repeated("resource"),
+            authorization_details: params[:authorization_details],
+            proof: proof
           )
-
-          rotated = RefreshToken.mint!(
-            actor: token.actor, client: client, parent: token,
-            scopes: Scopes.join(kept), audience: token.audience, jkt: held,
-            authorization_details: token.authorization_details,
-            expires_at: client.refresh_lifetime.from_now
-          )
+          access, rotated = held.perform!(jkt: jkt)
 
           res.access_token = Payload.new(bearer(access).merge(
             "refresh_token" => rotated.secret,
-            "delegations" => delegated(token.actor, client, scopes)
+            "delegations" => delegated(access.actor, client, access.scopes)
           ).compact)
-        end
-
-        def consented!(req, token, client)
-          return if token.actor.nil?
-
-          consent = Consent.find_by(actor: token.actor, client: client)
-
-          req.invalid_grant!("consent for #{client.name} has lapsed or was withdrawn") if consent && !consent.live?
-          req.invalid_grant!("#{token.actor.identifier} may no longer use #{client.name}") unless client.admits?(token.actor)
-        end
-
-        def still_held(token, client, scopes)
-          held = Scopes.list(scopes) & client.permitted_scopes(scopes)
-
-          token.actor ? held & token.actor.permitted_scopes(held) : held
+        rescue Policy::Denied => denial
+          req.bad_request!(denial.error.to_sym, denial.description)
         end
 
         def member!(req, grant)
@@ -174,31 +138,6 @@ module Masks
           return if held.nil? || held.membership_for(grant.actor)
 
           req.invalid_grant!("#{grant.actor&.identifier || 'that account'} is no longer a member of #{held.name}")
-        end
-
-        def outlived?(token)
-          held = token.session
-
-          held.present? && held.bounded? && !held.live?
-        end
-
-        def exhausted!(req, token, client)
-          return unless token.exhausted?(client.refresh_absolute_lifetime)
-
-          token.revoke_family!
-          req.invalid_grant!("the sign-in behind that refresh token is older than #{client.name} allows")
-        end
-
-        def replayed!(spent, client)
-          return if spent.nil? || !spent.consumed?
-
-          revoked = spent.revoke_family!
-
-          Event.record!(
-            Event::REFRESH_REUSED,
-            actor: spent.actor, by: nil, client: client,
-            issued_to: spent.client&.client_id, revoked: revoked
-          )
         end
 
         def redeem_device(req, res, client)
@@ -342,16 +281,6 @@ module Masks
           AuthorizationDetails.narrow!(params[:authorization_details], granted)&.as_json || granted
         rescue AuthorizationDetails::Invalid => e
           req.bad_request!(:invalid_authorization_details, e.message)
-        end
-
-        def narrowed_scopes(req, kept)
-          requested = Scopes.list(req.scope)
-          return kept if requested.empty?
-
-          refused = Scopes.refused(kept, requested)
-          req.invalid_scope!("that refresh token does not carry #{refused.join(', ')}") if refused.any?
-
-          requested
         end
 
         def narrow(req, granted, client)

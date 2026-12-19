@@ -74,10 +74,10 @@
     const done = await feedback.attempt(
       () =>
         api.query(
-          `mutation Serve($ldapEnabled: Boolean) {
-            updateTenant(ldapEnabled: $ldapEnabled) { tenant { ldapEnabled } }
+          `mutation Serve($input: TenantInput!) {
+            updateTenant(input: $input) { tenant { ldapEnabled } }
           }`,
-          { ldapEnabled },
+          { input: { ldapEnabled } },
         ),
       t("ldap.serve.updated"),
     );
@@ -89,10 +89,10 @@
     const done = await feedback.attempt(
       () =>
         api.query(
-          `mutation PasswordOnly($ldapPasswordOnly: Boolean) {
-            updateTenant(ldapPasswordOnly: $ldapPasswordOnly) { tenant { ldapPasswordOnly } }
+          `mutation PasswordOnly($input: TenantInput!) {
+            updateTenant(input: $input) { tenant { ldapPasswordOnly } }
           }`,
-          { ldapPasswordOnly },
+          { input: { ldapPasswordOnly } },
         ),
       t("ldap.binds.updated"),
     );

@@ -4,6 +4,7 @@ module Masks
       class Refused < StandardError; end
 
       include TenantScoped
+      include CallsOut
       include Archivable
 
       TOLERANCE = 5.minutes
@@ -103,12 +104,6 @@ module Masks
           raise Refused, "#{name} answered #{response.code}"
         rescue *Outbound::UNREADABLE, URI::InvalidURIError => e
           raise Refused, "#{name} could not be reached: #{e.class}"
-        end
-
-        def routable!(uri)
-          return if ::Rails.env.local?
-
-          Outbound.vetted(uri) || raise(Refused, "#{name} resolves to an address this server will not call")
         end
 
         def issue_secret

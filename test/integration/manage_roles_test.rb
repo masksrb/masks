@@ -50,7 +50,7 @@ module Masks
         assert_equal [ "read" ], ask("{ manageLevels }", held).dig("data", "manageLevels")
         assert ask("{ actors { uuid } tenant { name } }", held).dig("data", "actors").any?
 
-        body = ask(%(mutation { updateTenant(name: "Mine") { tenant { name } } }), held)
+        body = ask(%(mutation { updateTenant(input: { name: "Mine" }) { tenant { name } } }), held)
 
         assert_match "needs masks:manage", refusal(body)
         refute_equal "Mine", @tenant.reload.name
@@ -233,7 +233,7 @@ module Masks
 
         assert_equal %w[read support security owner], ask("{ manageLevels }", held).dig("data", "manageLevels")
 
-        body = ask(%(mutation { updateTenant(name: "Renamed") { tenant { name } } }), held)
+        body = ask(%(mutation { updateTenant(input: { name: "Renamed" }) { tenant { name } } }), held)
 
         assert_equal "Renamed", body.dig("data", "updateTenant", "tenant", "name")
       end
@@ -406,8 +406,8 @@ module Masks
 
       test "the owner sets how long each emailed link lasts, and zero goes back to the default" do
         fields = "invitationLifetime organizationInvitationLifetime passwordResetLifetime emailVerificationLifetime"
-        body = ask(%(mutation { updateTenant(invitationLifetime: 86400, organizationInvitationLifetime: 259200,
-                                             passwordResetLifetime: 900, emailVerificationLifetime: 3600) { tenant { #{fields} } } }),
+        body = ask(%(mutation { updateTenant(input: { invitationLifetime: 86400, organizationInvitationLifetime: 259200,
+                                             passwordResetLifetime: 900, emailVerificationLifetime: 3600 }) { tenant { #{fields} } } }),
                    bearer_for(@owner))
 
         assert_equal({ "invitationLifetime" => 86_400, "organizationInvitationLifetime" => 259_200,
@@ -415,7 +415,7 @@ module Masks
                      body.dig("data", "updateTenant", "tenant"))
         assert_equal 15.minutes, PasswordReset.lifetime(@tenant.reload)
 
-        body = ask(%(mutation { updateTenant(passwordResetLifetime: 0) { tenant { passwordResetLifetime } } }), bearer_for(@owner))
+        body = ask(%(mutation { updateTenant(input: { passwordResetLifetime: 0 }) { tenant { passwordResetLifetime } } }), bearer_for(@owner))
 
         assert_equal 1800, body.dig("data", "updateTenant", "tenant", "passwordResetLifetime")
         assert_equal 30.minutes, PasswordReset.lifetime(@tenant.reload)
@@ -424,10 +424,10 @@ module Masks
       test "a link lifetime outside its bounds is refused" do
         held = bearer_for(@owner)
 
-        body = ask(%(mutation { updateTenant(passwordResetLifetime: 60) { tenant { passwordResetLifetime } } }), held)
+        body = ask(%(mutation { updateTenant(input: { passwordResetLifetime: 60 }) { tenant { passwordResetLifetime } } }), held)
         assert_match "Password reset lifetime must be from 5 minutes to 1 day", refusal(body)
 
-        body = ask(%(mutation { updateTenant(invitationLifetime: 3888000) { tenant { invitationLifetime } } }), held)
+        body = ask(%(mutation { updateTenant(input: { invitationLifetime: 3888000 }) { tenant { invitationLifetime } } }), held)
         assert_match "Invitation lifetime must be from 1 hour to 30 days", refusal(body)
 
         assert_equal 30.minutes.to_i, @tenant.reload.password_reset_lifetime
@@ -435,7 +435,7 @@ module Masks
       end
 
       test "only an owner changes link lifetimes" do
-        body = ask(%(mutation { updateTenant(passwordResetLifetime: 900) { tenant { passwordResetLifetime } } }),
+        body = ask(%(mutation { updateTenant(input: { passwordResetLifetime: 900 }) { tenant { passwordResetLifetime } } }),
                    bearer_for(manager(ManageRoles::READ)))
 
         assert_match "needs masks:manage", refusal(body)
@@ -443,7 +443,7 @@ module Masks
       end
 
       test "the owner sets how long events are kept, and the nightly sweep follows it" do
-        body = ask(%(mutation { updateTenant(eventRetentionDays: 30) { tenant { eventRetentionDays } } }), bearer_for(@owner))
+        body = ask(%(mutation { updateTenant(input: { eventRetentionDays: 30 }) { tenant { eventRetentionDays } } }), bearer_for(@owner))
 
         assert_equal 30, body.dig("data", "updateTenant", "tenant", "eventRetentionDays")
 

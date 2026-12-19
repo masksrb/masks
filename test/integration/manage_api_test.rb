@@ -236,7 +236,7 @@ module Masks
       test "dynamic registration is turned off, and the endpoint and discovery both say so" do
         body = ask(<<~GQL, bearer)
           mutation {
-            updateTenant(dynamicRegistration: "off") { tenant { dynamicRegistration } }
+            updateTenant(input: { dynamicRegistration: "off" }) { tenant { dynamicRegistration } }
           }
         GQL
 
@@ -342,7 +342,7 @@ module Masks
         assert_equal %w[email openid], created["signupScopes"].sort
         refute created["default"]
 
-        ask(%(mutation { updateTenant(signInPolicy: "customers") { tenant { name } } }), held)
+        ask(%(mutation { updateTenant(input: { signInPolicy: "customers" }) { tenant { name } } }), held)
 
         assert ask(%(query { signInPolicy(key: "customers") { default } }), held).dig("data", "signInPolicy", "default")
 
@@ -425,7 +425,7 @@ module Masks
         assert built_in["default"]
 
         ask(%(mutation { createSignInPolicy(key: "customers", name: "Customers", signup: true) { signInPolicy { key } } }), held)
-        ask(%(mutation { updateTenant(signInPolicy: "customers") { tenant { name } } }), held)
+        ask(%(mutation { updateTenant(input: { signInPolicy: "customers" }) { tenant { name } } }), held)
 
         chosen = ask(fallback, held).dig("data", "defaultSignInPolicy")
 
@@ -589,7 +589,7 @@ module Masks
       end
 
       test "a mode masks does not know is refused" do
-        body = ask(%(mutation { updateTenant(dynamicRegistration: "sometimes") { tenant { name } } }),
+        body = ask(%(mutation { updateTenant(input: { dynamicRegistration: "sometimes" }) { tenant { name } } }),
                    bearer)
 
         assert_match "off, anything or bounded", body["errors"].first["message"]
@@ -1189,7 +1189,7 @@ module Masks
       test "the ceiling offered to dynamic registration cannot include a masks: scope" do
         body = ask(<<~GQL, bearer)
           mutation {
-            updateTenant(dynamicClientScopes: ["openid", "masks:manage"]) { tenant { dynamicClientScopes } }
+            updateTenant(input: { dynamicClientScopes: ["openid", "masks:manage"] }) { tenant { dynamicClientScopes } }
           }
         GQL
 
