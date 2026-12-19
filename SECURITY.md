@@ -25,27 +25,6 @@ A fix ships in the next release, and the advisory is published with credit to th
 they ask otherwise. A hole that affects a self-hosted deployment is also written up in the release
 notes with what an operator should do.
 
-## How the promises are checked
-
-Every hole has a public record once its fix is in a release. The record is an advisory, or an issue
-with the [`security` label](https://github.com/masksrb/masks/issues?q=label%3Asecurity) made from
-the **Security hole record** form. It holds:
-
-- the date the hole was opened
-- the date it was fixed on `main`
-- the release the fix shipped in
-- who found it
-
-The label is also on planned security work. Only an issue made from the form counts as a hole.
-
-The [security report](https://github.com/masksrb/masks/actions/workflows/security.yml) runs every
-day. It reports how many holes are closed, the median and the worst number of days open, and the
-share found by somebody who is not a maintainer. It fails when a report waits longer than the table
-above allows. It does not say which private report is late.
-
-Maintainers: an advisory can use the form's headings, such as `### Date fixed`, in its description.
-Without them, the report uses the dates GitHub keeps, and holds the hole to the 14-day promise.
-
 ## What counts
 
 A hole is anything that lets someone sign in as a person they are not, read or change a tenant's
