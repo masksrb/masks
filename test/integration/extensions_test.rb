@@ -157,6 +157,7 @@ module Masks
       end
 
       test "a registered protocol signs people in, and keeps the rules of the protocol it extends" do
+        assert_nil ProviderPreset.find("acme")
         Masks.register_protocol "acme", "AcmeFederation", name: "Acme ID"
         create_provider(protocol: "acme", subject_claim: "id", issuer: nil)
 

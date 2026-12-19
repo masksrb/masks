@@ -32,12 +32,12 @@ module Masks
         private
 
           def definitions
-            sources = [ presets_folder.to_s, registered ]
+            sources = [ presets_folder.to_s, registered.dup, Extensions.protocols.dup ]
             return @definitions if @definitions && @sources == sources && !::Rails.env.development?
 
-            read = gather
-            @sources = [ sources.first, sources.last.dup ]
-            @definitions = read
+            @definitions = gather
+            @sources = sources
+            @definitions
           end
 
           def gather
