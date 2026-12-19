@@ -1,0 +1,22 @@
+en:
+  manage:
+    tenant_file:
+      title: "Tenant file"
+      help: "One YAML file with this tenant's settings, sign-in policies, providers, groups, fields, apps, and the rest of its setup. Import it on another server to set up the same tenant there. It is the format MASKS_CONFIG reads."
+      export: "Export tenant"
+      secrets: "Include secrets"
+      holds: "The file will hold every secret masks can read back: provider client secrets and private keys, mail and text sender passwords, the captcha secret, and event stream secrets. It also holds the digests that app client secrets and LDAP passwords are checked against. Anyone who has the file can use them. Keep it as you keep a password."
+      plain: "The file names each secret and leaves its value out. The import lists what to fill in."
+      leaves_out: "Accounts, group members, passwords, sessions, tokens, and signing keys are never in the file."
+      file: "Import tenant file"
+      reading: "Reading the file…"
+      preview: "What %{name} changes"
+      nothing: "This tenant already matches the file."
+      tenant: "Tenant settings"
+      added: "New"
+      missing: "Secrets to fill in"
+      missing_help: "The file does not hold these. Nothing that needs one works until you enter it."
+      apply: "Import file"
+      cancel: "Cancel"
+      imported: "%{name} is imported."
+      says: "More about this import"

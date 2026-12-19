@@ -7,6 +7,7 @@
   import Namespaces from "./Namespaces.svelte";
   import ProfileFieldsSection from "./ProfileFieldsSection.svelte";
   import ScopesEditor from "./ScopesEditor.svelte";
+  import TenantFileSection from "./TenantFileSection.svelte";
   import Section from "./ui/Section.svelte";
   import Select from "./ui/Select.svelte";
   import Facts from "./ui/Facts.svelte";
@@ -341,6 +342,8 @@
       <ProfileFieldsSection {api} />
 
       <DomainsSection {api} />
+
+      <TenantFileSection {api} onimported={load} />
     </div>
   </Page>
 {/if}

@@ -1,0 +1,22 @@
+es:
+  manage:
+    tenant_file:
+      title: "Archivo del inquilino"
+      help: "Un archivo YAML con los ajustes, las políticas de inicio de sesión, los proveedores, los grupos, los campos, las aplicaciones y el resto de la configuración de este inquilino. Impórtalo en otro servidor para configurar allí el mismo inquilino. Es el formato que lee MASKS_CONFIG."
+      export: "Exportar inquilino"
+      secrets: "Incluir secretos"
+      holds: "El archivo contendrá todos los secretos que masks puede volver a leer: los secretos de cliente y las claves privadas de los proveedores, las contraseñas de envío de correo y SMS, el secreto del captcha y los secretos de los flujos de eventos. También contiene los resúmenes con los que se comprueban los secretos de cliente de las aplicaciones y las contraseñas de LDAP. Quien tenga el archivo puede usarlos. Guárdalo como guardas una contraseña."
+      plain: "El archivo nombra cada secreto y omite su valor. La importación indica lo que hay que completar."
+      leaves_out: "Las cuentas, los miembros de los grupos, las contraseñas, las sesiones, los tokens y las claves de firma nunca están en el archivo."
+      file: "Importar archivo del inquilino"
+      reading: "Leyendo el archivo…"
+      preview: "Lo que cambia %{name}"
+      nothing: "Este inquilino ya coincide con el archivo."
+      tenant: "Ajustes del inquilino"
+      added: "Nuevo"
+      missing: "Secretos por completar"
+      missing_help: "El archivo no los contiene. Lo que necesita uno de ellos no funciona hasta que lo introduzcas."
+      apply: "Importar archivo"
+      cancel: "Cancelar"
+      imported: "%{name} se ha importado."
+      says: "Más sobre esta importación"

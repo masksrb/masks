@@ -1,0 +1,22 @@
+de:
+  manage:
+    tenant_file:
+      title: "Mandantendatei"
+      help: "Eine YAML-Datei mit den Einstellungen, Anmelderichtlinien, Anbietern, Gruppen, Feldern, Apps und der übrigen Einrichtung dieses Mandanten. Importieren Sie sie auf einem anderen Server, um dort denselben Mandanten einzurichten. MASKS_CONFIG liest dasselbe Format."
+      export: "Mandant exportieren"
+      secrets: "Geheimnisse einschließen"
+      holds: "Die Datei enthält jedes Geheimnis, das masks wieder auslesen kann: Client-Geheimnisse und private Schlüssel von Anbietern, Passwörter für den Versand von E-Mails und SMS, das Captcha-Geheimnis und die Geheimnisse der Ereignis-Streams. Sie enthält auch die Prüfwerte für Client-Geheimnisse von Apps und für LDAP-Passwörter. Wer die Datei hat, kann sie verwenden. Bewahren Sie sie auf wie ein Passwort."
+      plain: "Die Datei nennt jedes Geheimnis und lässt seinen Wert weg. Beim Import sehen Sie, was einzutragen ist."
+      leaves_out: "Konten, Gruppenmitglieder, Passwörter, Sitzungen, Token und Signaturschlüssel sind nie in der Datei."
+      file: "Mandantendatei importieren"
+      reading: "Die Datei wird gelesen …"
+      preview: "Was %{name} ändert"
+      nothing: "Dieser Mandant entspricht der Datei bereits."
+      tenant: "Mandanteneinstellungen"
+      added: "Neu"
+      missing: "Einzutragende Geheimnisse"
+      missing_help: "Die Datei enthält diese nicht. Was eines davon braucht, funktioniert erst, wenn Sie es eintragen."
+      apply: "Datei importieren"
+      cancel: "Abbrechen"
+      imported: "%{name} ist importiert."
+      says: "Mehr zu diesem Import"

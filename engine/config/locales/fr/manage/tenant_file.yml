@@ -1,0 +1,22 @@
+fr:
+  manage:
+    tenant_file:
+      title: "Fichier du locataire"
+      help: "Un fichier YAML avec les réglages, les politiques de connexion, les fournisseurs, les groupes, les champs, les applications et le reste de la configuration de ce locataire. Importez-le sur un autre serveur pour y configurer le même locataire. C’est le format que lit MASKS_CONFIG."
+      export: "Exporter le locataire"
+      secrets: "Inclure les secrets"
+      holds: "Le fichier contiendra chaque secret que masks peut relire : les secrets client et les clés privées des fournisseurs, les mots de passe d’envoi des e-mails et des SMS, le secret du captcha et les secrets des flux d’événements. Il contient aussi les empreintes qui servent à vérifier les secrets client des applications et les mots de passe LDAP. Toute personne qui a le fichier peut les utiliser. Conservez-le comme un mot de passe."
+      plain: "Le fichier nomme chaque secret et omet sa valeur. L’importation indique ce qu’il faut compléter."
+      leaves_out: "Les comptes, les membres des groupes, les mots de passe, les sessions, les jetons et les clés de signature ne sont jamais dans le fichier."
+      file: "Importer un fichier de locataire"
+      reading: "Lecture du fichier…"
+      preview: "Ce que %{name} modifie"
+      nothing: "Ce locataire correspond déjà au fichier."
+      tenant: "Réglages du locataire"
+      added: "Nouveau"
+      missing: "Secrets à compléter"
+      missing_help: "Le fichier ne les contient pas. Ce qui a besoin de l’un d’eux ne fonctionne pas tant que vous ne l’avez pas saisi."
+      apply: "Importer le fichier"
+      cancel: "Annuler"
+      imported: "%{name} est importé."
+      says: "En savoir plus sur cette importation"
