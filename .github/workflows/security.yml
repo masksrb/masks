@@ -1,0 +1,35 @@
+name: Security report
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-report
+  cancel-in-progress: true
+
+jobs:
+  holes:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Say when this run cannot read private reports
+        env:
+          TOKEN: ${{ secrets.SECURITY_REPORT_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::SECURITY_REPORT_TOKEN is not set, so this run reads only published advisories. A late answer to a private report goes unnoticed."
+          fi
+
+      - name: Count the holes, and fail on a broken promise
+        env:
+          GH_TOKEN: ${{ secrets.SECURITY_REPORT_TOKEN || github.token }}
+        run: ruby test/measures/holes.rb
