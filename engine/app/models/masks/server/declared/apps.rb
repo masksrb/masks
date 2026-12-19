@@ -79,7 +79,10 @@ module Masks
           end
 
           def secret_for(client, given, where)
-            return nil unless client.secret?
+            unless client.secret?
+              client.assign_attributes(secret_digest: nil, secret_check: nil)
+              return nil
+            end
 
             if (digest = given["client_secret_digest"]).present?
               keep_digest(client, digest.to_s, where)

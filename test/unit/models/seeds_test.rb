@@ -364,6 +364,21 @@ module Masks
         assert_match "shade", error.message
       end
 
+      test "an app moved to a signed key lets go of its old secret" do
+        address = { redirect_uris: [ "https://office.example.com/callback" ] }
+        seed { client "back-office", **address, client_secret: "the-first-secret-of-the-office" }
+        within { assert Client.find_by!(client_id: "back-office").authenticate_secret("the-first-secret-of-the-office") }
+
+        key = JWT::JWK.new(OpenSSL::PKey::EC.generate("prime256v1")).export.transform_keys(&:to_s)
+        seed { client "back-office", **address, token_endpoint_auth_method: "private_key_jwt", jwks: { "keys" => [ key ] } }
+
+        within do
+          office = Client.find_by!(client_id: "back-office")
+          assert_nil office.secret_digest
+          assert_nil office.secret_check
+        end
+      end
+
       test "a policy key masks does not read stops the seed" do
         error = assert_raises(Declared::Invalid) { seed { policy shade: "red" } }
 
