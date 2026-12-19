@@ -6,7 +6,7 @@
   --edge: color-mix(in oklab, var(--color-base-content) 16%, transparent);
   --sunk: color-mix(in oklab, var(--color-base-content) 6%, transparent);
   --dim: color-mix(in oklab, var(--color-base-content) 72%, transparent);
-  --dimmer: color-mix(in oklab, var(--color-base-content) 58%, transparent);
+  --dimmer: color-mix(in oklab, var(--color-base-content) 66%, transparent);
   --gutter: 1.25rem;
   --rhythm: 1.25rem;
   --tabbar-clear: calc(5.25rem + env(safe-area-inset-bottom, 0px));
@@ -723,7 +723,7 @@ a.tally-cell:active {
   padding-inline-end: 1rem;
 }
 
-.console .table thead th {
+.console .table thead :is(th, td) {
   padding-block: 0.5rem;
   font-size: 0.75rem;
   font-weight: 500;

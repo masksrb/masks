@@ -93,6 +93,7 @@
         help={t("settings.naming.help")}
       >
         <Select
+          name={t("settings.naming.title")}
           value={data.tenant.namedBy}
           options={[
             ["nickname", t("settings.naming.nickname")],
@@ -109,6 +110,7 @@
         help={t("settings.policy.help")}
       >
         <Select
+          name={t("settings.policy.title")}
           value={data.tenant.signInPolicy?.key ?? ""}
           options={[["", t("settings.policy.built_in")], ...data.signInPolicies.map((policy) => [policy.key, policy.name])]}
           onchange={choosePolicy}

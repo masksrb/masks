@@ -16,9 +16,10 @@
       <thead>
         <tr>
           {#each heads as head, index (index)}
-            <th
+            <svelte:element
+              this={head.label ? "th" : "td"}
               class="{head.right ? 'text-right' : ''} {head.hide ? 'hidden md:table-cell' : ''}"
-            >{head.label ?? ""}</th>
+            >{head.label ?? ""}</svelte:element>
           {/each}
         </tr>
       </thead>

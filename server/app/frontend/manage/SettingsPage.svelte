@@ -245,6 +245,7 @@
         help={t("settings.retention.help")}
       >
         <Select
+          name={t("settings.retention.title")}
           value={data.tenant.eventRetentionDays}
           options={choices(RETENTION, data.tenant.eventRetentionDays)}
           onchange={(days) => update({ eventRetentionDays: Number(days) }, t("settings.retention.updated"))}
@@ -270,6 +271,7 @@
         help={t("settings.registration.help")}
       >
         <Select
+          name={t("settings.registration.title")}
           value={data.tenant.dynamicRegistration}
           options={[
             ["off", t("settings.registration.off")],

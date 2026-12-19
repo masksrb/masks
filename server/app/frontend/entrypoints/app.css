@@ -235,7 +235,7 @@
   }
 
   .badge-success {
-    color: var(--color-success);
+    color: color-mix(in oklab, var(--color-success) 75%, var(--color-base-content));
     border-color: color-mix(in oklab, var(--color-success) 40%, transparent);
     background: color-mix(in oklab, var(--color-success) 12%, transparent);
   }
