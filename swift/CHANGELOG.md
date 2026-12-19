@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/masksrb/masks/compare/swift-v0.7.0...swift-v0.8.0) (2026-12-19)
+
+
+### Features
+
+* an app adds permissions with Face ID, without opening a page ([706be2c](https://github.com/masksrb/masks/commit/706be2c838cc90f80f788b20cb4368cfdcac3530))
+* **swift:** a session gains scopes without signing out ([b4238a8](https://github.com/masksrb/masks/commit/b4238a8511b64eb8073bbd378000218414712a40))
+
 ## [0.7.0](https://github.com/masksrb/masks/compare/swift-v0.6.0...swift-v0.7.0) (2026-12-14)
 
 
