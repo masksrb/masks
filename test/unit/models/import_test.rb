@@ -85,10 +85,59 @@ module Masks
         with_mailer { assert Recoveries.mailable?(bob) }
       end
 
+      test "an argon2id password signs in once, and becomes masks' own hash" do
+        held = Argon2id::Password.create(PASSWORD, m_cost: 1024, t_cost: 1, parallelism: 2).to_s
+        ada = import { actor email: "ada@example.com", password_digest: held }.created.first
+
+        within do
+          assert_nil Actor.authenticate("ada@example.com", "another")
+          assert_equal held, ada.reload.password_digest
+
+          assert_equal ada, Actor.authenticate("ada@example.com", PASSWORD)
+          assert_not ImportedHash.holds?(ada.reload.password_digest)
+          assert BCrypt::Password.valid_hash?(ada.password_digest)
+          assert_equal ada, Actor.authenticate("ada@example.com", PASSWORD)
+        end
+      end
+
+      test "an imported password changes like any other" do
+        held = Argon2id::Password.create(PASSWORD, m_cost: 1024, t_cost: 1).to_s
+        ada = import { actor email: "ada@example.com", password_digest: held }.created.first
+
+        within do
+          assert_not ada.change_password!("another", "a-new-long-password")
+          assert ada.change_password!(PASSWORD, "a-new-long-password")
+          assert_equal ada, Actor.authenticate("ada@example.com", "a-new-long-password")
+        end
+      end
+
+      test "a password changed while the imported one is checked is kept" do
+        held = Argon2id::Password.create(PASSWORD, m_cost: 1024, t_cost: 1).to_s
+        ada = import { actor email: "ada@example.com", password_digest: held }.created.first
+
+        within do
+          stale = Actor.find(ada.id)
+          ada.activate!("a-new-long-password")
+
+          assert stale.authenticate(PASSWORD)
+          assert_equal ada, Actor.authenticate("ada@example.com", "a-new-long-password")
+        end
+      end
+
+      test "a bcrypt hash at another cost is replaced with one at masks' cost" do
+        held = BCrypt::Password.create(PASSWORD, cost: BCrypt::Engine::MIN_COST + 1).to_s
+        ada = import { actor email: "ada@example.com", password_digest: held }.created.first
+
+        within do
+          assert_equal ada, Actor.authenticate("ada@example.com", PASSWORD)
+          assert_equal ImportedHash.cost, BCrypt::Password.new(ada.reload.password_digest).cost
+        end
+      end
+
       test "a digest that is not bcrypt is refused by address" do
         error = assert_raises(Import::Invalid) { import { actor email: "ada@example.com", password_digest: "pbkdf2$abc" } }
 
-        assert_equal "ada@example.com: the password digest is not bcrypt", error.message
+        assert_equal "ada@example.com: the password digest is not bcrypt, argon2id, or PBKDF2", error.message
       end
 
       test "an attribute an actor does not have is refused by name" do

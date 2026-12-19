@@ -1,4 +1,5 @@
 require "rails-i18n"
+require "argon2id"
 require "bcrypt"
 require "jwt"
 require "ruby-saml"

@@ -38,8 +38,7 @@ module Masks
         address = email.to_s.strip.downcase
         raise Invalid, "an imported account needs an email address" if address.blank?
 
-        digest = password_digest.to_s.presence
-        raise Invalid, "#{address}: the password digest is not bcrypt" if digest && !BCrypt::Password.valid_hash?(digest)
+        digest = ImportedHash.digest(password_digest)
 
         found = Actor.find_by(email: address)
 
@@ -53,9 +52,12 @@ module Masks
         imported.password_digest = digest
         imported.activated_at ||= Time.current
         imported.save!
+        ImportedHash.forget_recipes!(tenant) if ImportedHash.holds?(digest)
 
         @created << imported
         imported
+      rescue ImportedHash::Malformed => e
+        raise Invalid, "#{address}: #{e.message}"
       rescue ActiveRecord::RecordInvalid => e
         raise Invalid, "#{address}: #{e.record.errors.full_messages.to_sentence}"
       rescue ActiveModel::UnknownAttributeError => e

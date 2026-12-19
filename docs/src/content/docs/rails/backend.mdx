@@ -16,7 +16,7 @@ Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature se
 | Test       | `sign_in "ada"`, with `Masks::Testing` included.                 |
 | Event      | `Masks.on("session.started") { \|event\| }`. See [observability](/rails/observability/). |
 | Seed       | `Masks.seed`. See [seeds](/rails/overview/#seeds).               |
-| Import     | `Masks.import`, once, to bring accounts over from Devise.        |
+| Import     | `Masks.import`, once, to bring accounts over with passwords. |
 
 ## `Masks::Controller`
 
@@ -166,16 +166,39 @@ list every key of each.
 ## `Masks.import`
 
 `Masks.import` creates accounts from another table once, with the passwords they have. Inside its
-block, `actor` takes an `email`, a bcrypt `password_digest`, and any other column of an actor, and
-returns the account it created or found. An account that already has the address is kept as it is,
-and a nickname is made from the address when none is given. Devise and `has_secure_password` both
-keep bcrypt digests, so `encrypted_password` and `password_digest` carry over. A digest that is not
-bcrypt stops the import and names the address.
+block, `actor` takes an `email`, a `password_digest`, and any other column of an actor, and returns
+the account it created or found. An account that already has the address is kept as it is, and a
+nickname is made from the address when none is given.
 
 ```ruby
 Masks.import do
   User.find_each do |user|
     actor email: user.email, password_digest: user.encrypted_password, name: user.name
+  end
+end
+```
+
+`password_digest` takes these hashes:
+
+| Hash     | From                                                              | Limits                                                                    |
+| -------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| bcrypt   | Devise's `encrypted_password`, `has_secure_password`              | Cost 14                                                                   |
+| argon2id | Authelia's `$argon2id$v=19$` line, Keycloak's password credential | 128 MiB of memory, 512 MiB across all passes, 16 lanes                    |
+| PBKDF2   | Authelia's `$pbkdf2-sha512$` line, Keycloak's password credential | 1,000 to 2,000,000 rounds of SHA-1, SHA-224, SHA-256, SHA-384, or SHA-512 |
+
+The first sign-in checks the imported hash and replaces it with the bcrypt hash masks keeps for
+every account. A hash that is malformed or over its limit stops the import and names the address.
+
+For Keycloak, pass the user's `password` credential from a realm export, as an object or as JSON:
+
+```ruby
+realm = JSON.parse(File.read("realm-export.json"))
+
+Masks.import do
+  realm["users"].each do |user|
+    password = user["credentials"]&.find { |held| held["type"] == "password" }
+
+    actor email: user["email"], nickname: user["username"], password_digest: password
   end
 end
 ```

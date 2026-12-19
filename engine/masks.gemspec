@@ -25,6 +25,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "rails", "~> 8.1"
   spec.add_dependency "rails-i18n", "~> 8.0"
   spec.add_dependency "bcrypt", "~> 3.1.7"
+  spec.add_dependency "argon2id", "~> 0.10"
   spec.add_dependency "jwt", "~> 3.1"
   spec.add_dependency "ruby-saml", "~> 1.18"
   spec.add_dependency "rack-oauth2", "~> 2.2"

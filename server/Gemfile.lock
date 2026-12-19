@@ -2,6 +2,7 @@ PATH
   remote: ../engine
   specs:
     masks (0.27.0)
+      argon2id (~> 0.10)
       bcrypt (~> 3.1.7)
       device_detector (~> 1.1)
       fido_metadata (~> 0.5)
@@ -101,6 +102,14 @@ GEM
       public_suffix (>= 2.0.2, < 8.0)
     aes_key_wrap (1.1.0)
     android_key_attestation (0.3.0)
+    argon2id (0.10.0-aarch64-linux-gnu)
+    argon2id (0.10.0-aarch64-linux-musl)
+    argon2id (0.10.0-arm-linux-gnu)
+    argon2id (0.10.0-arm-linux-musl)
+    argon2id (0.10.0-arm64-darwin)
+    argon2id (0.10.0-x86_64-darwin)
+    argon2id (0.10.0-x86_64-linux-gnu)
+    argon2id (0.10.0-x86_64-linux-musl)
     ast (2.4.3)
     attr_required (1.0.2)
     base64 (0.3.0)
@@ -572,6 +581,14 @@ CHECKSUMS
   addressable (2.10.0) sha256=5e13b9c001adf01dd65ad6e0d2a91d2bc07885c0ff2b83f48cbcd95e08d9de62
   aes_key_wrap (1.1.0) sha256=b935f4756b37375895db45669e79dfcdc0f7901e12d4e08974d5540c8e0776a5
   android_key_attestation (0.3.0) sha256=467eb01a99d2bb48ef9cf24cc13712669d7056cba5a52d009554ff037560570b
+  argon2id (0.10.0-aarch64-linux-gnu) sha256=4ce3c38bd595b34ae12b10a8b750d19a848a76cc80b614b5d6dce5d55650151d
+  argon2id (0.10.0-aarch64-linux-musl) sha256=076539e8190d9ffbd7418496869de211e2437e562999c0c68e6b135f80df5606
+  argon2id (0.10.0-arm-linux-gnu) sha256=9ec4d59c52b88a8517e9b6a8f1ae84b0cb05739d787259d5dd9e9f64faa74c82
+  argon2id (0.10.0-arm-linux-musl) sha256=b05b16110efd8ac611ea5e2b5e70e477e5666726b5cc2321c4dca5883ecbd0d4
+  argon2id (0.10.0-arm64-darwin) sha256=60ec09b967a8d01ce261979abb3f090edae22f625b4a6a5f5a3d5da16664cce4
+  argon2id (0.10.0-x86_64-darwin) sha256=d28a61c8fe2dfbfd1eb6bfccf7ea30311bb6d9040974f8bb8bf319ac024b606c
+  argon2id (0.10.0-x86_64-linux-gnu) sha256=c7104f46e0e5afe78e1831497128a683e130e3096fa1ad67156a278ec08c4ad8
+  argon2id (0.10.0-x86_64-linux-musl) sha256=92661ba9509de2c2eb9769e1a9b3c102bf983f7336c0f64d82f4db1a7e7b16dd
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
   attr_required (1.0.2) sha256=f0ebfc56b35e874f4d0ae799066dbc1f81efefe2364ca3803dc9ea6a4de6cb99
   base64 (0.3.0) sha256=27337aeabad6ffae05c265c450490628ef3ebd4b67be58257393227588f5a97b

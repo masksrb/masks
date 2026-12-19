@@ -6,8 +6,34 @@ module Masks
 
         MINIMUM_PASSWORD = 8
 
+        module ImportedPassword
+          def authenticate(password)
+            return super unless ImportedHash.holds?(password_digest)
+
+            held = password_digest
+
+            return false unless ImportedHash.new(held).matches?(password)
+
+            replace_imported!(held, password.to_s)
+            self
+          end
+          alias_method :authenticate_password, :authenticate
+
+          private
+
+            def replace_imported!(held, password)
+              return if password.empty?
+
+              self.password = password
+
+              self.class.where(id: id, password_digest: held).update_all(password_digest: password_digest, updated_at: Time.current)
+              clear_attribute_changes([ :password_digest ])
+            end
+        end
+
         included do
           has_secure_password validations: false
+          prepend ImportedPassword
 
           before_save :activate_once_a_password_exists
         end
@@ -18,7 +44,7 @@ module Masks
 
             return burn(password) if actor.nil? || actor.password_digest.blank? || !actor.activated?
 
-            actor.authenticate(password.to_s) || nil
+            actor.authenticate(password.to_s) || level(actor.password_digest, password)
           end
 
           def decoy_digest
@@ -29,6 +55,20 @@ module Masks
 
             def burn(password)
               BCrypt::Password.new(decoy_digest) == password.to_s
+              ImportedHash.burn(password)
+              nil
+            end
+
+            def level(digest, password)
+              return burn_imported(digest, password) if ImportedHash.holds?(digest)
+
+              ImportedHash.burn(password)
+              nil
+            end
+
+            def burn_imported(digest, password)
+              BCrypt::Password.new(decoy_digest) == password.to_s
+              ImportedHash.burn(password, except: ImportedHash.new(digest).recipe)
               nil
             end
         end

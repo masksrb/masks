@@ -227,6 +227,16 @@ module Masks
         assert_equal "127.0.0.1", bound.ip_address
       end
 
+      test "a person binds with an imported argon2id password, which masks then replaces" do
+        held = Argon2id::Password.create("password", m_cost: 1024, t_cost: 1).to_s
+        within { @alice.update_column(:password_digest, held) }
+
+        assert_not_equal 0, connect.bind(person_dn("alice"), "wrong").code
+        assert_equal 0, connect.bind(person_dn("alice"), "password").code
+
+        assert_not ImportedHash.holds?(within { @alice.reload.password_digest })
+      end
+
       test "who am I names the bound DN" do
         client = connect
         who = -> { client.raw(Ldap::Ber.sequence([ Ldap::Ber.octets(Ldap::Protocol::WHO_AM_I, 0x80) ], 0x77)) }
