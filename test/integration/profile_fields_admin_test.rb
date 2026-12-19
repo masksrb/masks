@@ -60,7 +60,7 @@ module Masks
       end
 
       test "turning on Linux accounts gives everyone an id, and a manager removes an SSH key" do
-        ask("mutation { updateTenant(ldapEnabled: true, ldapPosix: true) { tenant { ldapPosix } } }")
+        ask("mutation { updateTenant(input: { ldapEnabled: true, ldapPosix: true }) { tenant { ldapPosix } } }")
         key = within { SshKey.add!(actor: @ada, text: KEY) }
         body = ask("query($u: ID!) { actor(uuid: $u) { posix uidNumber gidNumber sshKeys { id fingerprint } } }", u: @ada.uuid)
 

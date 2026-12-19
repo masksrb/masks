@@ -89,10 +89,10 @@
     const done = await feedback.attempt(
       () =>
         api.query(
-          `mutation Posix($ldapPosix: Boolean) {
-            updateTenant(ldapPosix: $ldapPosix) { tenant { ldapPosix } }
+          `mutation Posix($input: TenantInput!) {
+            updateTenant(input: $input) { tenant { ldapPosix } }
           }`,
-          { ldapPosix },
+          { input: { ldapPosix } },
         ),
       t("posix.updated"),
     );
