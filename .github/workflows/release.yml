@@ -274,7 +274,7 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.python_tag }}
 
-      - uses: astral-sh/setup-uv@v10.4.0
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           cache-dependency-glob: python/uv.lock
 
