@@ -12,6 +12,7 @@ public struct Authorization: Sendable {
         public let nonce: String
         public let maxAge: TimeInterval?
         public let url: URL
+        public let keepsClient: Bool
     }
 
     let transport: Transport
@@ -32,7 +33,8 @@ public struct Authorization: Sendable {
     }
 
     public func begin(issuer: Issuer, client: Client, redirectURI: URL, scopes: [String], resource: URL? = nil,
-                      maxAge: TimeInterval? = nil, loginHint: String? = nil) -> Pending {
+                      maxAge: TimeInterval? = nil, loginHint: String? = nil, sessionTransferToken: String? = nil,
+                      keepsClient: Bool = false) -> Pending {
         let pkce = PKCE()
         let state = Random.base64url(bytes: 16)
         let nonce = Random.base64url(bytes: 16)
@@ -51,13 +53,21 @@ public struct Authorization: Sendable {
         if let resource { items.append(URLQueryItem(name: "resource", value: resource.absoluteString)) }
         if let maxAge { items.append(URLQueryItem(name: "max_age", value: String(Int(maxAge)))) }
         if let loginHint, !loginHint.isEmpty { items.append(URLQueryItem(name: "login_hint", value: loginHint)) }
+        if let sessionTransferToken { items.append(URLQueryItem(name: "session_transfer_token", value: sessionTransferToken)) }
         components.queryItems = items
 
         return Pending(issuer: issuer, client: client, scopes: scopes, resource: resource, redirectURI: redirectURI,
-                       pkce: pkce, state: state, nonce: nonce, maxAge: maxAge, url: components.url!)
+                       pkce: pkce, state: state, nonce: nonce, maxAge: maxAge, url: components.url!, keepsClient: keepsClient)
     }
 
     public func finish(_ pending: Pending, callback: URL) async throws -> Account {
+        let account = try await redeem(pending, callback: callback)
+        try account.store(in: vault)
+
+        return account
+    }
+
+    func redeem(_ pending: Pending, callback: URL) async throws -> Account {
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let value = { (name: String) in items.first { $0.name == name }?.value }
 
@@ -112,14 +122,13 @@ public struct Authorization: Sendable {
             throw MasksError.failure("no_id_token")
         }
 
-        let account = Account(issuer: pending.issuer, client: pending.client, scopes: pending.scopes, resource: pending.resource,
-                              tokens: tokens, person: person)
-        try account.store(in: vault)
-
-        return account
+        return Account(issuer: pending.issuer, client: pending.client, scopes: pending.scopes, resource: pending.resource,
+                       tokens: tokens, person: person)
     }
 
     public func abandon(_ pending: Pending) async {
+        guard !pending.keepsClient else { return }
+
         await Registration(transport: transport).unregister(pending.client)
     }
 }

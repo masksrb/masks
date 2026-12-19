@@ -82,16 +82,60 @@ public actor Session {
         }
     }
 
-    public func signOut() async {
-        if let refreshToken = account.tokens.refreshToken, let revoke = account.issuer.revocationEndpoint {
-            let request = URLRequest.form(revoke, fields: [
-                ("token", refreshToken),
-                ("token_type_hint", "refresh_token"),
-                ("client_id", account.client.clientId),
-            ])
-            _ = try? await transport.send(request)
+    public func holds(_ scopes: [String]) -> Bool {
+        Set(scopes).isSubset(of: account.tokens.scopes)
+    }
+
+    public func beginUpgrade(to scopes: [String], redirectURI: URL, maxAge: TimeInterval? = nil) async throws -> Upgrade {
+        let wanted = account.scopes + scopes.filter { !account.scopes.contains($0) }
+
+        if wanted != account.scopes {
+            try await Registration(transport: transport).widen(account.client, scopes: wanted)
         }
 
+        let transfer = try? await transferSession()
+        let pending = Authorization(transport: transport, vault: vault).begin(
+            issuer: account.issuer, client: account.client, redirectURI: redirectURI, scopes: wanted, resource: account.resource,
+            maxAge: maxAge, loginHint: account.person?.nickname ?? account.person?.email, sessionTransferToken: transfer, keepsClient: true)
+
+        return Upgrade(pending: pending, carriesSession: transfer != nil)
+    }
+
+    @discardableResult
+    public func finishUpgrade(_ upgrade: Upgrade, callback: URL) async throws -> Account {
+        let gained = try await Authorization(transport: transport, vault: vault).redeem(upgrade.pending, callback: callback)
+
+        guard let known = account.person?.subject, gained.person?.subject == known else {
+            await revoke(gained)
+            throw MasksError.otherPerson
+        }
+
+        return try await adopt(gained)
+    }
+
+    func adopt(_ gained: Account) async throws -> Account {
+        _ = try? await refreshing?.value
+
+        let spent = account
+        try gained.store(in: vault)
+        account = gained
+        await revoke(spent)
+
+        return gained
+    }
+
+    private func revoke(_ held: Account) async {
+        guard let refreshToken = held.tokens.refreshToken, let revoke = held.issuer.revocationEndpoint else { return }
+
+        _ = try? await transport.send(.form(revoke, fields: [
+            ("token", refreshToken),
+            ("token_type_hint", "refresh_token"),
+            ("client_id", held.client.clientId),
+        ]))
+    }
+
+    public func signOut() async {
+        await revoke(account)
         await Registration(transport: transport).unregister(account.client)
         try? vault.erase()
     }
@@ -163,6 +207,8 @@ public actor Session {
 
             do {
                 let issued: TokenResponse = try await transport.json(.form(account.issuer.tokenEndpoint, fields: fields))
+                guard account.tokens.refreshToken == refreshToken else { return account.tokens }
+
                 let tokens = issued.tokens(keeping: account.tokens)
                 account.tokens = tokens
                 try account.store(in: vault)
@@ -173,6 +219,8 @@ public actor Session {
 
                 return tokens
             } catch MasksError.unexpectedStatus(let status, let why) {
+                guard account.tokens.refreshToken == refreshToken else { return account.tokens }
+
                 if status == 400 || status == 401 {
                     throw signedOut()
                 }
@@ -185,6 +233,13 @@ public actor Session {
 
         return try await task.value
     }
+}
+
+public struct Upgrade: Sendable, Equatable {
+    public let pending: Authorization.Pending
+    public let carriesSession: Bool
+
+    public var url: URL { pending.url }
 }
 
 struct SessionTransfer: Decodable {

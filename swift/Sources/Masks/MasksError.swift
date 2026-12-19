@@ -14,6 +14,7 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
     case unavailable(String)
     case otherIssuer(expected: URL, found: String)
     case signedOut
+    case otherPerson
     case decoding(String)
     case keychain(Int32)
 
@@ -45,6 +46,8 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
             return "Sign-in did not finish. The answer names \(found) as its issuer, and this app signs in with \(expected.absoluteString)."
         case .signedOut:
             return "You were signed out. Sign in again."
+        case .otherPerson:
+            return "Someone else signed in. Nothing changed, and you are still signed in as yourself."
         case .decoding(let what):
             return "The server's answer could not be read. \(what)"
         case .keychain(let status):
