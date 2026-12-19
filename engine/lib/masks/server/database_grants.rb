@@ -37,7 +37,18 @@ module Masks
                            "Set MASKS_MIGRATION_USER to a user of its own."
           end
 
-          connection.execute("GRANT #{MYSQL} ON #{connection.quote_table_name(connection.current_database)}.* TO #{held}")
+          named = connection.quote_table_name(connection.current_database)
+          exact = exact_database(connection)
+
+          connection.execute("GRANT #{MYSQL} ON #{exact}.* TO #{held}")
+          connection.execute("REVOKE IF EXISTS #{MYSQL} ON #{named}.* FROM #{held}") unless exact == named
+        end
+
+        def exact_database(connection)
+          name = connection.current_database
+          literal = connection.select_value("SELECT @@GLOBAL.partial_revokes").to_i == 1
+
+          connection.quote_table_name(literal ? name : name.gsub(/[\\_%]/) { |wildcard| "\\#{wildcard}" })
         end
 
         def grant_everywhere!(role)

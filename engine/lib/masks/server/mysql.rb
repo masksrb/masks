@@ -19,6 +19,8 @@ module Masks
              "substr('89ab', 1 + (ascii(random_bytes(1)) & 3), 1), substr(hex(random_bytes(2)), 2), '-', hex(random_bytes(6))))".freeze
       EXPRESSION_DEFAULT = /\A(?:text|tinytext|mediumtext|longtext|blob|tinyblob|mediumblob|longblob|json)\b/
       NOT_NULL = /\A`?(\w+)`? IS NOT NULL\z/i
+      UNCAPPED = 255
+      PROBE = "masks_trigger_probe".freeze
       LITERAL_DEFAULT = /\A(?:cast\()?(?:_\w+)?'((?:[^'\\]|\\.|'')*)'(?: as json\))?\z/m
 
       class Unguarded < StandardError
@@ -89,6 +91,22 @@ module Masks
               connection.execute(trigger(connection, table, action, rows))
             end
           end
+        end
+
+        def prepare!(connection)
+          return unless guards?(connection)
+
+          list!(connection)
+          probe!(connection) unless connection.table_exists?(TENANTS)
+        end
+
+        def narrow_columns(connection)
+          [ TENANTS, *guarded_tables(connection) ].uniq.to_h do |table|
+            indexed = connection.indexes(table).flat_map { |index| Array(index.columns) }.join(" ").scan(/\w+/)
+            narrow = connection.columns(table).select { |column| column.type == :string && column.limit == UNCAPPED }
+
+            [ table, narrow.map(&:name) - indexed ]
+          end.reject { |_, names| names.empty? }
         end
 
         def unguarded(connection)
@@ -185,6 +203,13 @@ module Masks
 
             connection.execute("DROP FUNCTION IF EXISTS #{TRIGGERS}")
             connection.execute("CREATE FUNCTION #{TRIGGERS}() RETURNS JSON READS SQL DATA SQL SECURITY DEFINER #{LISTING}")
+          end
+
+          def probe!(connection)
+            connection.execute("CREATE TABLE #{PROBE} (#{COLUMN} bigint)")
+            connection.execute("CREATE TRIGGER #{PROBE} BEFORE INSERT ON #{PROBE} FOR EACH ROW BEGIN END")
+          ensure
+            connection.execute("DROP TABLE IF EXISTS #{PROBE}")
           end
 
           def trigger(connection, table, action, rows)
@@ -289,6 +314,7 @@ module Masks
 
       module Migrating
         def exec_migration(connection, direction)
+          MySQL.prepare!(connection)
           super
           MySQL.guard!(connection)
         end

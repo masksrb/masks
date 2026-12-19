@@ -20,10 +20,7 @@ import { base64url, constantEqual, type Key, random } from "./key.js";
 import { untrailed } from "./slashes.js";
 
 export type AuthMethod =
-  | "client_secret_basic"
-  | "client_secret_post"
-  | "private_key_jwt"
-  | "none";
+  "client_secret_basic" | "client_secret_post" | "private_key_jwt" | "none";
 
 export const GRANT_CLIENT_CREDENTIALS = "client_credentials";
 export const GRANT_REFRESH_TOKEN = "refresh_token";
@@ -100,10 +97,7 @@ export interface SignUpRequest {
 }
 
 export type SignUpStatus =
-  | "active"
-  | "invited"
-  | "pending_confirmation"
-  | "pending_approval";
+  "active" | "invited" | "pending_confirmation" | "pending_approval";
 
 export interface SignUp {
   actor: Record<string, unknown> & { sub: string };

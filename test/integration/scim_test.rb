@@ -86,6 +86,16 @@ module Masks
         assert_equal 0, found.('displayName sw "_"')
       end
 
+      test "a filter tells an accent apart, whatever collation the connection has" do
+        ApplicationRecord.connection.execute("SET collation_connection = utf8mb4_0900_ai_ci") if Dialect.mysql?
+        provision(displayName: "José")
+
+        assert_equal 0, scim(:get, "/Users?filter=#{CGI.escape('displayName eq "jose"')}")["totalResults"]
+        assert_equal 1, scim(:get, "/Users?filter=#{CGI.escape('displayName eq "josé"')}")["totalResults"]
+      ensure
+        ApplicationRecord.connection.execute("SET collation_connection = utf8mb4_bin") if Dialect.mysql?
+      end
+
       test "a filter this server does not read is refused as one" do
         body = scim(:get, "/Users?filter=#{CGI.escape('title eq "x" or 1=1')}")
 

@@ -5545,6 +5545,7 @@ ALTER TABLE public.tokens ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261219100000'),
 ('20261218060000'),
 ('20261218052000'),
 ('20261218051000'),

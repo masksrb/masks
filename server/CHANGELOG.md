@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.28.0](https://github.com/masksrb/masks/compare/server-v0.27.0...server-v0.28.0) (2026-12-19)
+
+
+### Features
+
+* **engine:** a sign-in policy can require attested passkeys, list the models it accepts, and refuse compromised ones ([fc641d5](https://github.com/masksrb/masks/commit/fc641d537da133617dab545c3086de50c38a4205)), refs [#172](https://github.com/masksrb/masks/issues/172)
+* **engine:** an import takes argon2id and PBKDF2 hashes, from Authelia or Keycloak, and replaces each at first sign-in ([ece22a2](https://github.com/masksrb/masks/commit/ece22a2d9af3fed67bba09d91e4963447ce34a46)), refs [#169](https://github.com/masksrb/masks/issues/169)
+* **manage:** managers define profile fields, choose what a client gets, and look after Linux accounts ([0d2c8c1](https://github.com/masksrb/masks/commit/0d2c8c13563a6cbf8db58aabeb3b5b8f64874cdb))
+* **manage:** settings export the tenant to a file, and show what a file changes before importing it ([0d09d84](https://github.com/masksrb/masks/commit/0d09d843a98bc4ee416ed6b5b1dc80842eb9b588)), refs [#171](https://github.com/masksrb/masks/issues/171)
+* **server:** /manage sets a policy's passkey rules, and counts who they lock out before they are saved ([5b1d9ff](https://github.com/masksrb/masks/commit/5b1d9ff6e32d5244fc93b6c754dc2c5354e25be7)), refs [#172](https://github.com/masksrb/masks/issues/172)
+* **server:** a tenant is exported to one file and imported from it, through the manage API or bin/tenant ([b9c0d89](https://github.com/masksrb/masks/commit/b9c0d89a7081f37640fbb42741f01479217b628b))
+* **server:** manage roles are granted on a client's Access tab ([3731254](https://github.com/masksrb/masks/commit/373125406515cb81da2b624d9d0400f6d6c17386))
+* **server:** presets, senders, provider protocols, and login steps are added without forking masks ([0a96204](https://github.com/masksrb/masks/commit/0a96204385eb3f9c7a8e1c9bffbc61be0c55f4b9)), refs [#156](https://github.com/masksrb/masks/issues/156)
+
+
+### Fixes
+
+* **engine:** MySQL keeps long strings, exact grants, and accents, and retries a first migration ([bdd7400](https://github.com/masksrb/masks/commit/bdd74002bb8d5c3cd7b9fa42804286e5f95d74d9))
+* **manage:** the Linux accounts switch sends the tenant input the manage API takes ([1f6bcd4](https://github.com/masksrb/masks/commit/1f6bcd445253e66e3feaf81fe3aa7117529b53a3))
+* **server:** the console's faint text, badges, menus, and tables pass axe-core ([35eaf6f](https://github.com/masksrb/masks/commit/35eaf6f0695c38e683b9dc493045ae8966080828))
+* **server:** the DPoP and app password switches on an app's page show and save their setting ([71d784b](https://github.com/masksrb/masks/commit/71d784b8bcb1f0d786888593a66e85ce99ccccef))
+
+
+### Documentation
+
+* a reference page lists every key of the tenant file, and ./dev reference checks it ([179ef0b](https://github.com/masksrb/masks/commit/179ef0b3623d69d77f42283d4fc4c45dd25f7769)), refs [#174](https://github.com/masksrb/masks/issues/174)
+
+
+### Refactoring
+
+* **server:** the schema file holds the new tables and columns ([2be2fa5](https://github.com/masksrb/masks/commit/2be2fa5993ea76e55ed0a7c32f079a437e6028ee))
+* **server:** update_tenant takes one input object, and the refresh grant has a policy of its own ([65d924b](https://github.com/masksrb/masks/commit/65d924bc7c7ce8ae07414f6e272be71e10041ef0)), refs [#157](https://github.com/masksrb/masks/issues/157)
+
 ## [0.27.0](https://github.com/masksrb/masks/compare/server-v0.26.0...server-v0.27.0) (2026-12-19)
 
 

@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.28.0](https://github.com/masksrb/masks/compare/masks-server-v0.27.0...masks-server-v0.28.0) (2026-12-19)
+
+
+### Features
+
+* **engine:** a sign-in policy can require attested passkeys, list the models it accepts, and refuse compromised ones ([fc641d5](https://github.com/masksrb/masks/commit/fc641d537da133617dab545c3086de50c38a4205)), refs [#172](https://github.com/masksrb/masks/issues/172)
+* **engine:** an import takes argon2id and PBKDF2 hashes, from Authelia or Keycloak, and replaces each at first sign-in ([ece22a2](https://github.com/masksrb/masks/commit/ece22a2d9af3fed67bba09d91e4963447ce34a46)), refs [#169](https://github.com/masksrb/masks/issues/169)
+* **engine:** SCIM takes bulk requests, with failOnErrors and bulkId references in any order ([cca468f](https://github.com/masksrb/masks/commit/cca468f2424585de766befe8bf2335bd270806dc)), refs [#169](https://github.com/masksrb/masks/issues/169)
+* **manage:** managers define profile fields, choose what a client gets, and look after Linux accounts ([0d2c8c1](https://github.com/masksrb/masks/commit/0d2c8c13563a6cbf8db58aabeb3b5b8f64874cdb))
+* **manage:** settings export the tenant to a file, and show what a file changes before importing it ([0d09d84](https://github.com/masksrb/masks/commit/0d09d843a98bc4ee416ed6b5b1dc80842eb9b588)), refs [#171](https://github.com/masksrb/masks/issues/171)
+* **server:** /manage sets a policy's passkey rules, and counts who they lock out before they are saved ([5b1d9ff](https://github.com/masksrb/masks/commit/5b1d9ff6e32d5244fc93b6c754dc2c5354e25be7)), refs [#172](https://github.com/masksrb/masks/issues/172)
+* **server:** a client can hold a manage role of its own and use the manage API ([5d0c6d9](https://github.com/masksrb/masks/commit/5d0c6d9447cf82374773a4547d4dbc89dd76be3b))
+* **server:** a tenant is exported to one file and imported from it, through the manage API or bin/tenant ([b9c0d89](https://github.com/masksrb/masks/commit/b9c0d89a7081f37640fbb42741f01479217b628b))
+* **server:** a tenant keeps its own profile fields, and a client gets only the ones it was given ([e124050](https://github.com/masksrb/masks/commit/e124050798a4ed69080b2c0240d833133025b392))
+* **server:** an app in MASKS_CONFIG can be given manage roles ([a00499e](https://github.com/masksrb/masks/commit/a00499efdd433919f86285276107e8cfad40c55d))
+* **server:** LDAP serves Linux accounts with lasting ids, and people keep SSH keys on their account ([62d1a2c](https://github.com/masksrb/masks/commit/62d1a2c7cecefa7b7d56fa308d917df51e227737))
+* **server:** manage roles are granted on a client's Access tab ([3731254](https://github.com/masksrb/masks/commit/373125406515cb81da2b624d9d0400f6d6c17386))
+* **server:** presets, senders, provider protocols, and login steps are added without forking masks ([0a96204](https://github.com/masksrb/masks/commit/0a96204385eb3f9c7a8e1c9bffbc61be0c55f4b9)), refs [#156](https://github.com/masksrb/masks/issues/156)
+* **server:** the file MASKS_CONFIG names sets up a whole tenant, and prunes what it no longer names ([78a4b9d](https://github.com/masksrb/masks/commit/78a4b9d01f86e33bafaa93f35b89c7d3089aaffc))
+
+
+### Fixes
+
+* **engine:** MySQL keeps long strings, exact grants, and accents, and retries a first migration ([bdd7400](https://github.com/masksrb/masks/commit/bdd74002bb8d5c3cd7b9fa42804286e5f95d74d9))
+* **server:** activity labels the manage roles a new client was given ([d250b48](https://github.com/masksrb/masks/commit/d250b48d1101f7aaa2baf942d69157f5d79b6e01))
+* **server:** activity names the fingerprint and key of an SSH key or a profile field ([406652b](https://github.com/masksrb/masks/commit/406652b1b7793111a26a626356cd64522ec2f997))
+* **server:** an app a file moves to a signed key lets go of its old secret ([26b1638](https://github.com/masksrb/masks/commit/26b1638f57d98fa2f81496285e16be03d10df983))
+* **server:** LDAP never serves a Linux group or account under a name that servers trust, such as sudo ([4e8d0d5](https://github.com/masksrb/masks/commit/4e8d0d5f596de534891c6534e1b5bb6739fefb8b))
+* **server:** the mail health check connects to the address it checked ([52f5a81](https://github.com/masksrb/masks/commit/52f5a81f2e82a4a2623dfeb49789b0672e500f36))
+* **server:** the preset catalog sees a protocol registered after it was first read ([1d5e066](https://github.com/masksrb/masks/commit/1d5e06666feb14e45d3fda4d1d9824c4e06bc5ef))
+
+
+### Refactoring
+
+* **server:** a provider holds its settings, and Federation makes its requests ([02ff77d](https://github.com/masksrb/masks/commit/02ff77dad38c236d263abab81f3d965cc5aaff2a)), refs [#152](https://github.com/masksrb/masks/issues/152)
+* **server:** update_tenant takes one input object, and the refresh grant has a policy of its own ([65d924b](https://github.com/masksrb/masks/commit/65d924bc7c7ce8ae07414f6e272be71e10041ef0)), refs [#157](https://github.com/masksrb/masks/issues/157)
+
 ## [0.27.0](https://github.com/masksrb/masks/compare/masks-server-v0.26.0...masks-server-v0.27.0) (2026-12-19)
 
 

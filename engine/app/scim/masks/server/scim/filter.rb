@@ -156,7 +156,9 @@ module Masks
           end
 
           def lowered(node)
-            Arel::Nodes::NamedFunction.new("lower", [ Arel::Nodes::NamedFunction.new("CAST", [ node.as(Dialect.text_type) ]) ])
+            held = Arel::Nodes::NamedFunction.new("lower", [ Arel::Nodes::NamedFunction.new("CAST", [ node.as(Dialect.text_type) ]) ])
+
+            Dialect.mysql? ? Arel::Nodes::InfixOperation.new("COLLATE", held, Arel.sql(MySQL::COLLATION)) : held
           end
       end
     end
