@@ -13,6 +13,7 @@ en:
       by_code: "With a code"
       captcha: "Captcha"
       changed: "Changed"
+      changes: "Changes"
       clients: "Clients"
       cloned: "Cloned passkey"
       connection: "Connection"
@@ -56,6 +57,7 @@ en:
       limit: "Limit"
       mailed: "Emailed"
       message: "Message"
+      missing: "Missing secrets"
       muted: "Muted"
       name: "Name"
       nickname: "Nickname"
@@ -79,6 +81,7 @@ en:
       scheduled: "On schedule"
       scopes: "Scopes"
       score: "Risk score"
+      secrets: "Holds secrets"
       sender: "Mail service"
       service: "Service"
       signals: "Signals"
@@ -278,6 +281,8 @@ en:
         archived: "Provider archived"
       tenant:
         updated: "Settings changed"
+        exported: "Tenant exported"
+        imported: "Tenant file imported"
       sign_in_policy:
         created: "Policy added"
         updated: "Policy changed"

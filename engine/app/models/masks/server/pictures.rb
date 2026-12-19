@@ -17,6 +17,8 @@ module Masks
       RIFF = "RIFF".b
       WEBP = "WEBP".b
 
+      PIXEL_CHUNKS = [ "VP8 ", "VP8L", "VP8X", "ALPH" ].map(&:b).freeze
+
       LOADERS = %w[
         VipsForeignLoadPngBuffer VipsForeignLoadJpegBuffer VipsForeignLoadNsgifBuffer VipsForeignLoadWebpBuffer
       ].freeze
@@ -36,6 +38,8 @@ module Masks
 
         def square(bytes, size)
           refuse_a_bomb(bytes)
+          return bytes.b if finished?(bytes.b, size)
+
           thumbnail(bytes, size)
         rescue Vips::Error => e
           raise Unreadable, e.message
@@ -48,6 +52,29 @@ module Masks
         end
 
         private
+
+          def finished?(bytes, size)
+            return false unless sniff(bytes) == CONTENT_TYPE && (chunks(bytes) - PIXEL_CHUNKS).empty?
+
+            image = images.new_from_buffer(bytes, "", access: :sequential)
+            [ image.width, image.height ] == [ size, size ] && image.avg.finite?
+          end
+
+          def chunks(bytes)
+            found = []
+            at = 12
+            return [ nil ] unless bytes.byteslice(4, 4).unpack1("V") + 8 == bytes.bytesize
+
+            while at < bytes.bytesize
+              name, length = bytes.byteslice(at, 8).unpack("a4V")
+              return [ nil ] if length.nil?
+
+              found << name
+              at += 8 + length + (length % 2)
+            end
+
+            at == bytes.bytesize ? found : [ nil ]
+          end
 
           def images
             require "vips"

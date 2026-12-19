@@ -13,6 +13,7 @@ fr:
       by_code: "Avec un code"
       captcha: "Captcha"
       changed: "Modifié"
+      changes: "Modifications"
       clients: "Clients"
       cloned: "Clé d’accès clonée"
       connection: "Connexion"
@@ -56,6 +57,7 @@ fr:
       limit: "Limite"
       mailed: "Envoyé par e-mail"
       message: "Message"
+      missing: "Secrets manquants"
       muted: "Désactivées"
       name: "Nom"
       nickname: "Pseudo"
@@ -79,6 +81,7 @@ fr:
       scheduled: "Planifié"
       scopes: "Portées"
       score: "Score de risque"
+      secrets: "Contient des secrets"
       sender: "Service d’e-mail"
       service: "Service"
       signals: "Signaux"
@@ -278,6 +281,8 @@ fr:
         archived: "Fournisseur archivé"
       tenant:
         updated: "Paramètres modifiés"
+        exported: "Locataire exporté"
+        imported: "Fichier du locataire importé"
       sign_in_policy:
         created: "Politique ajoutée"
         updated: "Politique modifiée"

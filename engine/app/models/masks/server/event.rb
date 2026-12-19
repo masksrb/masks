@@ -138,6 +138,8 @@ module Masks
       PROVIDER_UPDATED = "provider.updated".freeze
       PROVIDER_ARCHIVED = "provider.archived".freeze
       TENANT_UPDATED = "tenant.updated".freeze
+      TENANT_EXPORTED = "tenant.exported".freeze
+      TENANT_IMPORTED = "tenant.imported".freeze
       SIGN_IN_POLICY_CREATED = "sign_in_policy.created".freeze
       SIGN_IN_POLICY_UPDATED = "sign_in_policy.updated".freeze
       SIGN_IN_POLICY_ARCHIVED = "sign_in_policy.archived".freeze

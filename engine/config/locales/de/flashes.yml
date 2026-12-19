@@ -160,6 +160,8 @@ de:
   account_export:
     again: "Melden Sie sich erneut an, um Ihr Konto herunterzuladen. Ihre letzte Anmeldung ist eine Weile her."
     throttled: "Ihr Konto wurde in der letzten Stunde mehrmals heruntergeladen. Versuchen Sie es später erneut."
+  tenant_export:
+    again: "Melden Sie sich erneut an, und exportieren Sie den Mandanten dann noch einmal mit Geheimnissen. Ihre letzte Anmeldung ist eine Weile her."
   account_deletion:
     again: "Melden Sie sich erneut an, um Ihr Konto zu löschen. Ihre letzte Anmeldung ist eine Weile her."
     mismatch: "Geben Sie den Namen Ihres Kontos genau so ein, wie er angezeigt wird, um es zu löschen."

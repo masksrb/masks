@@ -101,6 +101,9 @@ module Masks
           field :release_domain, mutation: Mutations::ReleaseDomain
           field :serve_domain, mutation: Mutations::ServeDomain
           field :export_events, mutation: Mutations::ExportEvents
+          field :export_tenant, mutation: Mutations::ExportTenant
+          field :preview_tenant_import, mutation: Mutations::PreviewTenantImport
+          field :import_tenant, mutation: Mutations::ImportTenant
           field :stage_signing_key, mutation: Mutations::StageSigningKey
           field :activate_signing_key, mutation: Mutations::ActivateSigningKey
           field :discard_signing_key, mutation: Mutations::DiscardSigningKey

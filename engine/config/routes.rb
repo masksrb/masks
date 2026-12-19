@@ -162,6 +162,7 @@ Masks::Server::Engine.routes.draw do
   constraints(->(_request) { ::Rails.configuration.masks.manage }) do
     post "/manage/graphql", to: "manage/graphql#execute", as: :manage_graphql
     get "/manage/exports/:token", to: "manage/exports#show", as: :manage_export, constraints: { token: %r{[^/]+} }
+    get "/manage/tenant-exports/:token", to: "manage/tenant_exports#show", as: :manage_tenant_export, constraints: { token: %r{[^/]+} }
     get "/manage(/*path)", to: "manage#index", as: :manage
   end
 

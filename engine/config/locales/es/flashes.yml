@@ -160,6 +160,8 @@ es:
   account_export:
     again: "Vuelve a iniciar sesión para descargar tu cuenta. Hace tiempo que no lo haces."
     throttled: "Tu cuenta se descargó varias veces en la última hora. Vuelve a intentarlo más tarde."
+  tenant_export:
+    again: "Vuelve a iniciar sesión y exporta de nuevo el inquilino con sus secretos. Hace tiempo que no inicias sesión."
   account_deletion:
     again: "Vuelve a iniciar sesión para eliminar tu cuenta. Hace tiempo que no lo haces."
     mismatch: "Escribe el nombre de tu cuenta exactamente como aparece para eliminarla."

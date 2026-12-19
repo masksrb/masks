@@ -160,6 +160,8 @@ fr:
   account_export:
     again: "Reconnectez-vous pour télécharger votre compte. Votre dernière connexion remonte à un moment."
     throttled: "Votre compte a été téléchargé plusieurs fois au cours de la dernière heure. Réessayez plus tard."
+  tenant_export:
+    again: "Reconnectez-vous, puis exportez à nouveau le locataire avec ses secrets. Votre dernière connexion remonte à un moment."
   account_deletion:
     again: "Reconnectez-vous pour supprimer votre compte. Votre dernière connexion remonte à un moment."
     mismatch: "Saisissez le nom de votre compte exactement tel qu’il est affiché pour le supprimer."

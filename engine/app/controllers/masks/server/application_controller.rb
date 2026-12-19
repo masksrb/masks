@@ -220,12 +220,12 @@ module Masks
           Event.record!(Event::SESSION_ENDED, actor: ended.actor) if ended
         end
 
-        def reauthenticated!(anchor, notice)
+        def reauthenticated!(anchor, notice, back: root_path(anchor: anchor))
           return true if current_session.fresh?
 
           Login.new(store: login_store, session: current_session, device: current_device).reauthenticate!
           keep_login
-          redirect_to login_path(return_to: root_path(anchor: anchor)), notice: notice
+          redirect_to login_path(return_to: back), notice: notice
           false
         end
 

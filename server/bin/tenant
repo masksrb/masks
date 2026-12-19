@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+
+if ENV["RAILS_ENV"] == "production" && ENV["MASKS_HOLDS_ROLES"].nil?
+  exec(File.expand_path("docker-entrypoint", __dir__), File.expand_path(__FILE__), *ARGV)
+end
+
+ENV["RAILS_LOG_LEVEL"] ||= "warn"
+require_relative "../config/environment"
+
+exit Masks::Server::Declared::Command.run(ARGV)

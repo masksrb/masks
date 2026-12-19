@@ -160,6 +160,8 @@ en:
   account_export:
     again: "Sign in again to download your account. It has been a while since you did."
     throttled: "Your account was downloaded several times in the last hour. Try again later."
+  tenant_export:
+    again: "Sign in again, then export the tenant with its secrets once more. It has been a while since you signed in."
   account_deletion:
     again: "Sign in again to delete your account. It has been a while since you did."
     mismatch: "Type your account's name exactly as it is shown to delete it."

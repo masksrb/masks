@@ -13,6 +13,7 @@ es:
       by_code: "Con un código"
       captcha: "Captcha"
       changed: "Cambiado"
+      changes: "Cambios"
       clients: "Clientes"
       cloned: "Llave de acceso clonada"
       connection: "Conexión"
@@ -56,6 +57,7 @@ es:
       limit: "Límite"
       mailed: "Enviado por correo"
       message: "Mensaje"
+      missing: "Secretos que faltan"
       muted: "Silenciados"
       name: "Nombre"
       nickname: "Apodo"
@@ -79,6 +81,7 @@ es:
       scheduled: "Programado"
       scopes: "Alcances"
       score: "Puntuación de riesgo"
+      secrets: "Contiene secretos"
       sender: "Servicio de correo"
       service: "Servicio"
       signals: "Señales"
@@ -278,6 +281,8 @@ es:
         archived: "Proveedor archivado"
       tenant:
         updated: "Configuración cambiada"
+        exported: "Inquilino exportado"
+        imported: "Archivo del inquilino importado"
       sign_in_policy:
         created: "Política añadida"
         updated: "Política cambiada"

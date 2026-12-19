@@ -13,6 +13,7 @@ de:
       by_code: "Mit einem Code"
       captcha: "Captcha"
       changed: "Geändert"
+      changes: "Änderungen"
       clients: "Clients"
       cloned: "Geklonter Passkey"
       connection: "Verbindung"
@@ -56,6 +57,7 @@ de:
       limit: "Limit"
       mailed: "Per E-Mail gesendet"
       message: "Nachricht"
+      missing: "Fehlende Geheimnisse"
       muted: "Stummgeschaltet"
       name: "Name"
       nickname: "Spitzname"
@@ -79,6 +81,7 @@ de:
       scheduled: "Planmäßig"
       scopes: "Scopes"
       score: "Risikowert"
+      secrets: "Enthält Geheimnisse"
       sender: "E-Mail-Dienst"
       service: "Dienst"
       signals: "Signale"
@@ -278,6 +281,8 @@ de:
         archived: "Anbieter archiviert"
       tenant:
         updated: "Einstellungen geändert"
+        exported: "Mandant exportiert"
+        imported: "Mandantendatei importiert"
       sign_in_policy:
         created: "Richtlinie hinzugefügt"
         updated: "Richtlinie geändert"
