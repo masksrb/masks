@@ -88,6 +88,26 @@ that account with their own key. masks refuses the names that most systems use, 
 `(&(memberOf=cn=servers,ou=groups,dc=acme,dc=masks)(!(uid=deploy)))`.
 :::
 
+## Groups and sudo
+
+A server trusts some groups by name. The usual sudo rule gives everyone in a group named `sudo` or
+`wheel` full control, wherever the group comes from. So masks never serves a Linux group with a name
+like `sudo`, `wheel`, `docker`, `adm`, or `lxd`. The group still works everywhere else in masks.
+
+To let a group use sudo, give it a name of its own and add a rule on the server:
+
+```
+%server-admins ALL=(ALL:ALL) ALL
+```
+
+`auth_provider = none` means there is no password for sudo to check, so it refuses everyone until
+you add another way. `NOPASSWD:` before the last `ALL` runs commands without a password.
+
+:::caution
+Any group in masks with the same name as a group the server trusts passes for it. Before you
+trust a group by name on a server, check who can change its members in masks.
+:::
+
 ## sshd
 
 Add these lines at the end of `/etc/ssh/sshd_config`, then reload sshd:
@@ -111,7 +131,9 @@ A suspended actor has no Linux account and no keys in LDAP. Neither has an actor
 approval or has not finished signing up.
 
 - sssd keeps an answer for `entry_cache_timeout` seconds. With the file above, a suspended actor, or
-  a key somebody removed, stops working within five minutes.
+  a removed key, can still sign in for up to five minutes. Signing in makes sssd ask masks again, so
+  the delay is often shorter.
+- To end the delay now, run `sss_cache -E` as root on the server.
 - sssd keeps using its saved answers while it cannot reach masks.
 - An SSH session that is already open stays open. End it on the server.
 
@@ -152,6 +174,14 @@ never move to someone else.
 
 An actor gets a Linux account when their nickname can be a Linux name: up to 32 letters, digits,
 dots, dashes, and underscores, starting with a letter or an underscore.
+
+Each account has a group of its own with the same name. So these actors get no Linux account:
+
+- one with the name of a system account or a group that servers trust, such as `root` or `sudo`
+- one with the same name as a group in masks, such as `servers`
+
+Adding a group with the key of somebody's nickname takes their Linux account away until one of the
+two changes.
 
 ### Accounts that move in
 
