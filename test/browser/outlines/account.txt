@@ -1,0 +1,31 @@
+- main:
+  - text: Acme
+  - complementary:
+    - heading "Your account" [level=1]
+    - button "Change your photo"
+    - text: Change your photo
+    - paragraph: Olive Owner
+    - paragraph: owner@example.invalid
+    - link "Manage this server":
+      - /url: /manage
+    - button "Sign out"
+  - heading "Signing in" [level=2]
+  - group: Email address Not confirmed
+  - group: Password Change it
+  - group: Passkeys Not set up
+  - group: Authenticator app On
+  - group: Backup codes 10 left
+  - group: Email codes Off
+  - group: SMS codes Off
+  - heading "Devices" [level=2]
+  - group: Headless Chrome on <system> This device
+  - heading "Apps and accounts" [level=2]
+  - group: Apps you have let in None
+  - group: Connected accounts None
+  - heading "Details" [level=2]
+  - group: Name Olive Owner
+  - group: Emails we send you All of them
+  - heading "Activity" [level=2]
+  - group: Recent activity 5
+  - group: Download your account A file
+  - group: Delete your account Permanent

@@ -1,0 +1,12 @@
+- main:
+  - text: Acme
+  - heading "Confirm it's you" [level=1]
+  - text: owner
+  - button "Use a different account"
+  - text: Six-digit code
+  - textbox "Six-digit code"
+  - checkbox "Skip this on this device for about 1 month"
+  - text: Skip this on this device for about 1 month
+  - button "Continue" [disabled]
+  - button "Use a backup code"
+  - button "I can't use any of these"

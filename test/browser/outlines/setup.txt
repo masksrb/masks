@@ -1,0 +1,18 @@
+- main:
+  - text: masks Welcome!
+  - heading "Set up masks" [level=1]:
+    - text: Set up
+    - emphasis: masks
+  - navigation "Setting up": Identification Credentials Configuration
+  - text: Setup token
+  - textbox "Setup token It is printed in the server's logs."
+  - text: It is printed in the server's logs. Name
+  - textbox "Name"
+  - text: Email
+  - textbox "Email"
+  - button "Choose a nickname"
+  - button "Continue" [disabled]
+  - paragraph:
+    - text: This masks answers at http://localhost. This screen will not appear again.
+    - link "Read the documentation.":
+      - /url: https://masks.pages.dev

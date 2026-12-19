@@ -1,0 +1,14 @@
+- main:
+  - text: masks Welcome!
+  - heading "Set up masks" [level=1]:
+    - text: Set up
+    - emphasis: masks
+  - navigation "Setting up": Identification Credentials Configuration
+  - paragraph: Pick one way to confirm it's you when you sign in. You can add more later.
+  - text: Authenticator app
+  - link "Open in your authenticator app":
+    - /url: otpauth://totp/masks:owner?secret=<key>&issuer=masks
+  - text: "Scan this with your authenticator app, or type the key into it: <key>"
+  - textbox "Six-digit code"
+  - button "Turn it on" [disabled]
+  - button "Choose another way"

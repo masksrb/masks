@@ -1,0 +1,12 @@
+- main:
+  - text: Acme
+  - heading "Accept your invitation" [level=1]
+  - paragraph: owner invited you.
+  - text: Account
+  - textbox "Account": guest
+  - text: Email
+  - textbox "Email": guest@example.invalid
+  - text: Password
+  - textbox "Password At least 8 characters."
+  - text: At least 8 characters.
+  - button "Continue" [disabled]

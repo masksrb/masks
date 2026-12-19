@@ -1,0 +1,6 @@
+- main:
+  - text: Acme
+  - heading "Sign in" [level=1]
+  - text: Email or nickname
+  - textbox "Email or nickname"
+  - button "Continue" [disabled]

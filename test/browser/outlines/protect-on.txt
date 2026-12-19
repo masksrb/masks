@@ -1,0 +1,30 @@
+- main:
+  - text: masks Welcome!
+  - heading "Set up masks" [level=1]:
+    - text: Set up
+    - emphasis: masks
+  - navigation "Setting up": Identification Credentials Configuration
+  - paragraph: Here is how you confirm it's you when you sign in.
+  - text: Turned on
+  - list:
+    - listitem: Authenticator app
+  - text: Backup codes
+  - list:
+    - listitem: <code>
+    - listitem: <code>
+    - listitem: <code>
+    - listitem: <code>
+    - listitem: <code>
+    - listitem: <code>
+    - listitem: <code>
+    - listitem: <code>
+    - listitem: <code>
+    - listitem: <code>
+  - text: Each code signs you in once if you lose your other way in. Save them now. They are not shown again.
+  - button "Copy them"
+  - link "Download them":
+    - /url: data:text/plain;charset=utf-8,…
+  - button "Add another way"
+  - checkbox "I saved my backup codes" [checked]
+  - text: I saved my backup codes
+  - button "Continue"

@@ -1,0 +1,19 @@
+- main:
+  - text: Acme
+  - heading "Notes wants to sign you in" [level=1]
+  - text: "@guest guest@example.invalid · unconfirmed"
+  - button "Sign out"
+  - heading "It will know" [level=2]
+  - button "Details" [expanded]
+  - list:
+    - listitem: Your email
+    - listitem: Who you are
+    - listitem: Your name
+  - text: Permissions
+  - list:
+    - listitem: Your email email
+    - listitem: Who you are openid
+    - listitem: Your name profile
+  - text: Then back to localhost
+  - button "Allow"
+  - button "Not now"

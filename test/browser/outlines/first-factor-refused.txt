@@ -1,0 +1,10 @@
+- main:
+  - text: Acme
+  - alert: That email or nickname and password do not match.
+  - heading "Enter your password" [level=1]
+  - text: owner
+  - button "Use a different account"
+  - text: Password
+  - button "Forgot your password?"
+  - textbox "Password"
+  - button "Continue" [disabled]

@@ -1,0 +1,32 @@
+- main:
+  - text: Acme
+  - complementary:
+    - heading "Your account" [level=1]
+    - button "Change your photo"
+    - text: Change your photo
+    - paragraph: guest
+    - paragraph: guest@example.invalid
+    - button "Sign out"
+  - heading "Signing in" [level=2]
+  - group: Email address Not confirmed
+  - group: Password Change it
+  - group:
+    - text: Passkeys Not set up
+    - paragraph: Instead of typing a password, your device checks it is you the way it already unlocks. It also counts as your second step, so there is no code to wait for.
+    - text: What is this device called?
+    - textbox "What is this device called?":
+      - /placeholder: My laptop
+    - button "Set this up"
+  - group: Authenticator app Not set up
+  - heading "Devices" [level=2]
+  - group: Headless Chrome on <system> This device
+  - heading "Apps and accounts" [level=2]
+  - group: Apps you have let in None
+  - group: Connected accounts None
+  - heading "Details" [level=2]
+  - group: Name guest
+  - group: Emails we send you All of them
+  - heading "Activity" [level=2]
+  - group: Recent activity 4
+  - group: Download your account A file
+  - group: Delete your account Permanent

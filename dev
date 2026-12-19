@@ -28,6 +28,7 @@ USAGE = <<~TEXT
     first-sign-in [image]  time a fresh image to its first signed-in account
     upgrade [image]        start the last release, then this image on the same data, and sign in
     live [image] [--only ruby,go]  run every SDK against a real masks from the image
+    browser [image] [--update] [--headed]  open the real pages in Chromium, and check them
     template [--keep] [--sqlite | --mysql]  make an app from the Rails template, boot it, and sign in
     conformance    up | run | logs | down | plans
     reference      regenerate the reference pages from the code
@@ -429,7 +430,7 @@ def fmt(args)
 
   ok = [
     run("bundle", "exec", "rubocop", *(check ? [ "--format", ENV.fetch("RUBOCOP_FORMAT", "progress") ] : [ "-a" ])),
-    *%w[server web node].map do |dir|
+    *%w[server web node test/browser].map do |dir|
       run("npx", "biome", "check", *([ "--write" ] unless check), chdir: File.join(ROOT, dir))
     end,
     run("npx", "--yes", "prettier@3.10.1", check ? "--check" : "--write",
@@ -507,6 +508,7 @@ when "image" then image(ARGV)
 when "first-sign-in" then first_sign_in(ARGV)
 when "upgrade" then exec("ruby", File.join(ROOT, "test", "upgrade", "run.rb"), *ARGV)
 when "live" then exec("ruby", File.join(ROOT, "test", "live", "run.rb"), *ARGV)
+when "browser" then exec("ruby", File.join(ROOT, "test", "browser", "run.rb"), *ARGV)
 when "template" then exec("ruby", File.join(ROOT, "test", "template", "run.rb"), *ARGV)
 when "test" then test(ARGV)
 when "conformance" then conformance(ARGV) || exit(1)

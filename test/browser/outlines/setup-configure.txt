@@ -1,0 +1,14 @@
+- main:
+  - text: masks Welcome!
+  - heading "Set up masks" [level=1]:
+    - text: Set up
+    - emphasis: masks
+  - navigation "Setting up": Identification Credentials Configuration
+  - text: This server is called
+  - textbox "This server is called It heads every screen, and every email masks sends.": Acme
+  - text: It heads every screen, and every email masks sends.
+  - button "Finish setting up"
+  - paragraph:
+    - text: This masks answers at http://localhost. This screen will not appear again.
+    - link "Read the documentation.":
+      - /url: https://masks.pages.dev

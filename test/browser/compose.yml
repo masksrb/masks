@@ -1,0 +1,14 @@
+name: masks-browser
+
+services:
+  masks:
+    image: ${MASKS_IMAGE:-masks:dev}
+    environment:
+      MASKS_SETUP_TOKEN: browser-run-setup-token-not-for-real-use
+      MASKS_ATTEMPT_LIMIT: "100000"
+      MASKS_ACCOUNT_ATTEMPT_LIMIT: "100000"
+      MASKS_REGISTRATION_LIMIT: "100000"
+    ports:
+      - "127.0.0.1:${MASKS_BROWSER_PORT:-5560}:3000"
+    tmpfs:
+      - /rails/storage:uid=1000,gid=1000,mode=0700

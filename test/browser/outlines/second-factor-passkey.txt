@@ -1,0 +1,9 @@
+- main:
+  - text: Acme
+  - heading "Confirm it's you with your passkey" [level=1]
+  - text: guest
+  - button "Use a different account"
+  - checkbox "Skip this on this device for about 1 month"
+  - text: Skip this on this device for about 1 month
+  - button "Use a passkey"
+  - button "I can't use any of these"

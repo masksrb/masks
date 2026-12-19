@@ -1,0 +1,6 @@
+h1 Policies
+h2 Primary identifier
+h2 Default policy
+h2 Who may sign in
+h2 Auto-deletion
+h2 Captcha

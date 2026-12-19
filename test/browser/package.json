@@ -1,0 +1,14 @@
+{
+  "name": "masks-browser-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint": "biome check",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@biomejs/biome": "2.6.9",
+    "@playwright/test": "1.64.0"
+  }
+}

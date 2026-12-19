@@ -1,0 +1,12 @@
+- main:
+  - text: masks Welcome!
+  - heading "Set up masks" [level=1]:
+    - text: Set up
+    - emphasis: masks
+  - navigation "Setting up": Identification Credentials Configuration
+  - paragraph: Pick one way to confirm it's you when you sign in. You can add more later.
+  - list:
+    - listitem:
+      - button "Authenticator app An app such as Google Authenticator or 1Password shows a six-digit code."
+    - listitem:
+      - button "Passkey Your phone or computer checks it's you with your face, fingerprint, or PIN."
