@@ -46,5 +46,6 @@ group :development do
 end
 
 group :test do
+  gem "combustion", "~> 1.7", require: false
   gem "webmock"
 end

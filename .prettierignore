@@ -1,2 +1,2 @@
 server/config/database.yml
-test/provider/config/database.yml
+test/provider/internal/config/database.yml

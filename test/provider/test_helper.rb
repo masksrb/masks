@@ -1,22 +1,19 @@
 ENV["RAILS_ENV"] = "test"
 
-require_relative "support/host"
+require "combustion"
+
+Dir.chdir(__dir__)
+Combustion.path = "internal"
+Combustion.initialize! :active_record, :active_job, :action_controller, :action_mailer, :action_view, database_migrate: false
+
 require "rails/test_help"
 
-primary, masks = %w[primary masks].map { |name| ActiveRecord::Base.configurations.configs_for(env_name: "test", name: name) }
-ActiveRecord::Tasks::DatabaseTasks.create(primary)
-ActiveRecord::Tasks::DatabaseTasks.create(masks)
-ActiveRecord::Tasks::DatabaseTasks.purge(masks)
-ActiveRecord::Base.establish_connection(masks)
-ActiveRecord::Base.connection_pool.migration_context.migrate
-ActiveRecord::Base.establish_connection(primary)
-ActiveRecord::Base.connection.create_table(:posts, force: true) do |t|
-  t.string :title, null: false
-  t.bigint :author_id, null: false
+ActiveRecord::Tasks::DatabaseTasks.with_temporary_pool_for_each(env: "test", name: "masks") do |pool|
+  ActiveRecord::Tasks::DatabaseTasks.load_schema(pool.db_config)
 end
-Masks::Server::Tenant.declare!
+Rails.application.load_seed
 
-Masks::Server.instance_variable_set(:@vite_ruby, ViteRuby.new(root: ENV.fetch("MASKS_SERVER_ROOT", "/rails"), mode: "test"))
+Masks::Server.instance_variable_set(:@vite_ruby, ViteRuby.new(root: ENV.fetch("MASKS_SERVER_ROOT", "/rails"), mode: "test").tap { |vite| vite.logger = Rails.logger })
 
 class EngineModeTest < ActionDispatch::IntegrationTest
   PASSWORD = "a-long-enough-password".freeze

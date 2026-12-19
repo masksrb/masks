@@ -118,6 +118,10 @@ GEM
     childprocess (5.1.0)
       logger (~> 1.5)
     chunky_png (1.4.0)
+    combustion (1.7.0)
+      activesupport (>= 3.0.0)
+      railties (>= 3.0.0)
+      thor (>= 0.14.6)
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
     cose (1.4.0)
@@ -511,6 +515,7 @@ DEPENDENCIES
   bcrypt (~> 3.1.7)
   brakeman
   bundler-audit
+  combustion (~> 1.7)
   debug
   device_detector (~> 1.1)
   dotenv-rails
@@ -572,6 +577,7 @@ CHECKSUMS
   cbor (0.6.2.2) sha256=e8b09d8d8e983956b7aac991aa53a4d8ce721ce0cc3d8f5c8b2b2d8ffb5b98cd
   childprocess (5.1.0) sha256=9a8d484be2fd4096a0e90a0cd3e449a05bc3aa33f8ac9e4d6dcef6ac1455b6ec
   chunky_png (1.4.0) sha256=89d5b31b55c0cf4da3cf89a2b4ebc3178d8abe8cbaf116a1dba95668502fdcfe
+  combustion (1.7.0) sha256=6b3b644e55c1c2ce4349ddc3a20df6cf3f0f88770d0aba0f668523b7e71e61cc
   concurrent-ruby (1.3.8) sha256=b2f1be836e968ccc78ccfce277ea79c72a88633f22306782c16ff23fb415d1e1
   connection_pool (3.0.3) sha256=e0f8ee3ee0039396753e06e8a2dde0ef028e40f7df29e97f57da7577c489cb5e
   cose (1.4.0) sha256=2c8d66c31ab5a2d194b04edb91b38b281ad6a2e501f7850b9e5aaecc2cb82f42

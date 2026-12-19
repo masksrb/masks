@@ -4,7 +4,7 @@ description: Protect a controller and a path, guard an API with tokens, show who
 ---
 
 Each example is complete, and each comes from code the repository's test suite runs. Engine mode
-examples come from a [host app](https://github.com/masksrb/masks/blob/main/test/provider/support/host.rb) in `test/provider/`, seed
+examples come from a [host app](https://github.com/masksrb/masks/tree/main/test/provider/internal) that [Combustion](https://github.com/pat/combustion) boots, seed
 examples from the [seeds test](https://github.com/masksrb/masks/blob/main/test/unit/models/seeds_test.rb), and the Client mode example
 from the [dummy app](https://github.com/masksrb/masks/blob/main/test/engine/support/dummy.rb) in `test/engine/`. [Backend](/rails/backend/)
 says what every method takes.
@@ -49,7 +49,7 @@ end
 A path covers itself and everything under it, ahead of the file server and the router. `*` stands
 for one segment. With `scope:`, a signed-in person who does not hold the scope gets 403, so a
 mounted dashboard such as Mission Control or Sidekiq is open to managers alone. The host app's
-[routes](https://github.com/masksrb/masks/blob/main/test/provider/support/host.rb) draw each kind of mask, and the
+[routes](https://github.com/masksrb/masks/blob/main/test/provider/internal/config/routes.rb) draw each kind of mask, and the
 [engine mode test](https://github.com/masksrb/masks/blob/main/test/provider/engine_mode_test.rb) tries each one signed out, signed in, and
 without the scope.
 
@@ -137,7 +137,9 @@ Every request runs inside your app's tenant, so a `belongs_to` on an actor loads
 page too, and `preload` fetches every author with one query. The job carries the tenant it was
 enqueued in, so the actor arrives as a record with its groups and organizations. The
 [records test](https://github.com/masksrb/masks/blob/main/test/provider/records_test.rb) runs this
-against the [host app](https://github.com/masksrb/masks/blob/main/test/provider/support/host.rb).
+against the host app. The
+[workflow test](https://github.com/masksrb/masks/blob/main/test/provider/workflow_test.rb) signs a person
+up, uses the app, signs them out, and signs them in again.
 
 ## Action Cable
 

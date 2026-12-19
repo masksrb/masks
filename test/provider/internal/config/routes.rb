@@ -1,0 +1,36 @@
+Rails.application.routes.draw do
+  root "home#show"
+
+  constraints(host: "auth.app.test") do
+    mount Masks::Server::Engine, at: "/", as: :masks_server_on_subdomain
+  end
+
+  mount Masks::Server::Engine, at: "/auth"
+
+  constraints(host: "partner.app.test") do
+    mount Masks::Server::Engine, at: "/sso", as: :masks_server_for_partner
+  end
+
+  mask "/private", "/reports/*/edit", "/masked"
+  mask "/api", with: :token, scope: "read"
+  mask "/staff", scope: "reports"
+  mask "/auth"
+
+  get "/dashboard", to: "dashboard#show"
+  get "/private", to: "dashboard#show"
+  get "/private/deeper", to: "dashboard#show"
+  get "/staff", to: "dashboard#show"
+  get "/privateer", to: "dashboard#read_note"
+  get "/reports/:id/edit", to: "dashboard#show"
+  get "/api/things", to: "dashboard#api"
+  get "/api/orders", to: "dashboard#orders"
+  post "/note", to: "dashboard#note"
+  get "/profile", to: "dashboard#profile"
+  patch "/profile", to: "dashboard#profile"
+  get "/note", to: "dashboard#read_note"
+  get "/posts", to: "posts#index"
+  get "/posts/:id", to: "posts#show"
+  post "/posts", to: "posts#create"
+
+  get "*path", to: "dashboard#show", constraints: ->(request) { request.format.html? }
+end
