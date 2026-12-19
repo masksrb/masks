@@ -19,7 +19,7 @@ en:
       saved: "Fields saved."
     released_fields:
       title: "What it gets"
-      lede: "Send this client a profile field, or the actor's groups, under a name you choose. It gets nothing from this list that is not here."
+      lede: "Send this client a profile field, or the actor's groups, under a name you choose. It never gets a field that is not listed here."
       claims: "Each name is a claim in the ID token and userinfo."
       headers: "Each name is a header. Add it to the headers your proxy copies from masks. masks sends it empty when there is no value, so the proxy replaces any copy a browser sent."
       attributes: "Each name is a SAML attribute."

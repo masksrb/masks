@@ -15,7 +15,7 @@
   const FIELDS = ["name", "given_name", "family_name", "middle_name", "nickname", "gender", "zoneinfo", "locale"];
 
   const GROUPS = `query Groups {
-    groups { key name memberCount source rule { kind field value } providerKey upstreamGroup parentLabels refreshedAt }
+    groups { key name gidNumber memberCount source rule { kind field value } providerKey upstreamGroup parentLabels refreshedAt }
     providers { key name }
   }`;
 
@@ -87,6 +87,7 @@
       rule: group.rule.length ? group.rule.map((held) => ({ ...held })) : [condition()],
       providerKey: group.providerKey ?? "",
       upstreamGroup: group.upstreamGroup ?? "",
+      gidNumber: String(group.gidNumber ?? ""),
       parents: group.parentLabels.join(", "),
     };
   }
@@ -109,14 +110,15 @@
       rule: draft.source === "rule" ? draft.rule.map(({ kind, field, value }) => ({ kind, field: kind === "profile" ? field : null, value })) : [],
       providerKey: draft.source === "provider" ? draft.providerKey : "",
       upstreamGroup: draft.source === "provider" ? draft.upstreamGroup : "",
+      gidNumber: Number(draft.gidNumber) || null,
       parentLabels: draft.source === "group" ? draft.parents.split(/[\s,]+/).filter(Boolean) : [],
     };
 
     const done = await feedback.attempt(
       () =>
         api.query(
-          `mutation Fill($key: String!, $source: String!, $rule: [GroupConditionInput!]!, $providerKey: String!, $upstreamGroup: String!, $parentLabels: [String!]!) {
-            updateGroup(key: $key, source: $source, rule: $rule, providerKey: $providerKey, upstreamGroup: $upstreamGroup, parentLabels: $parentLabels) { group { key } }
+          `mutation Fill($key: String!, $source: String!, $rule: [GroupConditionInput!]!, $providerKey: String!, $upstreamGroup: String!, $parentLabels: [String!]!, $gidNumber: Int) {
+            updateGroup(key: $key, source: $source, rule: $rule, providerKey: $providerKey, upstreamGroup: $upstreamGroup, parentLabels: $parentLabels, gidNumber: $gidNumber) { group { key } }
           }`,
           variables,
         ),
@@ -270,6 +272,13 @@
                   <span class="field-label">{t("group_sources.parent_labels")}</span>
                   <input class="input input-sm w-full max-w-100" bind:value={draft.parents} disabled={busy} />
                   <span class="hint">{t("group_sources.parent_labels_hint")}</span>
+                </label>
+              {/if}
+
+              {#if group.gidNumber}
+                <label class="flex flex-col gap-1.5">
+                  <span class="field-label">{t("posix.group_gid")}</span>
+                  <input class="input input-sm w-full max-w-40" type="number" min="1000" bind:value={draft.gidNumber} disabled={busy} />
                 </label>
               {/if}
 

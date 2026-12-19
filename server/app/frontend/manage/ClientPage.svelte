@@ -11,6 +11,7 @@
   import AccessRequests from "./AccessRequests.svelte";
   import Namespaces from "./Namespaces.svelte";
   import Tokens from "./Tokens.svelte";
+  import ReleasedFields from "./ReleasedFields.svelte";
   import ScopesEditor from "./ScopesEditor.svelte";
   import Section from "./ui/Section.svelte";
   import ClientLogo from "./ui/ClientLogo.svelte";
@@ -33,7 +34,7 @@
         tokenEndpointAuthMethod applicationType clientUri logoUri tosUri policyUri logoUrl(size: 128)
         subjectType sectorIdentifierUri dpopBoundAccessTokens
         redirectUris postLogoutRedirectUris grantTypes responseTypes resources
-        requiredScopes allowedScopes manageRoles allowedGroups forwardAuthRules
+        requiredScopes allowedScopes manageRoles allowedGroups forwardAuthRules releasedFields
         backchannelLogoutUri backchannelLogoutSessionRequired
         requirePushedAuthorizationRequests requireSignedRequestObject consentRequired appPasswords jwks jwksUri
         authorizationDetailsTypes authorizationDetailsSchemas consentLifetime
@@ -64,6 +65,7 @@
       }
       scopesSupported
       groups { key name }
+      profileFields { key name }
       samlMetadataUrl
       signInPolicies { key name }
       defaultSignInPolicy { ${POLICY_FIELDS} }
@@ -75,6 +77,7 @@
   let client = $state(null);
   let supported = $state([]);
   let groups = $state([]);
+  let fields = $state([]);
   let roles = $state("");
   let policies = $state([]);
   let fallbackPolicy = $state(null);
@@ -182,6 +185,7 @@
       client = data.client;
       supported = data.scopesSupported;
       groups = data.groups;
+      fields = data.profileFields;
       roles = (data.client?.allowedGroups ?? []).filter((held) => held.includes(":")).join(", ");
       policies = data.signInPolicies;
       fallbackPolicy = data.defaultSignInPolicy;
@@ -239,7 +243,7 @@
         $tosUri: String, $policyUri: String, $authorizationDetailsTypes: [String!],
         $authorizationDetailsSchemas: JSON, $consentLifetime: Int, $allowedGroups: [String!],
         $accessTokenLifetime: Int, $refreshTokenLifetime: Int, $refreshTokenAbsoluteLifetime: Int,
-        $forwardAuthRules: JSON, $appPasswords: Boolean
+        $forwardAuthRules: JSON, $appPasswords: Boolean, $releasedFields: JSON
       ) {
         updateClient(
           clientId: $clientId, name: $name, requiredScopes: $requiredScopes,
@@ -278,6 +282,7 @@
           allowedGroups: $allowedGroups
           forwardAuthRules: $forwardAuthRules
           appPasswords: $appPasswords
+          releasedFields: $releasedFields
         ) {
           client { clientId }
         }
@@ -583,6 +588,13 @@
             </div>
           </Section>
         {/if}
+
+        <ReleasedFields
+          released={client.releasedFields}
+          {fields}
+          protocol={client.protocol}
+          onsave={(releasedFields) => update({ releasedFields }, t("released_fields.saved"))}
+        />
 
         <Section row title={t("client.scopes.title")}>
           <div class="flex flex-col gap-1.5">

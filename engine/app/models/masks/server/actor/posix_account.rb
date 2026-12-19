@@ -60,6 +60,8 @@ module Masks
           def gid_is_free
             return errors.add(:gid_number, "#{gid_number} belongs to a group, so give this account a gid number of its own") if @shadowed
 
+            return if gid_number == uid_number && errors.include?(:uid_number)
+
             PosixId.refusal(PosixId::GID, gid_number, actor: self)&.then { |refusal| errors.add(:gid_number, refusal) }
           end
 

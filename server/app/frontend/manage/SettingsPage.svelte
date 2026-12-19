@@ -5,6 +5,7 @@
   import DomainsSection from "./DomainsSection.svelte";
   import GroupsSection from "./GroupsSection.svelte";
   import Namespaces from "./Namespaces.svelte";
+  import ProfileFieldsSection from "./ProfileFieldsSection.svelte";
   import ScopesEditor from "./ScopesEditor.svelte";
   import Section from "./ui/Section.svelte";
   import Select from "./ui/Select.svelte";
@@ -336,6 +337,8 @@
       </Section>
 
       <GroupsSection {api} />
+
+      <ProfileFieldsSection {api} />
 
       <DomainsSection {api} />
     </div>

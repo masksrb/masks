@@ -3,6 +3,8 @@
   import { createFeedback } from "./lib/feedback.svelte.js";
   import { day, since } from "./lib/format.js";
   import { useRouter } from "./lib/router.svelte.js";
+  import ActorFields from "./ActorFields.svelte";
+  import ActorLinux from "./ActorLinux.svelte";
   import Connections from "./Connections.svelte";
   import Consents from "./Consents.svelte";
   import Events from "./Events.svelte";
@@ -58,6 +60,8 @@
         passkeys { id label aaguid certification compromise attested refusal userVerified lastUsedAt }
         name givenName familyName middleName profileUrl pictureUrl websiteUrl
         gender birthdate zoneinfo locale
+        profileValues posix uidNumber gidNumber homeDirectory loginShell
+        sshKeys { id name fingerprint createdAt }
         photoUploaded avatars { photo identicon initials }
         sessions { id ipAddress location userAgent authenticatedAt expiresAt }
         devices { id label category known ipAddress location userAgent lastSeenAt blockedAt }
@@ -85,6 +89,8 @@
         }
       }
       groups { key name source }
+      profileFields { key name description multiple }
+      tenant { ldapEnabled ldapPosix }
       viewer { uuid }
       scopesSupported
     }
@@ -95,6 +101,8 @@
   let actor = $state(null);
   let viewer = $state(null);
   let groups = $state([]);
+  let fields = $state([]);
+  let linux = $state(false);
   let supported = $state([]);
   let draft = $state({});
   let loading = $state(true);
@@ -156,6 +164,8 @@
       actor = data.actor;
       viewer = data.viewer;
       groups = data.groups;
+      fields = data.profileFields;
+      linux = data.tenant.ldapEnabled && data.tenant.ldapPosix;
       supported = data.scopesSupported;
       draft = Object.fromEntries(PROFILE.map(([key]) => [key, data.actor?.[key] ?? ""]));
     } catch (thrown) {
@@ -202,6 +212,38 @@
         ),
       },
       t("actor.profile_saved"),
+    );
+
+  const saveFields = (profileValues) =>
+    act(
+      `mutation Fields($uuid: ID!, $profileValues: JSON!) {
+        updateActor(uuid: $uuid, profileValues: $profileValues) { actor { uuid } }
+      }`,
+      { uuid, profileValues },
+      t("profile_fields.saved"),
+    );
+
+  const LINUX = { uidNumber: "Int", gidNumber: "Int", homeDirectory: "String", loginShell: "String" };
+
+  const saveLinux = (changes) =>
+    act(
+      `mutation Linux($uuid: ID!, ${Object.keys(changes)
+        .map((key) => `$${key}: ${LINUX[key]}`)
+        .join(", ")}) {
+        updateActor(uuid: $uuid, ${Object.keys(changes)
+          .map((key) => `${key}: $${key}`)
+          .join(", ")}) { actor { uuid } }
+      }`,
+      { uuid, ...changes },
+      t("posix.saved"),
+    );
+
+  const removeSshKey = (key) =>
+    confirm(t("ssh_keys.question", { name: key.name })) &&
+    act(
+      `mutation RemoveKey($uuid: ID!, $id: ID!) { removeSshKey(uuid: $uuid, id: $id) { actor { uuid } } }`,
+      { uuid, id: key.id },
+      t("ssh_keys.removed"),
     );
 
   const saveScopes = (scopes) =>
@@ -602,6 +644,8 @@
           {/if}
         </Section>
 
+        <ActorLinux {actor} served={linux} onsave={saveLinux} onremove={removeSshKey} />
+
         <Section row title={t("actor.signed_in")} lede={yourself ? t("actor.signed_in_yourself") : null}>
           <Presence {api} {feedback} {actor} onchange={load} />
         </Section>
@@ -638,6 +682,10 @@
             {t("actor.save_profile")}
           </button>
         </Section>
+
+        {#if fields.length}
+          <ActorFields {fields} values={actor.profileValues} onsave={saveFields} />
+        {/if}
 
         <Section row title={t("actor.photo")} lede={t("actor.photo_lede")}>
           <div class="flex flex-wrap gap-5">

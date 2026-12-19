@@ -16,7 +16,7 @@
       ldapLocalOnly
       ldapCredentials { id label bindDn usedAt createdAt issuedBy { identifier } client { clientId name } }
       clients(limit: 200) { clientId name appPasswords }
-      tenant { ldapEnabled ldapPasswordOnly }
+      tenant { ldapEnabled ldapPasswordOnly ldapPosix }
     }
   `;
 
@@ -80,6 +80,21 @@
           { input: { ldapEnabled } },
         ),
       t("ldap.serve.updated"),
+    );
+
+    if (done) await load();
+  }
+
+  async function servePosix(ldapPosix) {
+    const done = await feedback.attempt(
+      () =>
+        api.query(
+          `mutation Posix($ldapPosix: Boolean) {
+            updateTenant(ldapPosix: $ldapPosix) { tenant { ldapPosix } }
+          }`,
+          { ldapPosix },
+        ),
+      t("posix.updated"),
     );
 
     if (done) await load();
@@ -172,6 +187,9 @@
 
       <Switch label={t("ldap.binds.password_only")} checked={data.tenant.ldapPasswordOnly} onchange={passwordOnly} />
       <p class="hint">{t("ldap.binds.help")}</p>
+
+      <Switch label={t("posix.on")} checked={data.tenant.ldapPosix} onchange={servePosix} />
+      <p class="hint">{t("posix.help")}</p>
     {/if}
   {/if}
 </Section>
