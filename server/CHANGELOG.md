@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.1](https://github.com/masksrb/masks/compare/server-v0.28.0...server-v0.28.1) (2026-12-19)
+
+
+### Fixes
+
+* **server:** premailer and Trix move to the versions that close four security advisories ([4e3abb2](https://github.com/masksrb/masks/commit/4e3abb2a4a99ed8f6c0d696bbd4da8378a1c5f3a))
+
 ## [0.28.0](https://github.com/masksrb/masks/compare/server-v0.27.0...server-v0.28.0) (2026-12-19)
 
 
