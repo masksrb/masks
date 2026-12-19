@@ -253,6 +253,7 @@ An organization's policy comes before a client's, and a client's before the tena
 | `grant_types`                           | The OAuth flows the client may use, such as `authorization_code` and `refresh_token`. |
 | `scopes`                                | The scopes the client may ask for.                                                   |
 | `required_scopes`                       | The scopes every token for the client carries.                                       |
+| `manage_roles`                          | The [manage roles](/build/security/#clients-that-manage) the client holds when it signs in as itself. Needs `client_credentials` in `grant_types`. |
 | `resources`                             | The APIs, by URL, the client's tokens are for.                                       |
 | `allowed_groups`                        | Group keys, or organization roles as `key:role`, whose people may sign in. Empty lets everyone in. |
 | `sign_in_policy`                        | The key of a named policy this client's sign-ins follow.                             |

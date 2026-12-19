@@ -227,7 +227,10 @@ A manager turns on **Signs in as itself (client_credentials)** for an approved c
 
 - names the client as `sub`
 - comes with no refresh token
-- never holds a scope that acts for a person, such as `openid` or `masks:manage`
+- never holds a scope that describes a person, such as `openid` or `email`
+
+To let a service use the [manage API](/reference/manage/), give it a
+[manage role](/build/security/#clients-that-manage).
 
 ### Enrolling a machine
 

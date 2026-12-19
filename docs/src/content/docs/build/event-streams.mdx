@@ -54,6 +54,7 @@ Each event is a `POST` request with a JSON body.
 | `created_at`               | When it happened, in UTC.                                                     |
 | `actor`                    | The UUID of the account it happened to, or null.                              |
 | `by`                       | The UUID of the account that did it, or null.                                 |
+| `by_client`                | The `client_id` of the client that did it through the manage API, or null.    |
 | `client`                   | The `client_id` involved, or null.                                            |
 | `organization`             | The key of the organization the event belongs to, or null.                    |
 | `ip_address`               | The address it came from.                                                     |

@@ -685,6 +685,10 @@ apps:
     redirect_uris: [https://wiki.example.com/oauth/callback]
     scopes: [openid, profile, email, groups]
     refresh_token_lifetime: 604800
+  deploy:
+    grant_types: [client_credentials]
+    client_secret_env: DEPLOY_CLIENT_SECRET
+    manage_roles: [masks:manage:security]
 ```
 
 |                                                                                                                     |                                                                                                                                                                   |
@@ -723,6 +727,7 @@ apps:
 | `name` under an app                | The app's name. Without it, masks uses the preset's name or the app's key.                                        |
 | `client_secret_env`                | The variable that holds the app's secret. Without it, masks makes a secret the first time and prints it to the logs once. |
 | `allowed_groups`                   | The groups whose people may sign in, as on a client's **Access** tab.                                             |
+| `manage_roles`                     | The [manage roles](/build/security/#clients-that-manage) an app holds when it signs in as itself. Needs `grant_types: [client_credentials]`. An empty list takes them away.|
 | `sign_in_policy`                   | The key of a policy under `policies` the app's sign-ins follow.                                                   |
 | `access_token_lifetime`            | Seconds an access token lasts.                                                                                    |
 | `refresh_token_lifetime`           | Seconds a refresh token lasts unused.                                                                             |

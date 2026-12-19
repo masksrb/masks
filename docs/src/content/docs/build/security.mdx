@@ -160,10 +160,51 @@ A role below `masks:manage` has these limits:
 - **It cannot give out manage access.** It cannot give an actor or a client any manage scope or
   `masks:scim`. It cannot issue a provisioning token for every account. Either one would reach
   managers through [SCIM](/build/sso-saml/#provisioning).
-- **It cannot change a client that can carry a manage scope or `masks:scim`.** So it cannot point
-  `/manage` at another address.
+- **It cannot change a client that can carry a manage scope or `masks:scim`, or that holds a manage
+  role.** So it cannot point `/manage` at another address, or replace the secret of a client that
+  manages masks.
 - **It cannot connect `/manage` in a new browser.** It can open `/manage` in a new browser once an
   owner has connected it.
+
+### Clients that manage
+
+A client can hold a manage role of its own, so a script or a deploy job can use the
+[manage API](/reference/manage/) with no person signed in.
+
+1. In `/manage`, open the client. Turn on **Signs in as itself (client_credentials)**.
+2. Open its **Access** tab, and check a role under **Manage roles**.
+3. Ask for a token for the manage API, and use it:
+
+```sh
+MASKS=https://acme.auth.example.com
+
+TOKEN=$(curl -s -u "$CLIENT_ID:$CLIENT_SECRET" "$MASKS/token" \
+  -d grant_type=client_credentials \
+  -d resource="$MASKS/manage" | jq -r .access_token)
+
+curl -s "$MASKS/manage/graphql" -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"query":"{ viewerClient { name } manageLevels }"}'
+```
+
+How it works:
+
+- Only a manager holding `masks:manage` can give a client a manage role. A client that holds
+  `masks:manage` can give one too.
+- The client must be approved and confidential. A client that registered itself, was enrolled by
+  another app, or is public can never hold one.
+- The roles and their limits are the same as a person's.
+- A manage scope under **Scopes** gives a client nothing of its own. It only limits what people can
+  grant through that client.
+- Taking the role away, or archiving the client, stops tokens already issued on their next request.
+- A token with a manage role works at the manage API alone. Ask for the client's other scopes in a
+  separate token.
+- A client that must use [DPoP](/build/security/#dpop) sends a proof with every request.
+- `createOrganization` and `exportEvents` need a person, and refuse a client.
+- Activity names the client as the one that made each change.
+
+Anyone with the client's secret can do everything the role allows. Give it the narrowest role that
+works.
 
 ## Rate limits
 
