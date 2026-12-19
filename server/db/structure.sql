@@ -114,6 +114,11 @@ CREATE TABLE public.actors (
     idle_warned_at timestamp(6) without time zone,
     suspension_reason character varying,
     recovery_requested_at timestamp(6) without time zone,
+    profile_values jsonb DEFAULT '{}'::jsonb NOT NULL,
+    uid_number bigint,
+    gid_number bigint,
+    home_directory character varying,
+    login_shell character varying,
     CONSTRAINT actors_are_named CHECK (((nickname IS NOT NULL) OR (email IS NOT NULL)))
 );
 
@@ -165,7 +170,8 @@ CREATE TABLE public.authenticators (
     statuses jsonb DEFAULT '[]'::jsonb NOT NULL,
     compromised_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    attestation_roots jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
 
@@ -330,7 +336,9 @@ CREATE TABLE public.clients (
     forward_auth_rules jsonb DEFAULT '[]'::jsonb NOT NULL,
     id_token_signed_response_alg character varying,
     secret_check character varying,
-    access_token_signed_response_alg character varying
+    access_token_signed_response_alg character varying,
+    manage_roles character varying,
+    released_fields jsonb DEFAULT '{}'::jsonb NOT NULL
 );
 
 ALTER TABLE ONLY public.clients FORCE ROW LEVEL SECURITY;
@@ -662,7 +670,8 @@ CREATE TABLE public.events (
     user_agent character varying,
     details jsonb DEFAULT '{}'::jsonb NOT NULL,
     created_at timestamp(6) without time zone NOT NULL,
-    organization_id bigint
+    organization_id bigint,
+    by_client_id bigint
 );
 
 ALTER TABLE ONLY public.events FORCE ROW LEVEL SECURITY;
@@ -739,7 +748,8 @@ CREATE TABLE public.groups (
     provider_id bigint,
     upstream_group character varying,
     parent_labels jsonb DEFAULT '[]'::jsonb NOT NULL,
-    refreshed_at timestamp(6) without time zone
+    refreshed_at timestamp(6) without time zone,
+    gid_number bigint
 );
 
 ALTER TABLE ONLY public.groups FORCE ROW LEVEL SECURITY;
@@ -974,7 +984,8 @@ CREATE TABLE public.passkeys (
     user_verified boolean DEFAULT false NOT NULL,
     last_used_at timestamp(6) without time zone,
     created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    updated_at timestamp(6) without time zone NOT NULL,
+    attested boolean DEFAULT false NOT NULL
 );
 
 ALTER TABLE ONLY public.passkeys FORCE ROW LEVEL SECURITY;
@@ -997,6 +1008,81 @@ CREATE SEQUENCE public.passkeys_id_seq
 --
 
 ALTER SEQUENCE public.passkeys_id_seq OWNED BY public.passkeys.id;
+
+
+--
+-- Name: posix_ids; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.posix_ids (
+    id bigint NOT NULL,
+    tenant_id bigint NOT NULL,
+    actor_id bigint,
+    group_id bigint,
+    kind character varying NOT NULL,
+    number bigint NOT NULL,
+    allocated boolean DEFAULT false NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.posix_ids FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: posix_ids_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.posix_ids_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: posix_ids_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.posix_ids_id_seq OWNED BY public.posix_ids.id;
+
+
+--
+-- Name: profile_fields; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.profile_fields (
+    id bigint NOT NULL,
+    tenant_id bigint NOT NULL,
+    key character varying NOT NULL,
+    name character varying NOT NULL,
+    description character varying,
+    multiple boolean DEFAULT false NOT NULL,
+    self_service boolean DEFAULT false NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.profile_fields FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: profile_fields_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.profile_fields_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: profile_fields_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.profile_fields_id_seq OWNED BY public.profile_fields.id;
 
 
 --
@@ -1261,7 +1347,8 @@ CREATE TABLE public.sessions (
     bounded boolean DEFAULT false NOT NULL,
     first_factor character varying,
     provider_id bigint,
-    second_factor_skipped boolean DEFAULT false NOT NULL
+    second_factor_skipped boolean DEFAULT false NOT NULL,
+    passkey_id bigint
 );
 
 ALTER TABLE ONLY public.sessions FORCE ROW LEVEL SECURITY;
@@ -1322,7 +1409,10 @@ CREATE TABLE public.sign_in_policies (
     risk_refuse_at integer,
     proof_of_work integer DEFAULT 17 NOT NULL,
     password_required boolean DEFAULT false NOT NULL,
-    captcha character varying DEFAULT 'off'::character varying NOT NULL
+    captcha character varying DEFAULT 'off'::character varying NOT NULL,
+    passkey_attestation boolean DEFAULT false NOT NULL,
+    passkey_models jsonb DEFAULT '[]'::jsonb NOT NULL,
+    refuse_compromised_passkeys boolean DEFAULT false NOT NULL
 );
 
 ALTER TABLE ONLY public.sign_in_policies FORCE ROW LEVEL SECURITY;
@@ -1908,6 +1998,42 @@ ALTER SEQUENCE public.solid_queue_semaphores_id_seq OWNED BY public.solid_queue_
 
 
 --
+-- Name: ssh_keys; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ssh_keys (
+    id bigint NOT NULL,
+    tenant_id bigint NOT NULL,
+    actor_id bigint NOT NULL,
+    name character varying NOT NULL,
+    public_key text NOT NULL,
+    fingerprint character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL
+);
+
+ALTER TABLE ONLY public.ssh_keys FORCE ROW LEVEL SECURITY;
+
+
+--
+-- Name: ssh_keys_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ssh_keys_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ssh_keys_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ssh_keys_id_seq OWNED BY public.ssh_keys.id;
+
+
+--
 -- Name: subjects; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2253,6 +2379,20 @@ ALTER TABLE ONLY public.passkeys ALTER COLUMN id SET DEFAULT nextval('public.pas
 
 
 --
+-- Name: posix_ids id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.posix_ids ALTER COLUMN id SET DEFAULT nextval('public.posix_ids_id_seq'::regclass);
+
+
+--
+-- Name: profile_fields id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profile_fields ALTER COLUMN id SET DEFAULT nextval('public.profile_fields_id_seq'::regclass);
+
+
+--
 -- Name: providers id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2411,6 +2551,13 @@ ALTER TABLE ONLY public.solid_queue_scheduled_executions ALTER COLUMN id SET DEF
 --
 
 ALTER TABLE ONLY public.solid_queue_semaphores ALTER COLUMN id SET DEFAULT nextval('public.solid_queue_semaphores_id_seq'::regclass);
+
+
+--
+-- Name: ssh_keys id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ssh_keys ALTER COLUMN id SET DEFAULT nextval('public.ssh_keys_id_seq'::regclass);
 
 
 --
@@ -2626,6 +2773,22 @@ ALTER TABLE ONLY public.passkeys
 
 
 --
+-- Name: posix_ids posix_ids_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.posix_ids
+    ADD CONSTRAINT posix_ids_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: profile_fields profile_fields_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profile_fields
+    ADD CONSTRAINT profile_fields_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: providers providers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2818,6 +2981,14 @@ ALTER TABLE ONLY public.solid_queue_semaphores
 
 
 --
+-- Name: ssh_keys ssh_keys_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ssh_keys
+    ADD CONSTRAINT ssh_keys_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: subjects subjects_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2917,6 +3088,13 @@ CREATE UNIQUE INDEX index_actors_on_tenant_id_and_phone ON public.actors USING b
 --
 
 CREATE INDEX index_actors_on_tenant_id_and_recovery_requested_at ON public.actors USING btree (tenant_id, recovery_requested_at) WHERE (recovery_requested_at IS NOT NULL);
+
+
+--
+-- Name: index_actors_on_tenant_id_and_uid_number; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_actors_on_tenant_id_and_uid_number ON public.actors USING btree (tenant_id, uid_number);
 
 
 --
@@ -3235,6 +3413,13 @@ CREATE INDEX index_events_on_actor_id ON public.events USING btree (actor_id);
 
 
 --
+-- Name: index_events_on_by_client_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_events_on_by_client_id ON public.events USING btree (by_client_id);
+
+
+--
 -- Name: index_events_on_by_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3309,6 +3494,13 @@ CREATE UNIQUE INDEX index_group_members_on_group_id_and_actor_id ON public.group
 --
 
 CREATE INDEX index_groups_on_provider_id ON public.groups USING btree (provider_id);
+
+
+--
+-- Name: index_groups_on_tenant_id_and_gid_number; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_groups_on_tenant_id_and_gid_number ON public.groups USING btree (tenant_id, gid_number);
 
 
 --
@@ -3456,6 +3648,34 @@ CREATE INDEX index_passkeys_on_tenant_id ON public.passkeys USING btree (tenant_
 --
 
 CREATE UNIQUE INDEX index_passkeys_on_tenant_id_and_external_id ON public.passkeys USING btree (tenant_id, external_id);
+
+
+--
+-- Name: index_posix_ids_on_actor_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_posix_ids_on_actor_id ON public.posix_ids USING btree (actor_id);
+
+
+--
+-- Name: index_posix_ids_on_group_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_posix_ids_on_group_id ON public.posix_ids USING btree (group_id);
+
+
+--
+-- Name: index_posix_ids_on_tenant_id_and_kind_and_number; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_posix_ids_on_tenant_id_and_kind_and_number ON public.posix_ids USING btree (tenant_id, kind, number);
+
+
+--
+-- Name: index_profile_fields_on_tenant_id_and_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_profile_fields_on_tenant_id_and_key ON public.profile_fields USING btree (tenant_id, key);
 
 
 --
@@ -3914,6 +4134,13 @@ CREATE INDEX index_solid_queue_semaphores_on_key_and_value ON public.solid_queue
 
 
 --
+-- Name: index_ssh_keys_on_tenant_id_and_actor_id_and_fingerprint; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_ssh_keys_on_tenant_id_and_actor_id_and_fingerprint ON public.ssh_keys USING btree (tenant_id, actor_id, fingerprint);
+
+
+--
 -- Name: index_subjects_on_actor_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4076,6 +4303,14 @@ ALTER TABLE ONLY public.memberships
 
 
 --
+-- Name: ssh_keys fk_rails_04fe86b80e; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ssh_keys
+    ADD CONSTRAINT fk_rails_04fe86b80e FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
 -- Name: actors fk_rails_06ef63a7f5; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4201,6 +4436,14 @@ ALTER TABLE ONLY public.signal_streams
 
 ALTER TABLE ONLY public.events
     ADD CONSTRAINT fk_rails_2c515e778f FOREIGN KEY (actor_id) REFERENCES public.actors(id) ON DELETE SET NULL;
+
+
+--
+-- Name: ssh_keys fk_rails_2e075c6242; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ssh_keys
+    ADD CONSTRAINT fk_rails_2e075c6242 FOREIGN KEY (actor_id) REFERENCES public.actors(id) ON DELETE CASCADE;
 
 
 --
@@ -4380,6 +4623,14 @@ ALTER TABLE ONLY public.events
 
 
 --
+-- Name: posix_ids fk_rails_6aed5b1681; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.posix_ids
+    ADD CONSTRAINT fk_rails_6aed5b1681 FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
 -- Name: organizations fk_rails_6d6848ad54; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4468,6 +4719,14 @@ ALTER TABLE ONLY public.delegations
 
 
 --
+-- Name: profile_fields fk_rails_837627e94f; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profile_fields
+    ADD CONSTRAINT fk_rails_837627e94f FOREIGN KEY (tenant_id) REFERENCES public.tenants(id) ON DELETE CASCADE;
+
+
+--
 -- Name: tokens fk_rails_86c4a10c3c; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4532,6 +4791,14 @@ ALTER TABLE ONLY public.clients
 
 
 --
+-- Name: events fk_rails_a7c2c9984b; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.events
+    ADD CONSTRAINT fk_rails_a7c2c9984b FOREIGN KEY (by_client_id) REFERENCES public.clients(id) ON DELETE SET NULL;
+
+
+--
 -- Name: memberships fk_rails_a959f0d1fb; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4569,6 +4836,22 @@ ALTER TABLE ONLY public.subjects
 
 ALTER TABLE ONLY public.sessions
     ADD CONSTRAINT fk_rails_aec6d92ac2 FOREIGN KEY (device_id) REFERENCES public.devices(id);
+
+
+--
+-- Name: posix_ids fk_rails_b098b8b421; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.posix_ids
+    ADD CONSTRAINT fk_rails_b098b8b421 FOREIGN KEY (actor_id) REFERENCES public.actors(id) ON DELETE SET NULL;
+
+
+--
+-- Name: posix_ids fk_rails_b2d483ccf3; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.posix_ids
+    ADD CONSTRAINT fk_rails_b2d483ccf3 FOREIGN KEY (group_id) REFERENCES public.groups(id) ON DELETE SET NULL;
 
 
 --
@@ -4914,6 +5197,18 @@ ALTER TABLE public.organizations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.passkeys ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: posix_ids; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.posix_ids ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: profile_fields; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.profile_fields ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: providers; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -4966,6 +5261,12 @@ ALTER TABLE public.signal_streams ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.signing_keys ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: ssh_keys; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.ssh_keys ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: subjects; Type: ROW SECURITY; Schema: public; Owner: -
@@ -5121,6 +5422,20 @@ CREATE POLICY tenant_isolation ON public.passkeys USING ((tenant_id = (NULLIF(cu
 
 
 --
+-- Name: posix_ids tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.posix_ids USING ((tenant_id = (NULLIF(current_setting('masks.tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('masks.tenant_id'::text, true), ''::text))::bigint));
+
+
+--
+-- Name: profile_fields tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.profile_fields USING ((tenant_id = (NULLIF(current_setting('masks.tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('masks.tenant_id'::text, true), ''::text))::bigint));
+
+
+--
 -- Name: providers tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -5184,6 +5499,13 @@ CREATE POLICY tenant_isolation ON public.signing_keys USING ((tenant_id = (NULLI
 
 
 --
+-- Name: ssh_keys tenant_isolation; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY tenant_isolation ON public.ssh_keys USING ((tenant_id = (NULLIF(current_setting('masks.tenant_id'::text, true), ''::text))::bigint)) WITH CHECK ((tenant_id = (NULLIF(current_setting('masks.tenant_id'::text, true), ''::text))::bigint));
+
+
+--
 -- Name: subjects tenant_isolation; Type: POLICY; Schema: public; Owner: -
 --
 
@@ -5223,6 +5545,11 @@ ALTER TABLE public.tokens ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261218060000'),
+('20261218052000'),
+('20261218051000'),
+('20261218050000'),
+('20261218020000'),
 ('20261215100000'),
 ('20261214100000'),
 ('20261206100000'),
