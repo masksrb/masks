@@ -5,7 +5,7 @@ require "optparse"
 require "uri"
 
 HERE = __dir__
-PORT = ENV.fetch("MASKS_BROWSER_PORT", "5561")
+PORT = ENV.fetch("MASKS_BROWSER_PORT", "5562")
 BOOT_BUDGET = 120
 
 def answers?

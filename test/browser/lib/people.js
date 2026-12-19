@@ -1,4 +1,4 @@
-export const ORIGIN = `http://localhost:${process.env.MASKS_BROWSER_PORT ?? "5561"}`;
+export const ORIGIN = `http://localhost:${process.env.MASKS_BROWSER_PORT ?? "5562"}`;
 export const SETUP_TOKEN = "browser-run-setup-token-not-for-real-use";
 
 export const owner = {

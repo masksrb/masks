@@ -9,6 +9,6 @@ services:
       MASKS_ACCOUNT_ATTEMPT_LIMIT: "100000"
       MASKS_REGISTRATION_LIMIT: "100000"
     ports:
-      - "127.0.0.1:${MASKS_BROWSER_PORT:-5561}:3000"
+      - "127.0.0.1:${MASKS_BROWSER_PORT:-5562}:3000"
     tmpfs:
       - /rails/storage:uid=1000,gid=1000,mode=0700
