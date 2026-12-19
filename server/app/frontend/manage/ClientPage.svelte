@@ -30,7 +30,7 @@
       client(clientId: $clientId) {
         clientId name dynamic approvedAt archivedAt secretExpiresAt createdAt
         tokenEndpointAuthMethod applicationType clientUri logoUri tosUri policyUri logoUrl(size: 128)
-        subjectType sectorIdentifierUri
+        subjectType sectorIdentifierUri dpopBoundAccessTokens
         redirectUris postLogoutRedirectUris grantTypes responseTypes resources
         requiredScopes allowedScopes manageRoles allowedGroups forwardAuthRules
         backchannelLogoutUri backchannelLogoutSessionRequired
@@ -238,7 +238,7 @@
         $tosUri: String, $policyUri: String, $authorizationDetailsTypes: [String!],
         $authorizationDetailsSchemas: JSON, $consentLifetime: Int, $allowedGroups: [String!],
         $accessTokenLifetime: Int, $refreshTokenLifetime: Int, $refreshTokenAbsoluteLifetime: Int,
-        $forwardAuthRules: JSON
+        $forwardAuthRules: JSON, $appPasswords: Boolean
       ) {
         updateClient(
           clientId: $clientId, name: $name, requiredScopes: $requiredScopes,
@@ -276,6 +276,7 @@
           refreshTokenAbsoluteLifetime: $refreshTokenAbsoluteLifetime
           allowedGroups: $allowedGroups
           forwardAuthRules: $forwardAuthRules
+          appPasswords: $appPasswords
         ) {
           client { clientId }
         }
