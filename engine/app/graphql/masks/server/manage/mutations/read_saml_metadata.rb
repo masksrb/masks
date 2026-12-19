@@ -34,7 +34,7 @@ module Masks
 
               refuse!("metadata URL #{probe.errors[:metadata_url].first}") if probe.errors[:metadata_url].any?
 
-              probe.fetch_text(url, Masks::Server::Federation::Saml::METADATA_LIMIT)
+              probe.federation.fetch_metadata
             end
         end
       end

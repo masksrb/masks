@@ -349,24 +349,12 @@ module Masks
           provider.signup_scopes = Scopes.join(values["signup_scopes"]) if values.key?("signup_scopes")
           provider.delegated_scopes = Scopes.join(values["delegated_scopes"]) if values.key?("delegated_scopes")
 
-          discover(provider)
+          Federation::Discovery.fill(provider)
           provider.save!
         rescue ProviderPreset::Unusable, Provider::Untrusted, Provider::Refused, Provider::Unreachable => e
           raise Invalid, "provider #{key}: #{e.message}"
         rescue ActiveRecord::RecordInvalid => e
           raise Invalid, "provider #{key}: #{e.record.errors.full_messages.to_sentence}"
-        end
-
-        def discover(provider)
-          return unless provider.oidc? && provider.issuer.present?
-          return if provider.authorization_url.present? && provider.token_url.present?
-
-          document = Provider.discover(provider.issuer)
-
-          provider.authorization_url ||= document["authorization_endpoint"]
-          provider.token_url ||= document["token_endpoint"]
-          provider.userinfo_url ||= document["userinfo_endpoint"]
-          provider.jwks_uri ||= document["jwks_uri"]
         end
 
         def from_environment(declared, where)

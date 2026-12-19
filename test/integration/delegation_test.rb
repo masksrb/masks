@@ -62,7 +62,7 @@ module Masks
 
         within(@tenant) do
           Provider.new(key: "notion", name: "Notion", protocol: "mcp", resource_url: @upstream.url("/mcp")).tap do |provider|
-            provider.register!(callback: "#{origin_for(@tenant)}/login/provider/notion/callback")
+            provider.federation.register!(callback: "#{origin_for(@tenant)}/login/provider/notion/callback")
             provider.save!
           end
         end
@@ -474,7 +474,7 @@ module Masks
 
         provider = within(@tenant) do
           Provider.new(key: "notion", name: "Notion", protocol: "mcp", resource_url: @upstream.url("/mcp")).tap do |held|
-            held.register!(callback: "https://example.test/cb")
+            held.federation.register!(callback: "https://example.test/cb")
             held.save!
           end
         end
@@ -492,7 +492,7 @@ module Masks
       test "a server that publishes no protected resource metadata cannot be registered with" do
         provider = within(@tenant) { Provider.new(key: "nothing", name: "Nothing", protocol: "mcp", resource_url: @upstream.url("/elsewhere")) }
 
-        error = assert_raises(Provider::Untrusted) { provider.register!(callback: "https://example.test/cb") }
+        error = assert_raises(Provider::Untrusted) { provider.federation.register!(callback: "https://example.test/cb") }
 
         assert_match(/protected resource metadata/, error.message)
       end
@@ -505,7 +505,7 @@ module Masks
 
         provider = within(@tenant) { Provider.new(key: "nopkce", name: "No PKCE", protocol: "mcp", resource_url: @upstream.url("/mcp")) }
 
-        assert_raises(Provider::Untrusted) { provider.register!(callback: "https://example.test/cb") }
+        assert_raises(Provider::Untrusted) { provider.federation.register!(callback: "https://example.test/cb") }
       end
 
       test "a person or an application with delegations can still be deleted" do

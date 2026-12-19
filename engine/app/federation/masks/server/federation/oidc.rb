@@ -8,11 +8,11 @@ module Masks
         NAMED = %w[given_name family_name].freeze
 
         def refresh_keys!
-          endpoint = provider.jwks_uri.presence || Provider.discover(provider.issuer)["jwks_uri"]
+          endpoint = provider.jwks_uri.presence || Discovery.read(provider.issuer)["jwks_uri"]
 
           raise Provider::Untrusted, "#{provider.name} publishes no jwks_uri" if endpoint.blank?
 
-          fetched = provider.get(endpoint)
+          fetched = http.get(endpoint)
 
           raise Provider::Untrusted, "#{provider.name} published no keys" unless fetched["keys"].is_a?(Array) && fetched["keys"].any?
 
@@ -69,7 +69,7 @@ module Masks
           def fill(claims, tokens)
             return claims if provider.userinfo_url.blank? || claims["email"].present?
 
-            profile = provider.get(provider.userinfo_url, tokens["access_token"]).except("iss", "aud", "exp", "iat", "nonce")
+            profile = http.get(provider.userinfo_url, tokens["access_token"]).except("iss", "aud", "exp", "iat", "nonce")
 
             return claims unless profile["sub"].present? && profile["sub"] == claims["sub"]
 

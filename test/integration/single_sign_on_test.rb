@@ -536,13 +536,13 @@ module Masks
 
       test "an issuer that answers for somebody else is not trusted" do
         within(@tenant) do
-          assert_raises(Provider::Untrusted) { Provider.discover(@upstream.url("/borrowed")) }
+          assert_raises(Provider::Untrusted) { Federation::Discovery.read(@upstream.url("/borrowed")) }
         end
       end
 
       test "discovery reads the endpoints an issuer publishes" do
         within(@tenant) do
-          document = Provider.discover(@upstream.url)
+          document = Federation::Discovery.read(@upstream.url)
 
           assert_equal @upstream.url("/o/token"), document["token_endpoint"]
           assert_equal @upstream.url("/o/jwks"), document["jwks_uri"]

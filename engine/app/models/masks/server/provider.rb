@@ -8,11 +8,6 @@ module Masks
       include TenantScoped
       include Archivable
 
-      OPEN_TIMEOUT = 5
-      READ_TIMEOUT = 10
-      LIMIT = 64.kilobytes
-      DISCOVERY_PATH = "/.well-known/openid-configuration".freeze
-
       OIDC = "oidc".freeze
       OAUTH2 = "oauth2".freeze
       SAML = "saml".freeze
@@ -28,11 +23,7 @@ module Masks
       SIGNED_SECRET = "signed_secret".freeze
       PUBLIC = "none".freeze
       TOKEN_AUTH_METHODS = [ CLIENT_SECRET_POST, CLIENT_SECRET_BASIC, SIGNED_SECRET, PUBLIC ].freeze
-      PROTECTED_RESOURCE_PATH = "/.well-known/oauth-protected-resource".freeze
-      AUTHORIZATION_SERVER_PATHS = %w[/.well-known/oauth-authorization-server /.well-known/openid-configuration].freeze
-
       FORM_POST = "form_post".freeze
-      SIGNED_SECRET_LIFETIME = 5.minutes
 
       OIDC_SUBJECT_CLAIMS = %w[sub oid].freeze
       MAPPED_CLAIMS = (%w[email email_verified] + Actor::PROFILE_CLAIMS.keys).freeze
@@ -92,27 +83,13 @@ module Masks
       scope :delegating, -> { active.where(delegates: true) }
 
       class << self
-        def discover(issuer)
-          base = issuer.to_s.strip.chomp("/")
+        def usable_uri(value)
+          uri = URI.parse(value.to_s)
 
-          new(name: base, client_id: "discovery").discover_at(base)
+          uri.is_a?(URI::HTTP) && uri.host.present? ? uri : nil
+        rescue URI::InvalidURIError
+          nil
         end
-      end
-
-      def discover_at(base)
-        uri = URI.parse(base.to_s)
-
-        raise Unreachable, "#{base} is not an absolute URL" unless uri.is_a?(URI::HTTP) && uri.host.present?
-
-        document = get("#{base}#{DISCOVERY_PATH}")
-
-        unless document["issuer"].to_s.chomp("/") == base
-          raise Untrusted, "the document at #{base} announces itself as #{document['issuer'].presence || 'nothing'}"
-        end
-
-        document
-      rescue URI::InvalidURIError
-        raise Unreachable, "#{base} is not an absolute URL"
       end
 
       def federation
@@ -154,32 +131,6 @@ module Masks
 
       def idp_certificate_list
         idp_certificates.to_s.scan(/-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----/m)
-      end
-
-      def refresh_metadata!
-        raise Untrusted, "#{name} has no metadata URL" if metadata_url.blank?
-
-        xml = fetch_text(metadata_url, Federation::Saml::METADATA_LIMIT)
-
-        update!(**Federation::Saml.parse_metadata(xml), metadata_fetched_at: Time.current)
-      end
-
-      def fetch_text(url, limit)
-        uri = URI.parse(url)
-
-        response = Outbound.request!(
-          uri, Net::HTTP::Get.new(uri, "Accept" => "application/samlmetadata+xml, application/xml"),
-          open: OPEN_TIMEOUT, read: READ_TIMEOUT, ceiling: limit + 1
-        )
-
-        raise Refused, "#{name} answered #{response.code}" unless response.is_a?(Net::HTTPSuccess)
-        raise Refused, "#{name} published more than #{limit / 1.kilobyte} KB" if response.body.to_s.bytesize > limit
-
-        response.body.to_s
-      rescue Outbound::Refused => e
-        raise Unreachable, "#{name} #{e.message}"
-      rescue *Outbound::UNREADABLE, URI::InvalidURIError => e
-        raise Unreachable, "#{name} did not answer: #{e.class}"
       end
 
       def delegate?
@@ -279,95 +230,6 @@ module Masks
         "#{authorization_url}#{separator}#{URI.encode_www_form(query)}"
       end
 
-      def redeem!(code:, redirect_uri:, verifier: nil)
-        post(token_url,
-             grant_type: "authorization_code",
-             code: code,
-             redirect_uri: redirect_uri,
-             code_verifier: verifier,
-             resource: resource_url.presence)
-      end
-
-      def refresh!(refresh_token)
-        post(token_url,
-             grant_type: "refresh_token",
-             refresh_token: refresh_token,
-             resource: resource_url.presence)
-      end
-
-      def register!(callback:)
-        raise Untrusted, "#{name} is not an MCP server" unless mcp?
-
-        server = authorization_server
-        raise Untrusted, "#{name}'s authorization server does not offer PKCE with S256" unless Array(server["code_challenge_methods_supported"]).include?("S256")
-        raise Untrusted, "#{name}'s authorization server does not let clients register themselves" if server["registration_endpoint"].blank?
-
-        registered = post_json(server["registration_endpoint"],
-                               "client_name" => "masks for #{Current.tenant&.name || name}",
-                               "redirect_uris" => [ callback ],
-                               "grant_types" => %w[authorization_code refresh_token],
-                               "response_types" => %w[code],
-                               "token_endpoint_auth_method" => registration_auth_method(server))
-
-        raise Untrusted, "#{name}'s authorization server registered no client_id" if registered["client_id"].blank?
-
-        assign_attributes(
-          issuer: server["issuer"].to_s.chomp("/").presence,
-          authorization_url: server["authorization_endpoint"],
-          token_url: server["token_endpoint"],
-          registration_url: server["registration_endpoint"],
-          client_id: registered["client_id"],
-          client_secret: registered["client_secret"].presence,
-          token_auth_method: registered["client_secret"].present? ? auth_method_for(registered) : PUBLIC,
-          registered_at: Time.current
-        )
-
-        self
-      end
-
-      def authorization_server
-        metadata = protected_resource_metadata
-        base = Array(metadata["authorization_servers"]).first.to_s.chomp("/")
-
-        raise Untrusted, "#{resource_url} names no authorization server" if base.blank?
-
-        usable = usable_uri(base)
-        raise Untrusted, "#{resource_url} names an authorization server that is not a URL" if usable.nil?
-
-        authorization_server_candidates(usable).each do |url|
-          document = get(url)
-          return document if document["issuer"].to_s.chomp("/") == base && document["authorization_endpoint"].present?
-        rescue Refused
-          next
-        end
-
-        raise Untrusted, "#{base} publishes no authorization server metadata"
-      end
-
-      def get(url, access_token = nil)
-        headers = { "Accept" => "application/json" }
-        headers["Authorization"] = "Bearer #{access_token}" if access_token.present?
-
-        request(url) { |uri| Net::HTTP::Get.new(uri, headers) }
-      end
-
-      def get_list(url, access_token)
-        headers = { "Accept" => "application/json", "Authorization" => "Bearer #{access_token}" }
-
-        request(url, list: true) { |uri| Net::HTTP::Get.new(uri, headers) }
-      end
-
-      def signed_secret
-        now = Time.current.to_i
-        key = OpenSSL::PKey.read(private_key.to_s)
-
-        JWT.encode(
-          { "iss" => team_id, "iat" => now, "exp" => now + SIGNED_SECRET_LIFETIME.to_i,
-            "aud" => issuer, "sub" => client_id },
-          key, "ES256", kid: key_id
-        )
-      end
-
       private
 
         def roles_map_to_the_organization
@@ -377,108 +239,6 @@ module Masks
           unknown = (role_map.values + [ unmapped_role ].compact_blank) - organization.role_list
 
           errors.add(:role_map, "names roles #{organization.name} does not offer: #{unknown.uniq.join(', ')}") if unknown.any?
-        end
-
-        def protected_resource_metadata
-          uri = usable_uri(resource_url)
-          raise Untrusted, "#{name} has no MCP server URL" if uri.nil?
-
-          path = uri.path.to_s.chomp("/")
-          candidates = [ "#{origin_of(uri)}#{PROTECTED_RESOURCE_PATH}#{path}" ]
-          candidates << "#{origin_of(uri)}#{PROTECTED_RESOURCE_PATH}" if path.present?
-
-          candidates.each do |url|
-            document = get(url)
-            return document if Array(document["authorization_servers"]).any?
-          rescue Refused
-            next
-          end
-
-          raise Untrusted, "#{resource_url} publishes no protected resource metadata"
-        end
-
-        def authorization_server_candidates(uri)
-          path = uri.path.to_s.chomp("/")
-          origin = origin_of(uri)
-
-          AUTHORIZATION_SERVER_PATHS.flat_map do |well_known|
-            path.present? ? [ "#{origin}#{well_known}#{path}", "#{origin}#{path}#{well_known}" ] : [ "#{origin}#{well_known}" ]
-          end
-        end
-
-        def origin_of(uri)
-          port = uri.port == uri.default_port ? "" : ":#{uri.port}"
-
-          "#{uri.scheme}://#{uri.host}#{port}"
-        end
-
-        def registration_auth_method(server)
-          offered = Array(server["token_endpoint_auth_methods_supported"]).presence || [ CLIENT_SECRET_BASIC ]
-
-          ([ CLIENT_SECRET_BASIC, CLIENT_SECRET_POST ] & offered).first || PUBLIC
-        end
-
-        def auth_method_for(registered)
-          [ CLIENT_SECRET_BASIC, CLIENT_SECRET_POST ].include?(registered["token_endpoint_auth_method"]) ? registered["token_endpoint_auth_method"] : CLIENT_SECRET_POST
-        end
-
-        def post_json(url, body)
-          request(url) do |uri|
-            Net::HTTP::Post.new(uri, "Accept" => "application/json", "Content-Type" => "application/json").tap do |post|
-              post.body = JSON.generate(body)
-            end
-          end
-        end
-
-        def post(url, **params)
-          request(url) do |uri|
-            Net::HTTP::Post.new(uri, "Accept" => "application/json").tap do |post|
-              authenticate(post, params)
-            end
-          end
-        end
-
-        def authenticate(post, params)
-          case token_auth_method
-          when CLIENT_SECRET_BASIC
-            post.basic_auth(URI.encode_www_form_component(client_id), URI.encode_www_form_component(client_secret.to_s))
-            post.set_form_data(params.compact)
-          when SIGNED_SECRET
-            post.set_form_data(params.merge(client_id: client_id, client_secret: signed_secret).compact)
-          when PUBLIC
-            post.set_form_data(params.merge(client_id: client_id).compact)
-          else
-            post.set_form_data(params.merge(client_id: client_id, client_secret: client_secret).compact)
-          end
-        end
-
-        def request(url, list: false)
-          uri = URI.parse(url)
-
-          response = Outbound.request!(uri, yield(uri), open: OPEN_TIMEOUT, read: READ_TIMEOUT, ceiling: LIMIT)
-
-          parsed = parse(response.body)
-
-          raise Refused, upstream_error(parsed, response) unless response.is_a?(Net::HTTPSuccess)
-
-          list ? Array(parsed).grep(Hash) : (parsed.is_a?(Hash) ? parsed : {})
-        rescue Outbound::Refused => e
-          raise Unreachable, "#{name} #{e.message}"
-        rescue *Outbound::UNREADABLE, URI::InvalidURIError => e
-          raise Unreachable, "#{name} did not answer: #{e.class}"
-        end
-
-        def parse(body)
-          JSON.parse(body.to_s[0, LIMIT])
-        rescue JSON::ParserError
-          Rack::Utils.parse_query(body.to_s[0, LIMIT])
-        end
-
-        def upstream_error(parsed, response)
-          held = parsed.is_a?(Hash) ? parsed : {}
-          described = [ held["error"], held["error_description"] ].compact.join(": ")
-
-          described.presence || "#{name} answered #{response.code}"
         end
 
         def signup_scopes_stay_ordinary
@@ -494,7 +254,7 @@ module Masks
             value = public_send(field)
             next if value.blank?
 
-            uri = usable_uri(value)
+            uri = self.class.usable_uri(value)
 
             next errors.add(field, "must be an absolute http or https URL") if uri.nil?
             next if uri.scheme == "https" || Client.loopback?(uri)
@@ -563,14 +323,6 @@ module Masks
           errors.add(:private_key, "must be an elliptic curve key") unless key.is_a?(OpenSSL::PKey::EC) && key.private?
         rescue OpenSSL::PKey::PKeyError
           errors.add(:private_key, "is not a PEM private key")
-        end
-
-        def usable_uri(value)
-          uri = URI.parse(value.to_s)
-
-          uri.is_a?(URI::HTTP) && uri.host.present? ? uri : nil
-        rescue URI::InvalidURIError
-          nil
         end
     end
   end

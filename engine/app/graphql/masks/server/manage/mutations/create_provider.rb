@@ -83,7 +83,7 @@ module Masks
 
               refuse!("an MCP server needs its URL") if provider.resource_url.blank?
 
-              provider.register!(callback: provider.callback_url)
+              provider.federation.register!(callback: provider.callback_url)
             rescue Masks::Server::Provider::Untrusted, Masks::Server::Provider::Refused, Masks::Server::Provider::Unreachable => e
               refuse!(e.message)
             end
@@ -91,22 +91,13 @@ module Masks
             def read_metadata(provider)
               return unless provider.saml? && provider.metadata_url.present? && provider.idp_sso_url.blank?
 
-              provider.assign_attributes(Masks::Server::Federation::Saml.parse_metadata(provider.fetch_text(provider.metadata_url, Masks::Server::Federation::Saml::METADATA_LIMIT)))
-              provider.metadata_fetched_at = Time.current
+              provider.federation.read_metadata
             rescue Masks::Server::Provider::Untrusted, Masks::Server::Provider::Refused, Masks::Server::Provider::Unreachable => e
               refuse!(e.message)
             end
 
             def discover(provider)
-              return unless provider.oidc? && provider.issuer.present?
-              return if provider.authorization_url.present? && provider.token_url.present?
-
-              document = Masks::Server::Provider.discover(provider.issuer)
-
-              provider.authorization_url ||= document["authorization_endpoint"]
-              provider.token_url ||= document["token_endpoint"]
-              provider.userinfo_url ||= document["userinfo_endpoint"]
-              provider.jwks_uri ||= document["jwks_uri"]
+              Masks::Server::Federation::Discovery.fill(provider)
             rescue Masks::Server::Provider::Untrusted, Masks::Server::Provider::Refused, Masks::Server::Provider::Unreachable => e
               refuse!(e.message)
             end

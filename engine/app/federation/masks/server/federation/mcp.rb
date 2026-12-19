@@ -2,6 +2,10 @@ module Masks
   module Server
     module Federation
       class Mcp < Protocol
+        def register!(callback:)
+          McpRegistration.new(provider, http).perform!(callback: callback)
+        end
+
         private
 
           def identify(tokens, _handoff, _params)
@@ -9,7 +13,7 @@ module Masks
 
             return tokens if provider.userinfo_url.blank?
 
-            tokens.merge(provider.get(provider.userinfo_url, tokens["access_token"]))
+            tokens.merge(http.get(provider.userinfo_url, tokens["access_token"]))
           end
 
           def anonymous?

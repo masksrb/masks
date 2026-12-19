@@ -15,7 +15,7 @@ module Masks
           field :scopes_supported, [ String ], null: false
 
           def resolve(issuer:)
-            document = Masks::Server::Provider.discover(issuer)
+            document = Masks::Server::Federation::Discovery.read(issuer)
 
             missing = %w[authorization_endpoint token_endpoint jwks_uri].reject { |key| document[key].present? }
 

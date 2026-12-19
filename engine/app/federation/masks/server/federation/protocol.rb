@@ -30,7 +30,7 @@ module Masks
           raise Provider::Refused, upstream_error(params) if params["error"].present?
           raise Provider::Refused, "#{provider.name} returned no code" if params["code"].blank?
 
-          @tokens = provider.redeem!(code: params["code"].to_s, redirect_uri: callback, verifier: handoff["verifier"])
+          @tokens = token_endpoint.redeem!(code: params["code"].to_s, redirect_uri: callback, verifier: handoff["verifier"])
 
           identity = normalize(identify(tokens, handoff, params)).merge(supplement(tokens)).compact
 
@@ -39,7 +39,27 @@ module Masks
           identity
         end
 
+        def refresh!(refresh_token)
+          token_endpoint.refresh!(refresh_token)
+        end
+
+        def register!(**)
+          raise Provider::Untrusted, "#{provider.name} is not an MCP server"
+        end
+
+        def refresh_metadata!
+          raise Provider::Untrusted, "#{provider.name} has no metadata URL"
+        end
+
         private
+
+          def http
+            @http ||= Http.new(provider.name)
+          end
+
+          def token_endpoint
+            TokenEndpoint.new(provider, http)
+          end
 
           def extra_handoff
             {}

@@ -4,6 +4,7 @@ module Masks
       class Saml < Protocol
         CLOCK_DRIFT = 60.seconds
         METADATA_LIMIT = 512.kilobytes
+        METADATA_TYPES = "application/samlmetadata+xml, application/xml".freeze
         NAME_ID = "name_id".freeze
         NAME_ID_FORMATS = SamlIdentity::NAME_ID_FORMATS
 
@@ -64,6 +65,21 @@ module Masks
           raise Provider::Untrusted, "#{provider.name} named nobody in that assertion" if identity["sub"].blank?
 
           identity
+        end
+
+        def fetch_metadata
+          raise Provider::Untrusted, "#{provider.name} has no metadata URL" if provider.metadata_url.blank?
+
+          http.get_text(provider.metadata_url, accept: METADATA_TYPES, limit: METADATA_LIMIT)
+        end
+
+        def read_metadata
+          provider.assign_attributes(**self.class.parse_metadata(fetch_metadata), metadata_fetched_at: Time.current)
+        end
+
+        def refresh_metadata!
+          read_metadata
+          provider.save!
         end
 
         def entity_id

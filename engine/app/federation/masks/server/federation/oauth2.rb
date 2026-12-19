@@ -7,13 +7,13 @@ module Masks
           def identify(tokens, _handoff, _params)
             raise Provider::Untrusted, "#{provider.name} returned no access token" if tokens["access_token"].blank?
 
-            provider.get(provider.userinfo_url, tokens["access_token"])
+            http.get(provider.userinfo_url, tokens["access_token"])
           end
 
           def supplement(tokens)
             return {} if provider.emails_url.blank?
 
-            listed = provider.get_list(provider.emails_url, tokens["access_token"])
+            listed = http.get_list(provider.emails_url, tokens["access_token"])
             chosen = listed.find { |one| one["primary"] && one["verified"] == true } ||
               listed.find { |one| one["verified"] == true }
 

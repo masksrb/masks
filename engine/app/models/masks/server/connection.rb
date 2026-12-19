@@ -100,7 +100,7 @@ module Masks
           next :fresh unless stale?
           next :refused if refresh_token.blank?
 
-          refreshed = provider.refresh!(refresh_token)
+          refreshed = provider.federation.refresh!(refresh_token)
           next :refused if refreshed["access_token"].blank?
 
           store_tokens!(refreshed, refresh_token: refreshed["refresh_token"].presence || refresh_token)

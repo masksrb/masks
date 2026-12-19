@@ -14,7 +14,7 @@ module Masks
 
             refuse!("only an MCP server's authorization server is registered with") unless provider.mcp?
 
-            provider.register!(callback: provider.callback_url)
+            provider.federation.register!(callback: provider.callback_url)
 
             save!(provider)
             audit!(Masks::Server::Event::PROVIDER_UPDATED, provider: provider.key, changed: %w[client_id registered_at])
