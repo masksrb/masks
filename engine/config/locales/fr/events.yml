@@ -38,6 +38,7 @@ fr:
       first_run: "Premier démarrage"
       from: "De"
       grant_types: "Autorisations"
+      manage_roles: "Rôles de gestion"
       group: "Groupe"
       host: "Hôte"
       identifier: "Identifiant"

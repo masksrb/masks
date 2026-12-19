@@ -38,6 +38,7 @@ en:
       first_run: "First run"
       from: "From"
       grant_types: "Grants"
+      manage_roles: "Manage roles"
       group: "Group"
       host: "Host"
       identifier: "Identifier"

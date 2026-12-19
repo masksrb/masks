@@ -38,6 +38,7 @@ de:
       first_run: "Erster Start"
       from: "Von"
       grant_types: "Grants"
+      manage_roles: "Verwaltungsrollen"
       group: "Gruppe"
       host: "Host"
       identifier: "Kennung"

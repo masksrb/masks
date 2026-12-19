@@ -38,6 +38,7 @@ es:
       first_run: "Primer arranque"
       from: "Desde"
       grant_types: "Concesiones"
+      manage_roles: "Roles de administración"
       group: "Grupo"
       host: "Host"
       identifier: "Identificador"
