@@ -150,7 +150,8 @@ module Masks
         return ok("mail", "app") if settings.nil? && ::Rails.configuration.masks.host_mailer
         return ok("mail", "none") if settings.nil?
 
-        return failing("mail", "silent", error: Senders::Smtp::UNREACHABLE) if settings.delete(:vetted) && !public_smtp?(settings)
+        settings = pinned_smtp(settings) if settings.delete(:vetted)
+        return failing("mail", "silent", error: Senders::Smtp::UNREACHABLE) if settings.nil?
 
         error = smtp_problem(settings)
 
@@ -167,12 +168,17 @@ module Masks
         end
       end
 
-      def public_smtp?(settings)
-        ::Rails.env.local? || Outbound.public_address(settings[:address], settings[:port]).present?
+      def pinned_smtp(settings)
+        return settings if ::Rails.env.local?
+
+        address = Outbound.public_address(settings[:address], settings[:port])
+
+        address && settings.merge(address: address.to_s, tls_hostname: settings[:address])
       end
 
       def smtp_problem(settings)
         smtp = Net::SMTP.new(settings[:address], settings[:port])
+        smtp.tls_hostname = settings[:tls_hostname] if settings[:tls_hostname]
         smtp.open_timeout = SMTP_TIMEOUT
         smtp.read_timeout = SMTP_TIMEOUT
         settings[:tls] ? smtp.enable_tls : smtp.enable_starttls_auto

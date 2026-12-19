@@ -157,6 +157,20 @@ module Masks
         end
       end
 
+      test "a tenant's mail server is probed at the address that was checked, under its own name" do
+        smtp_sender
+        probed = nil
+
+        stub(Health, :smtp_problem, nil) do
+          Health.define_singleton_method(:smtp_problem) { |settings| probed = settings; nil }
+
+          assert_equal "answers", deployed { resolving("93.184.216.34") { result(:mail) } }.summary
+        end
+
+        assert_equal "93.184.216.34", probed[:address]
+        assert_equal "smtp.example.invalid", probed[:tls_hostname]
+      end
+
       test "a tenant's mail server that now resolves to a private address is never probed" do
         smtp_sender
         probed = false
