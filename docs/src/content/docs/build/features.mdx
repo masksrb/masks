@@ -319,6 +319,7 @@ these parts:
 | **Account** | Whether an account has a **Nickname**, an **Email**, and a **Phone**: **Off**, **Optional**, or **Required**. **Confirmed email** and **Confirmed phone**, which ask an actor to confirm each one before they sign in. | **Nickname** **Optional**, **Email** **Required**, **Phone** **Off**, neither confirmed |
 | **Sign-in** | The first factors. The minimum password length. **Refuse common passwords**, from a list of about 47,000. **Require a password at signup**, which stops a passkey alone. The providers to offer. | **Password**, **Passkey**, and **Provider**. 8 characters. **Refuse common passwords** on. **All providers**. |
 | **Second factor** | The second factors an actor can set up. **Required for everyone, not just managers**. **Asked again at a sign-in to a client when the session did not use one**. | **Authenticator app**, **Passkey**, and **Backup codes**. Both switches off. |
+| **Passkeys** | **Refuse models reported as compromised**, **Require proof of the model**, and **Accepted models**. See [which passkeys are accepted](#accepted-passkeys). | Every passkey |
 | **Captcha** | When the tenant's captcha is asked for: **Never**, **At signup**, or **At every sign-in and signup**. See [captcha](#captcha). | **Never** |
 | **Risk** | The scores that ask for a second factor or refuse a sign-in, and **Refuse passwords found in known breaches**. See [risky sign-ins](/build/security/#risky-sign-ins). | **Never**, and breached passwords allowed |
 | **Sessions** | See [how long a session lasts](#session-length). | 14 days, no idle limit |
@@ -423,6 +424,46 @@ suggestions. Choosing one signs in without typing a nickname or address.
 masks names each passkey after its authenticator, using the
 [FIDO Metadata Service](https://fidoalliance.org/metadata/). It marks a passkey whose model the
 service reports as compromised. It refuses a sign-in from a passkey that looks copied.
+
+<h4 id="accepted-passkeys">Which passkeys are accepted</h4>
+
+A sign-in policy can limit passkeys in three ways. Each rule applies when a passkey is added and at
+every sign-in.
+
+| Setting | Refuses |
+| --- | --- |
+| **Refuse models reported as compromised** | A passkey whose model the FIDO Metadata Service reports as revoked or compromised. |
+| **Require proof of the model** | A passkey that did not prove its model with attestation when it was added. |
+| **Accepted models** | A passkey whose model is not on the list. A list also requires proof of the model. |
+
+masks checks an attestation against the maker's certificates in the stored FIDO metadata, which it
+refreshes every day. A passkey that only names its model, or that signs its own attestation, never
+counts as proof.
+
+Most synced passkeys, such as those in iCloud Keychain and Google Password Manager, have no
+attestation. Use these rules for people who carry security keys.
+
+**Passkeys people already have.** A passkey the rules refuse stays on the account, and it stops
+signing in. This includes every passkey added while no policy asked for attestation, because masks
+has no proof on record for it. Sessions that are already open continue. The sign-in page says why
+the passkey was refused, and the person can:
+
+1. Sign in another way, such as with a password and a backup code.
+2. Open their account page, where each refused passkey is marked.
+3. Add an accepted passkey, then remove the old one.
+
+A person whose only second factor is refused chooses **Ask a manager for help**. A manager then resets
+their second factors. A person who has no password first sets one with a reset link.
+
+**Before you save.** The policy form counts the people who have a refused passkey, and the people who
+could not sign in without help. The same count is shown before you choose a policy for the tenant, a
+client, or an organization. masks refuses a change that would leave no manager able to sign in.
+
+A model can be reported as compromised after you save. If that locks out every manager, use
+[`MASKS_RECOVER`](/reference/environment/) to let one back in.
+
+The account page follows the tenant's default policy. An organization or a client with stricter rules
+refuses a passkey at its own sign-in.
 
 ### Emailed codes
 

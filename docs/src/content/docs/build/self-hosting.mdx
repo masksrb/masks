@@ -649,6 +649,9 @@ policy:
 policies:
   staff:
     second_factor_required: true
+    refuse_compromised_passkeys: true
+    passkey_models:
+      - ee882879-721c-4913-9775-3dfcce97072a
 
 captcha:
   service: turnstile

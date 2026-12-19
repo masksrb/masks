@@ -233,6 +233,9 @@ client with no `sign_in_policy` follows the tenant's.
 | `proof_of_work`              | Leading zero bits a browser hashes for before signup, 0 to 28. 0 turns it off.       |
 | `risk_step_up_at`            | The risk score, 1 to 100, from which a sign-in needs a second factor. `nil` never.   |
 | `risk_refuse_at`             | The risk score, 1 to 100, from which a sign-in is refused. `nil` never.              |
+| `passkey_attestation`        | A passkey proves its model with attestation. See [which passkeys are accepted](/build/features/#accepted-passkeys). |
+| `passkey_models`             | The AAGUIDs of the passkey models accepted, or none for all of them. A list also needs attestation. |
+| `refuse_compromised_passkeys` | Refuses a passkey whose model is reported as compromised.                           |
 | `signup_scopes`              | The scopes an account made under this policy starts with.                            |
 
 An organization's policy comes before a client's, and a client's before the tenant's.
