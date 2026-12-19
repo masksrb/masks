@@ -4,6 +4,7 @@ require "fileutils"
 require "json"
 require "net/http"
 require "open3"
+require "timeout"
 require "tmpdir"
 require "uri"
 
@@ -11,6 +12,17 @@ ROOT = File.expand_path("../..", __dir__)
 TEMPLATE = File.join(ROOT, "docs", "public", "rails", "template.rb")
 PORT = ENV.fetch("MASKS_TEMPLATE_PORT", "5559")
 BOOT_BUDGET = 120
+RUN_BUDGET = 600
+WORKERS = 2
+DROP_WORKER_DATABASES = <<~RUBY.freeze
+  ActiveRecord::Base.configurations.configs_for(env_name: "test").each do |config|
+    database = config.database
+    #{WORKERS}.times do |worker|
+      config._database = "\#{database}_\#{worker}"
+      ActiveRecord::Tasks::DatabaseTasks.drop(config)
+    end
+  end
+RUBY
 DATABASES = { "PGHOST" => "127.0.0.1", "PGPORT" => "5435", "PGUSER" => "masks", "PGPASSWORD" => "masks", "DB_HOST" => "127.0.0.1" }.freeze
 UNBUNDLED = { "BUNDLE_GEMFILE" => nil, "BUNDLE_BIN_PATH" => nil, "BUNDLER_SETUP" => nil, "RUBYOPT" => nil, "RUBYLIB" => nil }.freeze
 KEEP = ARGV.include?("--keep")
@@ -31,11 +43,18 @@ end
 def run!(*command, chdir:, env: {})
   output = +""
 
-  Open3.popen2e(UNBUNDLED.merge(DATABASES).merge(env), *command, chdir: chdir) do |stdin, out, wait|
+  Open3.popen2e(UNBUNDLED.merge(DATABASES).merge(env), *command, chdir: chdir, pgroup: true) do |stdin, out, wait|
     stdin.close
-    out.each_line do |line|
-      output << line
-      $stdout.print line
+    begin
+      Timeout.timeout(RUN_BUDGET) do
+        out.each_line do |line|
+          output << line
+          $stdout.print line
+        end
+      end
+    rescue Timeout::Error
+      Process.kill("KILL", -wait.pid)
+      raise Failed, "#{command.join(' ')} did not finish within #{RUN_BUDGET} seconds"
     end
     raise Failed, "#{command.join(' ')} exited #{wait.value.exitstatus}" unless wait.value.success?
   end
@@ -96,12 +115,12 @@ class Browser
     end
 end
 
-def wait_for(url, budget:)
+def wait_for(url, budget:, headers: {})
   started = clock
 
   loop do
     begin
-      return if Net::HTTP.get_response(URI(url)).is_a?(Net::HTTPSuccess)
+      return if Net::HTTP.get_response(URI(url), headers).is_a?(Net::HTTPSuccess)
     rescue SystemCallError, IOError
       nil
     end
@@ -112,9 +131,97 @@ def wait_for(url, budget:)
   end
 end
 
+def write(app, path, content)
+  FileUtils.mkdir_p(File.dirname(File.join(app, path)))
+  File.write(File.join(app, path), content)
+end
+
+def replace(app, path, from, to)
+  held = File.read(File.join(app, path))
+  raise Failed, "#{path} no longer holds #{from.inspect}" unless held.include?(from)
+
+  File.write(File.join(app, path), held.sub(from) { to })
+end
+
+def add_page(app)
+  run!("bin/rails", "generate", "model", "Note", "title:string", "author_id:integer", "--no-fixture", chdir: app)
+  write(app, "app/models/note.rb", "class Note < ApplicationRecord\n  belongs_to :author, class_name: \"Masks::Server::Actor\"\nend\n")
+  run!("bin/rails", "db:migrate", chdir: app)
+  replace(app, "app/controllers/application_controller.rb", "ActionController::Base\n", "ActionController::Base\n  include Masks::Controller\n")
+  replace(app, "config/routes.rb", "Rails.application.routes.draw do\n", "Rails.application.routes.draw do\n  resource :dashboard, only: :show\n")
+  replace(app, "test/test_helper.rb", "parallelize(workers: :number_of_processors)", "parallelize(workers: #{WORKERS}, threshold: 1)")
+  write(app, "app/controllers/dashboards_controller.rb", "class DashboardsController < ApplicationController\n  mask\n\n  def show\n    @notes = Note.preload(:author)\n  end\nend\n")
+  write(app, "app/views/dashboards/show.html.erb", <<~ERB)
+    <%= image_tag masks_server.avatar_path(masks_actor.uuid), alt: "" %>
+    <h1><%= masks_actor.display_name %></h1>
+    <% @notes.each do |note| %><p><%= note.title %>, <%= note.author.nickname %></p><% end %>
+    <%= link_to "Account", masks_server.root_path %>
+    <%= button_to "Sign out", masks_server.logout_path %>
+  ERB
+  write(app, "test/controllers/dashboards_controller_test.rb", <<~RUBY)
+    require "test_helper"
+
+    class DashboardsControllerTest < ActionDispatch::IntegrationTest
+      test "a signed-in actor sees the dashboard" do
+        Note.create!(title: "First", author: sign_in("ada", name: "Ada"))
+        get dashboard_path
+
+        assert_response :success
+        assert_select "h1", "Ada"
+        assert_select "p", "First, ada"
+      end
+
+      test "the picture on the dashboard loads" do
+        sign_in "ada"
+        get dashboard_path
+        get css_select("img").first["src"]
+
+        assert_response :success
+        assert_equal "image/svg+xml", response.media_type
+      end
+
+      test "a visitor is sent to sign in" do
+        get dashboard_path
+
+        assert_redirected_to masks_server.login_path(return_to: dashboard_path)
+      end
+    end
+  RUBY
+end
+
+def test!(app)
+  2.times do
+    output = run!("bin/rails", "test", chdir: app)
+    raise Failed, "the app's own tests did not all run" unless output.include?("3 runs") && output.include?("0 failures, 0 errors, 0 skips")
+  end
+end
+
+def serve(app, env: {})
+  server = Process.spawn(UNBUNDLED.merge(DATABASES).merge(env), "bin/rails", "server", "-p", PORT, "-b", "127.0.0.1", chdir: app, pgroup: true)
+  yield
+ensure
+  if server
+    Process.kill("TERM", -server)
+    Process.wait(server)
+  end
+end
+
+def deploy!(app)
+  run!("bin/rails", "assets:precompile", chdir: app, env: { "RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1" })
+  return unless DATABASE == "sqlite3"
+
+  production = { "RAILS_ENV" => "production", "SECRET_KEY_BASE" => "0" * 128, "MASKS_PUBLIC_ORIGIN_TEMPLATE" => "https://app.example.com/auth" }
+  output = run!("bin/rails", "db:prepare", chdir: app, env: production)
+  raise Failed, "production printed a setup token, and the app serves no setup screen" if output.include?("setup token")
+
+  serve(app, env: production) do
+    wait_for("http://127.0.0.1:#{PORT}/up", budget: BOOT_BUDGET, headers: { "X-Forwarded-Proto" => "https" })
+    wait_for("http://127.0.0.1:#{PORT}/auth/login", budget: BOOT_BUDGET, headers: { "X-Forwarded-Proto" => "https", "Host" => "app.example.com" })
+  end
+end
+
 dir = Dir.mktmpdir("masks-template-")
 app = File.join(dir, "app")
-server = nil
 started = clock
 
 begin
@@ -125,19 +232,31 @@ begin
   at, nickname, password = output.match(/Sign in at (\S+) as (\S+) with the password (\S+)\./)&.captures
   raise Failed, "the generator did not say where to sign in, so the database was not prepared" unless at
 
-  server = Process.spawn(UNBUNDLED.merge(DATABASES), "bin/rails", "server", "-p", PORT, "-b", "127.0.0.1", chdir: app, pgroup: true)
-  wait_for("http://127.0.0.1:#{PORT}#{at.delete_suffix('login')}up", budget: BOOT_BUDGET)
-  booted = clock
+  booted = signed_in = nil
 
-  Browser.new(PORT).sign_in!(at: at, nickname: nickname, password: password)
-  signed_in = clock
+  serve(app) do
+    wait_for("http://127.0.0.1:#{PORT}#{at.delete_suffix('login')}up", budget: BOOT_BUDGET)
+    booted = clock
+
+    Browser.new(PORT).sign_in!(at: at, nickname: nickname, password: password)
+    signed_in = clock
+  end
+
+  add_page(app)
+  test!(app)
+  tested = clock
+
+  run!("bin/rails", "db:reset", chdir: app)
+  deploy!(app)
+  deployed = clock
 
   generate = generated - started
   boot = booted - generated
   sign_in = signed_in - booted
 
   puts "\n  #{format('%.1f', generate)} s from rails new to an app with masks in it, #{format('%.1f', boot)} s to boot it,"
-  puts "  and #{format('%.1f', sign_in)} s to sign in as #{nickname} at #{at}.\n\n"
+  puts "  and #{format('%.1f', sign_in)} s to sign in as #{nickname} at #{at}. Its own tests took"
+  puts "  #{format('%.1f', tested - signed_in)} s, and the reset and the production build #{format('%.1f', deployed - tested)} s.\n\n"
 
   if ENV["GITHUB_STEP_SUMMARY"]
     File.open(ENV["GITHUB_STEP_SUMMARY"], "a") do |summary|
@@ -148,21 +267,21 @@ begin
       summary.puts "| `rails new` with the template, to an app with masks in it | #{format('%.1f', generate)} |"
       summary.puts "| The app booting, to `#{at.delete_suffix('login')}up` answering 200 | #{format('%.1f', boot)} |"
       summary.puts "| Signing in as the development account | #{format('%.1f', sign_in)} |"
+      summary.puts "| The app's own tests, twice, on two workers | #{format('%.1f', tested - signed_in)} |"
+      summary.puts "| `db:reset`, and the production build | #{format('%.1f', deployed - tested)} |"
     end
   end
 rescue Failed => error
   warn "\nthe template run failed: #{error.message}"
   exit 1
 ensure
-  if server
-    Process.kill("TERM", -server)
-    Process.wait(server)
-  end
-
   if KEEP
     puts "the app is kept at #{app}"
   else
-    system(UNBUNDLED.merge(DATABASES), "bin/rails", "db:drop", chdir: app, out: File::NULL, err: File::NULL) if File.exist?(File.join(app, "bin", "rails"))
+    if File.exist?(File.join(app, "bin", "rails"))
+      system(UNBUNDLED.merge(DATABASES), "bin/rails", "runner", "-e", "test", DROP_WORKER_DATABASES, chdir: app, out: File::NULL, err: File::NULL)
+      system(UNBUNDLED.merge(DATABASES), "bin/rails", "db:drop", chdir: app, out: File::NULL, err: File::NULL)
+    end
     FileUtils.rm_rf(dir)
   end
 end
