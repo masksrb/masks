@@ -472,9 +472,12 @@
   padding-right: 0;
 }
 
-/* Every column but the last hugs its longest token; the last takes the rest. */
-.sl-markdown-content table:not(.parity) :is(th, td):not(:last-child) {
-  width: 1%;
+.sl-markdown-content table:not(.parity) :is(th, td):first-child {
+  min-width: 6.5rem;
+}
+
+.sl-markdown-content table:not(.parity) :is(th, td):first-child:nth-last-child(2) {
+  min-width: 8.5rem;
 }
 
 .sl-markdown-content th {
