@@ -231,10 +231,11 @@ test("a passkey confirms a password, and signs in on its own", async () => {
   await page.getByRole("button", { name: "Use a passkey" }).click();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 
-  await authenticator.rest();
+  const verified = page.waitForResponse((response) =>
+    response.request().postData()?.includes("passkey:verify"),
+  );
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("textbox", { name: "Email or nickname" }).waitFor();
-  await authenticator.touch();
+  await verified;
   await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
 });
 
