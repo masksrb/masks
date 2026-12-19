@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.27.0](https://github.com/masksrb/masks/compare/server-v0.26.0...server-v0.27.0) (2026-12-19)
+
+
+### Features
+
+* **engine:** masks keeps its tables in MySQL 8.4 too, and triggers keep each tenant's rows apart there ([01a57c6](https://github.com/masksrb/masks/commit/01a57c6ea00c2bb506c4e4140dd07a04aea9f855))
+
+
+### Fixes
+
+* **server:** crass is 1.0.10, which closes two ways past the CSS sanitizer ([babd821](https://github.com/masksrb/masks/commit/babd82188f56080adbcace50c62700aee6a5b69e))
+
 ## [0.26.0](https://github.com/masksrb/masks/compare/server-v0.25.0...server-v0.26.0) (2026-12-15)
 
 
