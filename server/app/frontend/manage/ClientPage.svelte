@@ -2,6 +2,7 @@
   import Parts from "./ui/Parts.svelte";
   import { createFeedback } from "./lib/feedback.svelte.js";
   import { day, joined } from "./lib/format.js";
+  import { acceptsLockout } from "./lib/passkey_lockout.js";
   import { POLICY_FIELDS, policyDifferences } from "./lib/policies.js";
   import Consents from "./Consents.svelte";
   import Events from "./Events.svelte";
@@ -284,6 +285,16 @@
       { clientId, ...changes },
       notice,
     );
+
+  async function choosePolicy(signInPolicy) {
+    const accepted = await feedback.attempt(async () => ({
+      yes: await acceptsLockout(api, { policy: signInPolicy, everyone: true }),
+    }));
+
+    if (!accepted?.yes) return load();
+
+    return update({ signInPolicy }, t("client.notices.policy"));
+  }
 
   const roleList = (value) =>
     value
@@ -943,8 +954,7 @@
             <select
               class="select select-sm w-full"
               value={client.signInPolicy?.key ?? ""}
-              onchange={(event) =>
-                update({ signInPolicy: event.currentTarget.value }, t("client.notices.policy"))}
+              onchange={(event) => choosePolicy(event.currentTarget.value)}
             >
               <option value="">
                 {t("client.sign_in.default", { name: fallbackPolicy?.name ?? t("client.sign_in.built_in") })}

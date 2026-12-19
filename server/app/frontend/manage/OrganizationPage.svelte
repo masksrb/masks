@@ -2,6 +2,7 @@
   import { t } from "./lib/copy.js";
   import { createFeedback } from "./lib/feedback.svelte.js";
   import { day, since } from "./lib/format.js";
+  import { acceptsLockout } from "./lib/passkey_lockout.js";
   import { useRouter } from "./lib/router.svelte.js";
   import Parts from "./ui/Parts.svelte";
   import Section from "./ui/Section.svelte";
@@ -350,7 +351,13 @@
     );
   }
 
-  function setPolicy(key) {
+  async function setPolicy(key) {
+    const accepted = await feedback.attempt(async () => ({
+      yes: await acceptsLockout(api, { policy: key, organization: organization.key }),
+    }));
+
+    if (!accepted?.yes) return load();
+
     run(
       `mutation Policy($key: ID!, $policy: ID!) {
         updateOrganization(key: $key, signInPolicy: $policy) { organization { key } }

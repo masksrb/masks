@@ -36,6 +36,12 @@ module Masks
           argument :confirmation, String, required: false
           argument :hidden, Boolean, required: false
           argument :signup_scopes, [ String ], required: false
+          argument :passkey_attestation, Boolean, required: false,
+                                                  description: "A passkey must prove its model with attestation that the stored FIDO metadata verifies, when it is added and at each sign-in."
+          argument :passkey_models, [ String ], required: false,
+                                                description: "The AAGUIDs of the models to accept. Empty accepts every model. A list also needs attestation."
+          argument :refuse_compromised_passkeys, Boolean, required: false,
+                                                          description: "Refuses a passkey whose model the FIDO metadata reports as compromised."
 
           field :sign_in_policy, Types::SignInPolicyType, null: false
 

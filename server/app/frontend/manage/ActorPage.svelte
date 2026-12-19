@@ -55,7 +55,7 @@
         memberships { externalId organization { key name } }
         scopes otpEnabled emailCodesEnabled textCodesEnabled backupCodesRemaining
         backupCodesGeneratedAt lastLoginAt createdAt activated invitedAt
-        passkeys { id label aaguid certification compromise userVerified lastUsedAt }
+        passkeys { id label aaguid certification compromise attested refusal userVerified lastUsedAt }
         name givenName familyName middleName profileUrl pictureUrl websiteUrl
         gender birthdate zoneinfo locale
         photoUploaded avatars { photo identicon initials }
@@ -570,6 +570,9 @@
                       {#if passkey.userVerified}
                         <span class="badge badge-success badge-xs">{t("actor.verifying")}</span>
                       {/if}
+                      {#if passkey.attested}
+                        <span class="badge badge-success badge-xs">{t("actor.attested")}</span>
+                      {/if}
                       {#if passkey.certification}
                         <span class="badge badge-ghost badge-xs">{passkey.certification}</span>
                       {/if}
@@ -583,6 +586,10 @@
                     <span class="text-xs text-error">
                       {t("actor.compromise", { compromise: passkey.compromise.toLowerCase().replaceAll("_", " ") })}
                     </span>
+                  {/if}
+
+                  {#if passkey.refusal}
+                    <span class="text-xs text-error">{t(`actor.passkey_refusals.${passkey.refusal}`)}</span>
                   {/if}
 
                   <div class="flex flex-wrap gap-x-4 text-xs opacity-80">

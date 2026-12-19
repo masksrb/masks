@@ -3,7 +3,7 @@ import { t } from "./copy.js";
 export const POLICY_FIELDS = `
   key name signup nickname email emailVerified phone phoneVerified
   passwordMinimum refuseCommonPasswords passwordRequired firstFactors secondFactors secondFactorRequired appsRequireSecondFactor sessionLifetime sessionIdleTimeout refuseBreachedPasswords riskStepUpAt riskRefuseAt proofOfWork captcha
-  emailDomains providers confirmation hidden signupScopes archivedAt
+  emailDomains providers confirmation hidden signupScopes passkeyAttestation passkeyModels refuseCompromisedPasskeys archivedAt
 `;
 
 const FACTORS = [
@@ -90,6 +90,12 @@ function describePolicy(policy) {
     [term("second_factors"), listed(policy.secondFactors, "none")],
     [term("second_factor_required"), yes(policy.secondFactorRequired)],
     [term("apps_require_second_factor"), yes(policy.appsRequireSecondFactor)],
+    [term("passkey_attestation"), yes(policy.passkeyAttestation)],
+    [term("passkey_models"), listed(policy.passkeyModels, "every_model")],
+    [
+      term("refuse_compromised_passkeys"),
+      yes(policy.refuseCompromisedPasskeys),
+    ],
     [
       term("session_lifetime"),
       policy.sessionLifetime

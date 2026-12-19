@@ -33,6 +33,12 @@ module Masks
           field :confirmation, String, null: false
           field :hidden, Boolean, null: false
           field :signup_scopes, [ String ], null: false
+          field :passkey_attestation, Boolean, null: false,
+                                               description: "A passkey must prove its model with attestation that the stored FIDO metadata verifies."
+          field :passkey_models, [ String ], null: false,
+                                             description: "The AAGUIDs of the models accepted, or empty for every model. A list also needs attestation."
+          field :refuse_compromised_passkeys, Boolean, null: false,
+                                                       description: "Refuses a passkey whose model the FIDO metadata reports as compromised."
           field :clients, [ "Masks::Server::Manage::Types::ClientType" ], null: false
           field :default, Boolean, null: false
           field :archived_at, GraphQL::Types::ISO8601DateTime

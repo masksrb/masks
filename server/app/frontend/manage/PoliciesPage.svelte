@@ -1,5 +1,6 @@
 <script>
   import CaptchaSettings from "./CaptchaSettings.svelte";
+  import PasskeyModels from "./PasskeyModels.svelte";
   import SignInRules from "./SignInRules.svelte";
   import { createFeedback } from "./lib/feedback.svelte.js";
   import ScopesEditor from "./ScopesEditor.svelte";
@@ -11,6 +12,7 @@
   import Spinner from "./ui/Spinner.svelte";
   import Switch from "./ui/Switch.svelte";
   import { t } from "./lib/copy.js";
+  import { LOCKOUT } from "./lib/passkey_lockout.js";
   import { duration } from "./lib/policies.js";
 
   let { api } = $props();
@@ -19,7 +21,7 @@
     key name signup nickname email emailVerified phone phoneVerified
     passwordMinimum refuseCommonPasswords passwordRequired firstFactors secondFactors secondFactorRequired appsRequireSecondFactor
     sessionLifetime sessionIdleTimeout refuseBreachedPasswords riskStepUpAt riskRefuseAt proofOfWork captcha
-    emailDomains providers confirmation hidden signupScopes default archivedAt
+    emailDomains providers confirmation hidden signupScopes passkeyAttestation passkeyModels refuseCompromisedPasskeys default archivedAt
     clients { clientId name }
   `;
 
@@ -30,6 +32,7 @@
       providers { key name }
       tenant { namedBy texts mails captcha { label } }
       scopesSupported
+      passkeyModels { aaguid name compromise }
     }
   `;
 
@@ -40,7 +43,8 @@
     $secondFactorRequired: Boolean, $appsRequireSecondFactor: Boolean,
     $sessionLifetime: Int, $sessionIdleTimeout: Int,
     $refuseBreachedPasswords: Boolean, $riskStepUpAt: Int, $riskRefuseAt: Int, $proofOfWork: Int, $captcha: String, $emailDomains: [String!], $providers: [String!],
-    $everyProvider: Boolean, $confirmation: String, $hidden: Boolean, $signupScopes: [String!]
+    $everyProvider: Boolean, $confirmation: String, $hidden: Boolean, $signupScopes: [String!],
+    $passkeyAttestation: Boolean, $passkeyModels: [String!], $refuseCompromisedPasskeys: Boolean
   `;
 
   const PASS = `
@@ -52,7 +56,8 @@
     sessionLifetime: $sessionLifetime, sessionIdleTimeout: $sessionIdleTimeout,
     refuseBreachedPasswords: $refuseBreachedPasswords, riskStepUpAt: $riskStepUpAt, riskRefuseAt: $riskRefuseAt, proofOfWork: $proofOfWork, captcha: $captcha, emailDomains: $emailDomains,
     providers: $providers, everyProvider: $everyProvider, confirmation: $confirmation,
-    hidden: $hidden, signupScopes: $signupScopes
+    hidden: $hidden, signupScopes: $signupScopes, passkeyAttestation: $passkeyAttestation,
+    passkeyModels: $passkeyModels, refuseCompromisedPasskeys: $refuseCompromisedPasskeys
   `;
 
   const HOUR = 3600;
@@ -127,6 +132,9 @@
     confirmation: "none",
     hidden: false,
     signupScopes: [],
+    passkeyAttestation: false,
+    passkeyModels: [],
+    refuseCompromisedPasskeys: false,
   };
 
   const feedback = createFeedback();
@@ -217,10 +225,52 @@
       confirmation: draft.confirmation,
       hidden: draft.hidden,
       signupScopes: draft.signupScopes,
+      ...passkeyRules(),
     };
   }
 
+  function passkeyRules() {
+    return {
+      passkeyAttestation: draft.passkeyAttestation,
+      passkeyModels: draft.passkeyModels,
+      refuseCompromisedPasskeys: draft.refuseCompromisedPasskeys,
+    };
+  }
+
+  let lockout = $state(null);
+
+  const ruled = $derived(
+    editing !== null &&
+      (draft.passkeyAttestation || draft.refuseCompromisedPasskeys || draft.passkeyModels.length > 0),
+  );
+
+  $effect(() => {
+    lockout = null;
+
+    if (!ruled) return;
+
+    const asked = { policy: editing || null, firstFactors: [...draft.firstFactors], ...$state.snapshot(passkeyRules()) };
+    let current = true;
+
+    const timer = setTimeout(async () => {
+      try {
+        const answer = await api.query(LOCKOUT, asked);
+
+        if (current) lockout = answer.passkeyLockout;
+      } catch (thrown) {
+        if (current) feedback.blame(thrown);
+      }
+    }, 250);
+
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  });
+
   async function save() {
+    if (lockout?.lockedOut && !confirm(t("policies.form.passkeys.confirm", { count: lockout.lockedOut }))) return;
+
     busy = true;
 
     const fresh = editing === "";
@@ -267,6 +317,7 @@
       policy.confirmation !== "none" ? t("policies.summary.confirmed_by", { confirmation: policy.confirmation }) : null,
       policy.phone === "required" ? t("policies.summary.phone_required") : null,
       policy.hidden ? t("policies.summary.hidden") : null,
+      policy.passkeyAttestation || policy.passkeyModels.length ? t("policies.summary.attested_passkeys") : null,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -479,6 +530,57 @@
           </div>
 
           <div class="policy-row">
+            <span class="legend">{t("policies.form.passkeys.legend")}</span>
+            <div class="policy-controls">
+              <Switch
+                label={t("policies.form.passkeys.refuse_compromised")}
+                bind:checked={draft.refuseCompromisedPasskeys}
+              />
+              <Switch
+                label={t("policies.form.passkeys.attestation")}
+                checked={draft.passkeyAttestation || draft.passkeyModels.length > 0}
+                disabled={draft.passkeyModels.length > 0}
+                onchange={(on) => (draft.passkeyAttestation = on)}
+              />
+              <p class="hint">{t("policies.form.passkeys.attestation_hint")}</p>
+
+              <div class="flex flex-col gap-1.5">
+                <span class="field-label">{t("policies.form.passkeys.models")}</span>
+                <PasskeyModels
+                  value={draft.passkeyModels}
+                  models={data.passkeyModels}
+                  onchange={(models) => (draft.passkeyModels = models)}
+                />
+              </div>
+
+              {#if data.passkeyModels.length === 0}
+                <p class="text-xs text-warning">{t("policies.form.passkeys.no_metadata")}</p>
+              {/if}
+
+              {#if ruled}
+                <div aria-live="polite" class="flex flex-col gap-1 text-xs">
+                  {#if !lockout}
+                    <p class="opacity-85">{t("policies.form.passkeys.counting")}</p>
+                  {:else}
+                    <p class:text-warning={lockout.refused > 0}>
+                      {t("policies.form.passkeys.refused", { count: lockout.refused })}
+                    </p>
+                    <p class:text-error={lockout.lockedOut > 0}>
+                      {t("policies.form.passkeys.locked_out", { count: lockout.lockedOut })}
+                      {#if lockout.managersLockedOut}
+                        {t("policies.form.passkeys.managers", { count: lockout.managersLockedOut })}
+                      {/if}
+                    </p>
+                    {#if lockout.everyManager}
+                      <p class="text-error">{t("policies.form.passkeys.every_manager")}</p>
+                    {/if}
+                  {/if}
+                </div>
+              {/if}
+            </div>
+          </div>
+
+          <div class="policy-row">
             <span class="legend">{t("policies.form.captcha.legend")}</span>
             <div class="policy-controls">
               <label class="flex items-center gap-2 text-sm">
@@ -559,7 +661,7 @@
           <button
             type="button"
             class="btn btn-primary btn-sm"
-            disabled={busy || !draft.key.trim() || !draft.name.trim()}
+            disabled={busy || !draft.key.trim() || !draft.name.trim() || (ruled && !lockout)}
             onclick={save}
           >
             {editing === "" ? t("policies.form.create") : t("policies.form.save")}

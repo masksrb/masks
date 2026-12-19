@@ -1,5 +1,6 @@
 <script>
   import { t } from "./lib/copy.js";
+  import { acceptsLockout } from "./lib/passkey_lockout.js";
   import { createFeedback } from "./lib/feedback.svelte.js";
   import Field from "./ui/Field.svelte";
   import Notices from "./ui/Notices.svelte";
@@ -66,6 +67,16 @@
     if (done) await load();
   }
 
+  async function choosePolicy(signInPolicy) {
+    const accepted = await feedback.attempt(async () => ({
+      yes: await acceptsLockout(api, { policy: signInPolicy, everyone: true }),
+    }));
+
+    if (!accepted?.yes) return load();
+
+    return update({ signInPolicy }, t("settings.policy.updated"));
+  }
+
   function deleteAfter(days) {
     if (days && !confirm(t("settings.idle.delete_confirm"))) return load();
 
@@ -100,7 +111,7 @@
         <Select
           value={data.tenant.signInPolicy?.key ?? ""}
           options={[["", t("settings.policy.built_in")], ...data.signInPolicies.map((policy) => [policy.key, policy.name])]}
-          onchange={(signInPolicy) => update({ signInPolicy }, t("settings.policy.updated"))}
+          onchange={choosePolicy}
         />
       </Section>
 
