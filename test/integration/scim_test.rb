@@ -270,7 +270,7 @@ module Masks
         config = scim(:get, "/ServiceProviderConfig")
 
         assert config.dig("patch", "supported")
-        refute config.dig("bulk", "supported")
+        assert_equal({ "supported" => true, "maxOperations" => 100, "maxPayloadSize" => 1.megabyte }, config["bulk"])
         assert_equal %w[User Group], scim(:get, "/ResourceTypes")["Resources"].map { |type| type["id"] }
         assert_equal Scim::USER, scim(:get, "/Schemas/#{Scim::USER}")["id"]
       end

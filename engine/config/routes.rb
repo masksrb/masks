@@ -140,6 +140,8 @@ Masks::Server::Engine.routes.draw do
     get "Schemas", to: "metadata#schemas"
     get "Schemas/:id", to: "metadata#schema", constraints: { id: /[^\/]+/ }
 
+    post "Bulk", to: "bulk#create"
+
     get "Users", to: "users#index"
     post "Users", to: "users#create"
     get "Users/:id", to: "users#show"

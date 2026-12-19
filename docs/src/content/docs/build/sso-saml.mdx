@@ -377,7 +377,8 @@ an invitation.
   version is refused with `412`.
 - `/ServiceProviderConfig`, `/ResourceTypes`, and `/Schemas` describe the rest.
 - `/Groups` answers only a [directory for one organization](#roles-as-groups).
-- Bulk operations and sorting are not supported.
+- `POST /Bulk` carries up to 100 operations in at most 1 MiB. See [Bulk changes](#bulk-changes).
+- Sorting is not supported.
 
 `active: false` suspends an actor, the same as suspending them in `/manage`. See
 [suspending and deleting](/build/features/#suspending-and-deleting). `active: true` restores the
@@ -390,6 +391,51 @@ A provisioning token changes many accounts. So it cannot:
 - change anyone's scopes
 
 Every change is recorded in the actor's activity, marked as SCIM.
+
+### Bulk changes
+
+`POST /Bulk` runs many changes in one request:
+
+```json
+{
+  "schemas": ["urn:ietf:params:scim:api:messages:2.0:BulkRequest"],
+  "failOnErrors": 5,
+  "Operations": [
+    {
+      "method": "POST",
+      "path": "/Users",
+      "bulkId": "ada",
+      "data": {
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+        "userName": "ada@example.com"
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/Groups/6b0f3c1e-8a55-4c0e-9d0a-2f1f6f5f7c11.billing",
+      "data": {
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+        "Operations": [
+          {
+            "op": "add",
+            "path": "members",
+            "value": [{ "value": "bulkId:ada" }]
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+- Each operation follows the same rules as a request of its own, counts toward
+  `MASKS_SCIM_LIMIT`, and reports its own `status`.
+- The request is not a transaction. When one operation fails, the others stay done.
+- `failOnErrors` stops the request after that many errors. The answer leaves out the operations that
+  did not run. Without it, every operation runs.
+- `bulkId:ada` stands for the id of the resource that the operation named `ada` creates. That
+  operation can come later in the list. masks runs it first. A `bulkId` that names nothing, or an
+  operation that failed, answers `409`.
 
 ### Per-organization directories
 

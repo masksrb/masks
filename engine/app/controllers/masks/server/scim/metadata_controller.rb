@@ -9,7 +9,7 @@ module Masks
             "schemas" => [ Scim::SERVICE_PROVIDER_CONFIG ],
             "documentationUri" => "#{::Rails.configuration.masks.docs_url}/build/sso-saml/#provisioning",
             "patch" => { "supported" => true },
-            "bulk" => { "supported" => false, "maxOperations" => 0, "maxPayloadSize" => 0 },
+            "bulk" => { "supported" => true, "maxOperations" => Scim::Bulk::MAX_OPERATIONS, "maxPayloadSize" => Scim::Bulk::MAX_PAYLOAD },
             "filter" => { "supported" => true, "maxResults" => Scim::MAX_RESULTS },
             "changePassword" => { "supported" => true },
             "sort" => { "supported" => false },
