@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.28.2](https://github.com/masksrb/masks/compare/masks-server-v0.28.1...masks-server-v0.28.2) (2026-12-19)
+
+
+### Fixes
+
+* **engine:** a controller's mask answers 401 to a signed-out request that is not for a page ([d3dbe4d](https://github.com/masksrb/masks/commit/d3dbe4d99dbe7170e28d61a21bf0b17627f6f4d0))
+* **engine:** every route mask over a path counts, and a masked path covers its formats ([9bff008](https://github.com/masksrb/masks/commit/9bff0088ccb641756e418f03bc4b2975d3103a6b))
+
 ## [0.28.1](https://github.com/masksrb/masks/compare/masks-server-v0.28.0...masks-server-v0.28.1) (2026-12-19)
 
 
