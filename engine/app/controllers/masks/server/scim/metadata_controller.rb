@@ -39,11 +39,11 @@ module Masks
         end
 
         def schemas
-          scim(listed([ user_schema, group_schema ]))
+          scim(listed([ user_schema, group_schema, fields_schema ].compact))
         end
 
         def schema
-          found = { Scim::USER => user_schema, Scim::GROUP => group_schema }[params[:id]]
+          found = { Scim::USER => user_schema, Scim::GROUP => group_schema, Scim::FIELDS => fields_schema }[params[:id]]
 
           raise Scim::Error.new(:not_found, "that schema is not one this server speaks") if found.nil?
 
@@ -56,8 +56,9 @@ module Masks
             {
               "schemas" => [ Scim::RESOURCE_TYPE ], "id" => "User", "name" => "User", "endpoint" => "/Users",
               "schema" => Scim::USER,
+              "schemaExtensions" => ([ { "schema" => Scim::FIELDS, "required" => false } ] if directory.fields.any?),
               "meta" => { "resourceType" => "ResourceType", "location" => "#{scim_base}/ResourceTypes/User" }
-            }
+            }.compact
           end
 
           def group_type
@@ -84,6 +85,18 @@ module Masks
                   ] }
               ],
               "meta" => { "resourceType" => "Schema", "location" => "#{scim_base}/Schemas/#{Scim::GROUP}" }
+            }
+          end
+
+          def fields_schema
+            return nil if directory.fields.empty?
+
+            {
+              "schemas" => [ Scim::SCHEMA ], "id" => Scim::FIELDS, "name" => "Profile fields",
+              "attributes" => directory.fields.map do |field|
+                attribute(field.key).merge({ "multiValued" => field.multiple?, "description" => field.description || field.name })
+              end,
+              "meta" => { "resourceType" => "Schema", "location" => "#{scim_base}/Schemas/#{Scim::FIELDS}" }
             }
           end
 

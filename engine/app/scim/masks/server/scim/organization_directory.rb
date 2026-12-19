@@ -16,6 +16,10 @@ module Masks
           { "externalid" => "memberships.external_id" }
         end
 
+        def fields
+          []
+        end
+
         def save!(actor, external_id)
           membership = organization.memberships.find_by(actor: actor) unless actor.new_record?
           actor.updated_at = Time.current if membership && membership.external_id != external_id

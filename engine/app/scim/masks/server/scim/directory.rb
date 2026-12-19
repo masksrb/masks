@@ -20,8 +20,12 @@ module Masks
           {}
         end
 
+        def fields
+          @fields ||= ProfileField.listed.to_a
+        end
+
         def user(actor)
-          User.new(actor, external_id: actor.has_attribute?(ID) ? actor[ID] : nil)
+          User.new(actor, external_id: actor.has_attribute?(ID) ? actor[ID] : nil, fields: fields)
         end
 
         def save!(actor, external_id)

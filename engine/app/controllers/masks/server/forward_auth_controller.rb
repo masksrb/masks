@@ -22,13 +22,13 @@ module Masks
                                               actor: held&.actor)
 
         case decided.outcome
-        when ForwardAuthRules::OPEN then admit(held&.actor)
+        when ForwardAuthRules::OPEN then admit(client, held&.actor)
         when ForwardAuthRules::DENY then head(:forbidden)
-        when ForwardAuthRules::ONE_FACTOR then held ? admit(held.actor) : ask_to_sign_in(target)
-        when ForwardAuthRules::TWO_FACTOR then held&.session&.multi_factored? ? admit(held.actor) : ask_to_sign_in(target)
+        when ForwardAuthRules::ONE_FACTOR then held ? admit(client, held.actor) : ask_to_sign_in(target)
+        when ForwardAuthRules::TWO_FACTOR then held&.session&.multi_factored? ? admit(client, held.actor) : ask_to_sign_in(target)
         else
           complete = held if held&.session&.complete?
-          decided.outcome == ForwardAuthRules::TOKEN ? admit_presented(client, complete) : answer(complete, target)
+          decided.outcome == ForwardAuthRules::TOKEN ? admit_presented(client, complete) : answer(client, complete, target)
         end
       end
 
@@ -102,11 +102,11 @@ module Masks
                                                 actor: outcome.actor)
           return head(:forbidden) if decided.outcome == ForwardAuthRules::DENY
 
-          admit(outcome.actor)
+          admit(client, outcome.actor)
         end
 
-        def answer(held, target)
-          held ? admit(held.actor) : ask_to_sign_in(target)
+        def answer(client, held, target)
+          held ? admit(client, held.actor) : ask_to_sign_in(target)
         end
 
         def ask_to_sign_in(target)
@@ -136,10 +136,10 @@ module Masks
         end
 
         def admit_presented(client, held)
-          return admit(held.actor) if held
+          return admit(client, held.actor) if held
 
           token = presented_token(client)
-          return admit(token.actor, machine: token.client) if token
+          return admit(client, token.actor, machine: token.client) if token
 
           response.headers["WWW-Authenticate"] = %(Bearer realm="#{client.forward_origin}")
           head :unauthorized
@@ -161,7 +161,9 @@ module Masks
           nil
         end
 
-        def admit(actor, machine: nil)
+        def admit(client, actor, machine: nil)
+          release(client, actor)
+
           if actor
             response.headers["Remote-User"] = actor.nickname.presence || actor.identifier
             response.headers["Remote-Email"] = actor.email if actor.email_verified_at.present?
@@ -174,6 +176,12 @@ module Masks
           end
 
           head :ok
+        end
+
+        def release(client, actor)
+          held = actor ? actor.released_to(client) : {}
+
+          (client.released_fields || {}).each_key { |name| response.headers[name] = Array(held[name]).join(",") }
         end
 
         def forwarded_method

@@ -79,7 +79,7 @@ module Masks
                   end
                 end
 
-                released = attributes(claims)
+                released = attributes(claims) + actor.released_to(client).reject { |_name, value| value.blank? }.to_a
 
                 if released.any?
                   xml["saml"].AttributeStatement do

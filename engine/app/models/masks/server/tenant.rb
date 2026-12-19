@@ -37,6 +37,7 @@ module Masks
       has_many :organizations, dependent: :destroy
       has_many :domain_claims, dependent: :destroy
       has_many :sign_in_policies, dependent: :destroy
+      has_many :profile_fields, dependent: :delete_all
       belongs_to :sign_in_policy, optional: true
 
       NICKNAME = "nickname".freeze

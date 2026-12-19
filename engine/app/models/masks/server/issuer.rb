@@ -109,7 +109,7 @@ module Masks
                    groups: nil)
         subject = subject_for(actor, client)
 
-        sign({
+        sign(actor.released_to(client).compact.merge({
           "iss" => url,
           "sub" => subject,
           "aud" => client.client_id,
@@ -126,7 +126,7 @@ module Masks
           "c_hash" => half_hash(code, client.id_token_algorithm),
           "tenant" => tenant.to_identity,
           Actor::AVATARS_CLAIM => Avatars.urls(actor, subject: subject, origin: url)
-        }.compact, algorithm: client.id_token_algorithm)
+        }.compact), algorithm: client.id_token_algorithm)
       end
 
       def logout_token(client:, subject:, sid: nil, issued_at: Time.current)

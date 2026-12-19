@@ -128,6 +128,9 @@ module Masks
       SIGNING_KEY_ACTIVATED = "signing_key.activated".freeze
       SIGNING_KEY_DISCARDED = "signing_key.discarded".freeze
 
+      PROFILE_FIELD_CREATED = "profile_field.created".freeze
+      PROFILE_FIELD_UPDATED = "profile_field.updated".freeze
+      PROFILE_FIELD_DELETED = "profile_field.deleted".freeze
       NAMESPACE_RELEASED = "namespace.released".freeze
       PROVIDER_CREATED = "provider.created".freeze
       PROVIDER_UPDATED = "provider.updated".freeze

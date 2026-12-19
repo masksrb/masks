@@ -15,14 +15,15 @@ module Masks
 
         attr_reader :actor, :suspending, :external_id
 
-        def initialize(actor, external_id:)
+        def initialize(actor, external_id:, fields: [])
           @actor = actor
+          @fields = fields
           @external_id = external_id
         end
 
         def to_h(base:)
           {
-            "schemas" => [ USER ],
+            "schemas" => @fields.any? ? [ USER, FIELDS ] : [ USER ],
             "id" => actor.uuid,
             "externalId" => external_id,
             "userName" => actor.nickname || actor.email,
@@ -39,6 +40,7 @@ module Masks
             "active" => !actor.suspended?,
             "emails" => ([ { "value" => actor.email, "type" => "work", "primary" => true } ] if actor.email),
             "phoneNumbers" => ([ { "value" => actor.phone, "type" => "mobile" } ] if actor.phone),
+            FIELDS => released.presence,
             "photos" => ([ { "value" => actor.picture_url, "type" => "photo" } ] if actor.picture_url),
             "meta" => {
               "resourceType" => "User",
@@ -59,6 +61,7 @@ module Masks
 
           SIMPLE.each_value { |column| actor.public_send(:"#{column}=", nil) }
           actor.phone = actor.picture_url = nil
+          actor.fill_profile(@fields.to_h { |field| [ field.key, nil ] }) if document.key?(FIELDS)
           @external_id = nil
 
           merge(document)
@@ -96,7 +99,34 @@ module Masks
 
         private
 
+          def released
+            @fields.to_h { |field| [ field.key, actor.profile_value(field) ] }.reject { |_key, value| value.blank? }
+          end
+
+          def fill(key, value)
+            field = @fields.find { |held| held.key.casecmp?(key) }
+            return if field.nil?
+
+            if !field.multiple? && value.is_a?(Array) || value.is_a?(Hash)
+              raise Error.new(:bad_request, "#{field.key} holds one value", scim_type: "invalidValue")
+            end
+
+            actor.fill_profile(field.key => value)
+          end
+
+          def extended(path, value)
+            name = path.delete_prefix(FIELDS).delete_prefix(":")
+            return fill(name, value) if name.present?
+            return @fields.each { |field| fill(field.key, nil) } if value.nil?
+
+            raise Error.new(:bad_request, "#{FIELDS} is an object", scim_type: "invalidValue") unless value.is_a?(Hash)
+
+            value.each { |key, held| fill(key.to_s, held) }
+          end
+
           def assign(path, value)
+            return extended(path, value) if path == FIELDS || path.start_with?("#{FIELDS}:")
+
             key = path.sub(/\A#{Regexp.escape(USER)}:/o, "")
 
             case key

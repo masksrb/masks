@@ -57,6 +57,7 @@ module Masks
       include SamlApplication
       include ForwardAuth
       include Managing
+      include ReleasedFields
 
       has_many :tokens, dependent: :destroy
       has_many :consents, dependent: :destroy

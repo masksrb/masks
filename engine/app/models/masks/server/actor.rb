@@ -11,6 +11,7 @@ module Masks
       include Suspension
       include Notices
       include Claims
+      include Profile
 
       has_many :tokens, dependent: :destroy
       has_many :sessions, dependent: :destroy
