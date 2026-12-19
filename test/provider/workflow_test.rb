@@ -61,7 +61,7 @@ class WorkflowTest < ActionDispatch::IntegrationTest
     assert_equal "/auth/login?return_to=%2F", css_select("a").find { |link| link.text == "Sign in" }["href"]
 
     post "/posts", params: { title: "Second" }
-    assert_response :redirect
+    assert_response :unauthorized
     assert_equal [ "First" ], Post.pluck(:title)
 
     get "/auth/login", params: { return_to: "/dashboard" }

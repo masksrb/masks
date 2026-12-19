@@ -330,6 +330,21 @@ end
     assert_response :forbidden
   end
 
+  test "a controller's mask sends a page to sign in, and answers any other request with 401" do
+    get "/dashboard"
+    assert_redirected_to "http://app.test/auth/login?return_to=%2Fdashboard"
+
+    get "/dashboard", headers: { "Accept" => "application/json" }
+    assert_response :unauthorized
+    assert_equal "Sign in first.", response.body
+
+    get "/dashboard", xhr: true
+    assert_response :unauthorized
+
+    post "/dashboard"
+    assert_response :unauthorized
+  end
+
   test "a request that does not want a page gets 401 instead of a redirect" do
     get "/private", headers: { "Accept" => "application/json" }
 

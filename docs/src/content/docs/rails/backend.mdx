@@ -35,8 +35,9 @@ action and view.
 | `Masks::Server::Current.actor` | The same actor from a model, a mailer, or a view, for the rest of the request. |
 | `Masks::Server.actor_for(request)` | The same actor from any request, such as an Action Cable connection, or `nil`. |
 
-A signed-out visitor is sent to the sign-in page and comes back to where they were. masks follows
-a return path only when it is on your own app.
+A signed-out visitor who asks for a page is sent to the sign-in page and comes back to where they
+were. Any other request, such as a form post or a request for JSON, gets 401. masks follows a
+return path only when it is on your own app.
 
 Every request runs inside the tenant `config.masks.tenant` names, so `masks_actor` saves, its
 `groups` and `organizations` load, and [your records](#your-records) reach their actors like any
