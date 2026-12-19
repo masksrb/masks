@@ -1,0 +1,7 @@
+en:
+  logins:
+    page:
+      title_to: "Sign in to %{tenant}"
+    identify:
+      heading: "Welcome back"
+      identifier: "Your email"

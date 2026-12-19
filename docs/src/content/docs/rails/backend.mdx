@@ -211,19 +211,9 @@ With tests run in threads, one actor is signed in per process.
 ## The sign-in pages
 
 masks renders the sign-in, signup, and account pages. [Frontend](/rails/frontend/) covers branding,
-themes, wording, and email templates. For more than those, your app's views win over masks' views
-of the same name, as with any Rails engine:
+themes, wording, and email templates. For more than those, your
+app's views win over masks' views of the same name, as with any Rails engine.
+[Views](/rails/frontend/#views) lists the files.
 
-| File in your app                                       | Replaces                                       |
-| ------------------------------------------------------ | ---------------------------------------------- |
-| `app/views/layouts/masks/server/application.html.erb`  | The frame around every page masks renders.     |
-| `app/views/masks/server/logins/_identify.html.erb`     | One prompt of the sign-in flow, here the first. |
-| `app/views/masks/server/logins/_header.html.erb`       | The heading above each prompt.                 |
-
-A prompt partial receives `login`, whose `as_json` holds what the prompt needs, and posts an `event`
-to `login_path` the way masks' own partial does. Copy the partial from the gem and change it.
-
-- Keep the hidden `rid` field and the event names, and masks' sign-in logic stays as it is.
-- The partials are not a stable API. Read a release's notes before upgrading.
-- Which factors are asked, when a captcha appears, and what a password must be come from the
-  [sign-in policy](/rails/overview/#clients-and-policies), not from the views.
+Which factors are asked, when a captcha appears, and what a password must be come from the
+[sign-in policy](/rails/overview/#clients-and-policies).

@@ -30,9 +30,10 @@ module Masks
 
       def say_what_changed
         say ""
-        say "These views now come from app/views. A partial under masks/server/logins/ gets `login`, and its", :green
-        say "form posts an `event` to login_path, as the gem's does. Keep the hidden `rid` field and the event names."
-        say "The partials can change between releases, so read a release's notes before upgrading."
+        say "These views now come from app/views.", :green
+        say "A partial under masks/server/logins/ shows only when the browser has JavaScript off. Otherwise a script"
+        say "draws the prompts. Change their words in config/locales and their look with a theme."
+        say "The views can change between releases, so read a release's notes before upgrading."
         say ""
       end
     end

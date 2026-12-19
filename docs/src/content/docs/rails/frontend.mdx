@@ -13,7 +13,7 @@ You can change them in these ways:
 | [A theme](#themes)    | Colors, borders, and fonts, with a CSS file under `themes/` in your app.                |
 | [Wording](#wording)   | Any sentence on a page, with a key under `config/locales/` in your app.                 |
 | [Emails](#emails)     | The subject and the message of each email, set in `/manage` or in `db/seeds.rb`.        |
-| [Views](#views)       | The layout, one prompt, or an email's HTML, with a file under `app/views/masks/server/`. |
+| [Views](#views)       | The layout, the account page, or an email's HTML, with a file under `app/views`.        |
 
 The [sign-in policy](/rails/overview/#clients-and-policies) decides what a page asks for: the
 factors, the captcha, the password rules, and the fields at signup. None of the ways here change
@@ -155,29 +155,30 @@ layouts and each email's template into `app/views`, and [views](#views) says how
 
 Your app's views win over the gem's views of the same name, as in any Rails engine.
 `bin/rails generate masks:views` copies them into your app with their names kept, and
-`--only logins` copies one group of `layout`, `logins`, `account`, and `refusals`. Change the
+`--only layout` copies one group of `layout`, `logins`, `account`, and `refusals`. Change the
 copy:
 
 | File in your app                                          | Replaces                                           |
 | --------------------------------------------------------- | -------------------------------------------------- |
 | `app/views/layouts/masks/server/application.html.erb`    | The frame around every sign-in and account page.   |
-| `app/views/masks/server/logins/_header.html.erb`         | The heading above each prompt.                     |
-| `app/views/masks/server/logins/_identify.html.erb`       | The first prompt, which asks who is signing in.    |
-| `app/views/masks/server/logins/_signup.html.erb`         | The signup prompt.                                 |
-| `app/views/masks/server/logins/_consent.html.erb`        | The consent screen.                                |
 | `app/views/masks/server/account/index.html.erb`          | The account page.                                  |
 | `app/views/masks/server/refusals/show.html.erb`          | The page a refused sign-in ends on.                |
 | `app/views/layouts/masks/server/mailer.html.erb`         | The frame around every email.                      |
 | `app/views/masks/server/actor_mailer/invitation.html.erb` | One email, here the invitation.                   |
 
-Each prompt of the sign-in flow is one partial under `app/views/masks/server/logins/`, named after
-the prompt. A prompt partial gets `login`. Its `as_json` holds what the prompt needs, and the
-partial posts an `event` to `login_path` as the gem's partial does.
+### The sign-in prompts
 
-- Keep the hidden `rid` field and the event names. Then masks' sign-in logic stays as it is.
+A script draws the prompts inside the layout, such as the email field, signup, and consent. Change
+their words with a [locale file](#wording) and their look with a [theme](#themes). Both work with
+and without JavaScript.
+
+The partials under `app/views/masks/server/logins/` are what a browser shows with JavaScript off. A
+copy of one in your app has no effect once the script runs. If you change one, keep the hidden `rid`
+field and the event names.
+
 - The pages load scripts from your app's origin only. Serve a script of your own from your app.
-- The partials and their class names can change between releases. Read a release's notes before
+- The views and their class names can change between releases. Read a release's notes before
   upgrading. The theme properties stay the same.
 
-[Replace a sign-in view](/rails/examples/#views) shows one. For a signup form of your own, see
+[Examples](/rails/examples/#views) shows a layout and a locale file. For a signup form of your own, see
 [custom signup](/rails/client-mode/#custom-signup) in Client mode.

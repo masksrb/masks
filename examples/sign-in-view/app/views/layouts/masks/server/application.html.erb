@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="<%= Masks::Server::Locales.tag %>">
+  <head>
+    <title><%= content_for(:title) || "Shop" %></title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="masks-root" content="<%= request.script_name %>">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" href="/logo.svg" type="image/svg+xml">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= vite_client_tag %>
+    <%= vite_stylesheet_tag "app" %>
+    <%= tenant_accent(Masks::Server::Current.tenant) %>
+    <% Masks::Server::Themes.for(tenant: Masks::Server::Current.tenant, client: themed_client).each do |theme| %>
+      <%= tag.link rel: "stylesheet", href: theme_path(theme.digest) %>
+    <% end %>
+    <%= yield :scripts %>
+  </head>
+
+  <body class="auth-page">
+    <main class="auth-col surface-<%= content_for(:surface).to_s.strip.presence || "challenge" %>">
+      <%= link_to main_app.root_path, class: "auth-id" do %>
+        <%= image_tag "/logo.svg", alt: "", width: 48, height: 48 %>
+        <span class="auth-tenant">Shop</span>
+      <% end %>
+
+      <div class="auth-sheet">
+        <div class="flow">
+          <%= render "masks/server/application/flashes" %>
+          <%= yield %>
+        </div>
+      </div>
+
+      <p id="help">Need help? <%= mail_to "help@example.com" %></p>
+    </main>
+  </body>
+</html>

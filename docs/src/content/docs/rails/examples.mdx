@@ -3,7 +3,7 @@ title: Examples
 description: Protect a controller and a path, guard an API with tokens, show who signed in, change a sign-in view, and seed a client.
 ---
 
-Three of these examples are small apps in the repository's
+Six of these examples are small apps in the repository's
 [`examples/`](https://github.com/masksrb/masks/tree/main/examples) folder. Each folder holds the files you add to an app after
 `bin/rails generate masks:install`, and a test for them:
 
@@ -12,6 +12,9 @@ Three of these examples are small apps in the repository's
 | [`protect-a-page`](https://github.com/masksrb/masks/tree/main/examples/protect-a-page) | A page for signed-in people, a page that needs a scope, and a header with who signed in. |
 | [`api-tokens`](https://github.com/masksrb/masks/tree/main/examples/api-tokens) | An API that takes masks' access tokens, with a second scope for deleting. |
 | [`records-and-jobs`](https://github.com/masksrb/masks/tree/main/examples/records-and-jobs) | A record that belongs to an actor, and a job that emails them. |
+| [`groups-and-scopes`](https://github.com/masksrb/masks/tree/main/examples/groups-and-scopes) | A page for one group, a page for one scope, and an app only that group can sign in to. |
+| [`google-sign-in`](https://github.com/masksrb/masks/tree/main/examples/google-sign-in) | Sign-in and signup with Google, for one email domain. |
+| [`sign-in-view`](https://github.com/masksrb/masks/tree/main/examples/sign-in-view) | The app's own logo, help link, and wording on the sign-in page. |
 
 The test suite runs them on every change. To start an app of your own, use the
 [Rails template](/rails/overview/). [Backend](/rails/backend/) says what every method takes.
@@ -180,25 +183,33 @@ the person who signed in. It returns `nil` for a visitor.
 
 ```ruby
 Masks.seed do
-  group "staff", name: "Staff", members: ["ada"]
+  actor "ada", email: "ada@example.com", scopes: "reports"
 
-  client "back-office", redirect_uris: ["https://office.example.com/callback"],
-         allowed_groups: ["staff"], scopes: %w[openid profile orders]
+  group "staff", name: "Staff", members: %w[ada grace]
+
+  client "back-office", name: "Back office", redirect_uris: [ "https://office.example.com/callback" ],
+                        allowed_groups: [ "staff" ], consent_required: false
 end
 ```
 
 ```ruby
+class StaffController < ApplicationController
+  mask
+  before_action { head :forbidden unless masks_actor.group_labels.include?("staff") }
+end
+
 class ReportsController < ApplicationController
   mask
-
-  before_action { head :forbidden unless masks_actor.holds?("orders") }
+  before_action { head :forbidden unless masks_scope?("reports") }
 end
 ```
 
-`allowed_groups` refuses anyone outside the group at sign-in. A scope is granted to a person in
-`/manage` or by `actor ..., scopes:` in the seed, and `holds?` reads it. The
-[seeds test](https://github.com/masksrb/masks/blob/main/test/unit/models/seeds_test.rb) seeds a group, a client allowed to it, and an actor
-with scopes.
+- A group says who a person is. `group_labels` lists the keys of their groups.
+- A scope says what they may do. Grant one in `/manage`, or with `scopes:` on an `actor` in the
+  seed.
+- `allowed_groups` on a client refuses everyone outside the group when they sign in to that app.
+
+[`groups-and-scopes`](https://github.com/masksrb/masks/tree/main/examples/groups-and-scopes) tries both pages and the back office as three people.
 
 ## Client policies
 
@@ -221,28 +232,52 @@ that takes it.
 ```ruby
 Masks.seed do
   provider "google", preset: "google", client_id: ENV["GOOGLE_CLIENT_ID"],
-           client_secret_env: "GOOGLE_CLIENT_SECRET", email_domains: ["example.com"]
+                     client_secret_env: "GOOGLE_CLIENT_SECRET", role: "delegate", email_domains: [ "example.com" ]
 end
 ```
 
-The sign-in page offers Google, and only addresses at `example.com` may sign up through it. The
-[seeds test](https://github.com/masksrb/masks/blob/main/test/unit/models/seeds_test.rb) seeds a provider from the GitHub preset the same way,
-and one from plain OAuth 2.0 URLs.
+1. Make an OAuth client in the [Google Cloud console](https://console.cloud.google.com/apis/credentials).
+2. Give it the redirect address `https://app.example.com/auth/login/provider/google/callback`, with
+   your app's host.
+3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and run `bin/rails db:seed`.
+
+The sign-in page then offers Google. `role: "delegate"` makes an account for a person who has none.
+Without it, Google signs in only people who already have an account. `email_domains` refuses every
+address outside `example.com`. [Provider roles](/build/sso-saml/#provider-roles) has the rest.
+
+[`google-sign-in`](https://github.com/masksrb/masks/tree/main/examples/google-sign-in) has a test that plays Google's part, so you can test your own
+app without a Google account.
 
 ## Views
 
 ```erb
-<%# app/views/masks/server/logins/_header.html.erb %>
-<header class="prompt-head">
-  <%= image_tag "logo.svg", alt: "Shop" %>
-  <h1><%= t("logins.#{key}.title") %></h1>
-</header>
+<%# app/views/layouts/masks/server/application.html.erb %>
+<%= link_to main_app.root_path, class: "auth-id" do %>
+  <%= image_tag "/logo.svg", alt: "", width: 48, height: 48 %>
+  <span class="auth-tenant">Shop</span>
+<% end %>
+
+<div class="auth-sheet">
+  <div class="flow"><%= yield %></div>
+</div>
+
+<p id="help">Need help? <%= mail_to "help@example.com" %></p>
 ```
 
-Your app's views win over masks' views of the same name. [Frontend](/rails/frontend/) lists the
-files a view can replace, and the ways that need no view. The
-[view override test](https://github.com/masksrb/masks/blob/main/test/integration/view_override_test.rb) writes a partial and a layout into an
-app and reads the sign-in page.
+```yaml
+# config/locales/masks.en.yml
+en:
+  logins:
+    identify:
+      heading: "Welcome back"
+      identifier: "Your email"
+```
+
+The layout is the frame around every sign-in and account page, and the locale file replaces the
+wording inside it. `bin/rails generate masks:views --only layout` copies the gem's layout for you to
+change. [Frontend](/rails/frontend/) lists what else you can change.
+
+[`sign-in-view`](https://github.com/masksrb/masks/tree/main/examples/sign-in-view) has the whole layout.
 
 ## Signup
 
