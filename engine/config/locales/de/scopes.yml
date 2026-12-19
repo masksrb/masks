@@ -15,6 +15,7 @@ de:
     scim: "Personen hinzufügen, ändern und entfernen"
     signals: "Erfahren, wenn sich die Sitzung oder die Zugangsdaten einer Person ändern"
     signup: "Konten anlegen und anmelden"
+    approve: "Dieser App erlauben, Berechtigungen hinzuzufügen, nachdem Sie mit Face ID oder Fingerabdruck zugestimmt haben, ohne diese Seite zu öffnen"
     namespace: "Alles, was %{namespace} anfordert"
     generic: "%{name}"
     delegate: "Ihr %{provider}-Konto nutzen, während Sie nicht da sind"

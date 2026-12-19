@@ -2,11 +2,13 @@ import Foundation
 
 public actor Session {
     public static let refreshMargin: TimeInterval = 60
+    public static let enrollmentWindow: TimeInterval = 15 * 60
 
     public private(set) var account: Account
 
     let transport: Transport
     let vault: Vault
+    let approver: Approver
     private var refreshing: Task<Tokens, Error>?
     private var held: Keys?
 
@@ -18,16 +20,19 @@ public actor Session {
         return made
     }
 
-    public init(account: Account, transport: Transport = URLSessionTransport(), vault: Vault = Keychain()) {
+    public init(account: Account, transport: Transport = URLSessionTransport(), vault: Vault = Keychain(),
+                approver: Approver? = nil) {
         self.account = account
         self.transport = transport
         self.vault = vault
+        self.approver = approver ?? BiometricApprover(vault: Keychain(account: "approval \(account.client.clientId)"))
     }
 
-    public static func restore(transport: Transport = URLSessionTransport(), vault: Vault = Keychain()) -> Session? {
+    public static func restore(transport: Transport = URLSessionTransport(), vault: Vault = Keychain(),
+                               approver: Approver? = nil) -> Session? {
         guard let account = try? Account.stored(in: vault) else { return nil }
 
-        return Session(account: account, transport: transport, vault: vault)
+        return Session(account: account, transport: transport, vault: vault, approver: approver)
     }
 
     public func accessToken() async throws -> String {
@@ -86,19 +91,109 @@ public actor Session {
         Set(scopes).isSubset(of: account.tokens.scopes)
     }
 
-    public func beginUpgrade(to scopes: [String], redirectURI: URL, maxAge: TimeInterval? = nil) async throws -> Upgrade {
-        let wanted = account.scopes + scopes.filter { !account.scopes.contains($0) }
-
-        if wanted != account.scopes {
-            try await Registration(transport: transport).widen(account.client, scopes: wanted)
-        }
+    public func beginUpgrade(to scopes: [String], redirectURI: URL, maxAge: TimeInterval? = nil, approvals: Bool = false) async throws -> Upgrade {
+        let issuer = approvals ? ((try? await Discovery(transport: transport).issuer(account.issuer.issuer)) ?? account.issuer) : account.issuer
+        let approves = approvals && issuer.approvalKeyEndpoint != nil
+        let wanted = try await widened(to: scopes + (approves ? [ApprovalAssertion.scope] : []))
 
         let transfer = try? await transferSession()
         let pending = Authorization(transport: transport, vault: vault).begin(
-            issuer: account.issuer, client: account.client, redirectURI: redirectURI, scopes: wanted, resource: account.resource,
+            issuer: issuer, client: account.client, redirectURI: redirectURI, scopes: wanted, resource: account.resource,
             maxAge: maxAge, loginHint: account.person?.nickname ?? account.person?.email, sessionTransferToken: transfer, keepsClient: true)
 
         return Upgrade(pending: pending, carriesSession: transfer != nil)
+    }
+
+    private func widened(to scopes: [String]) async throws -> [String] {
+        let added = scopes.filter { !account.scopes.contains($0) }
+        guard !added.isEmpty else { return account.scopes }
+
+        let wanted = account.scopes + added
+        let approves = wanted.contains(ApprovalAssertion.scope)
+        let allowed = try await Registration(transport: transport).widen(
+            account.client, scopes: wanted, grantTypes: Registration.grantTypes + (approves ? [ApprovalAssertion.grantType] : []))
+        let refused = added.filter { !allowed.contains($0) && $0 != ApprovalAssertion.scope }
+
+        guard refused.isEmpty else {
+            throw MasksError.registrationRefused("It does not let this app ask for \(refused.joined(separator: ", ")).")
+        }
+
+        return wanted.filter { allowed.contains($0) }
+    }
+
+    public var canApprove: Bool {
+        account.issuer.approvalKeyEndpoint != nil && holds([ApprovalAssertion.scope]) && approver.publicKey != nil
+    }
+
+    private var signedInRecently: Bool {
+        guard let time = account.tokens.idToken.flatMap(JWT.payload)?["auth_time"] as? Double else { return true }
+
+        return Date.now.timeIntervalSince1970 - time < Self.enrollmentWindow
+    }
+
+    public func enrollApproval(reason: String) async throws {
+        guard let endpoint = account.issuer.approvalKeyEndpoint, holds([ApprovalAssertion.scope]), signedInRecently,
+              let refreshToken = account.tokens.refreshToken
+        else { throw MasksError.approvalUnavailable }
+
+        do {
+            let assertion = try await ApprovalAssertion(account: account, refreshToken: refreshToken, scopes: [ApprovalAssertion.scope],
+                                                        publicKey: approver.make(), introducesKey: true).signed(by: approver, reason: reason)
+            let (data, response) = try await transport.send(.form(endpoint, fields: [
+                ("refresh_token", refreshToken),
+                ("client_id", account.client.clientId),
+                ("assertion", assertion),
+            ]))
+
+            guard response.statusCode == 201 else { throw MasksError.tokenRefused(OAuthFailure.describe(data)) }
+        } catch {
+            approver.forget()
+            throw error
+        }
+    }
+
+    @discardableResult
+    public func approve(_ scopes: [String], reason: String) async throws -> Account {
+        guard canApprove, let publicKey = approver.publicKey else { throw MasksError.approvalUnavailable }
+
+        let wanted = try await widened(to: scopes)
+        _ = try await accessToken()
+        adoptRotated()
+        guard let refreshToken = account.tokens.refreshToken else { throw signedOut() }
+
+        let assertion = try await ApprovalAssertion(account: account, refreshToken: refreshToken, scopes: scopes, publicKey: publicKey)
+            .signed(by: approver, reason: reason)
+
+        while let refreshing { _ = try await refreshing.value }
+        adoptRotated()
+        guard account.tokens.refreshToken == refreshToken else { return try await approve(scopes, reason: reason) }
+
+        let task = Task<Tokens, Error> {
+            defer { refreshing = nil }
+
+            do {
+                let issued: TokenResponse = try await transport.json(.form(account.issuer.tokenEndpoint, fields: [
+                    ("grant_type", ApprovalAssertion.grantType),
+                    ("refresh_token", refreshToken),
+                    ("client_id", account.client.clientId),
+                    ("scope", scopes.joined(separator: " ")),
+                    ("assertion", assertion),
+                ]))
+                let tokens = issued.tokens(keeping: account.tokens)
+                account.tokens = tokens
+                account.scopes = wanted
+                try account.store(in: vault)
+                return tokens
+            } catch MasksError.unexpectedStatus(_, let why) {
+                if why.hasSuffix("(invalid_grant)") { approver.forget() }
+                throw why.hasSuffix("(invalid_scope)") ? MasksError.scopesRefused(scopes) : MasksError.tokenRefused(why)
+            }
+        }
+
+        refreshing = task
+        _ = try await task.value
+
+        return account
     }
 
     @discardableResult
@@ -113,12 +208,22 @@ public actor Session {
         return try await adopt(gained)
     }
 
+    private func adoptRotated() {
+        guard let stored = try? Account.stored(in: vault), stored.client.clientId == account.client.clientId,
+              stored.tokens.refreshToken != nil, stored.tokens.refreshToken != account.tokens.refreshToken
+        else { return }
+
+        account = stored
+    }
+
     func adopt(_ gained: Account) async throws -> Account {
-        _ = try? await refreshing?.value
+        while let refreshing { _ = try? await refreshing.value }
+        adoptRotated()
 
         let spent = account
         try gained.store(in: vault)
         account = gained
+        approver.forget()
         await revoke(spent)
 
         return gained
@@ -135,6 +240,7 @@ public actor Session {
     }
 
     public func signOut() async {
+        approver.forget()
         await revoke(account)
         await Registration(transport: transport).unregister(account.client)
         try? vault.erase()
@@ -181,6 +287,7 @@ public actor Session {
 
     private func signedOut() -> MasksError {
         try? vault.erase()
+        approver.forget()
         account.tokens = Tokens(accessToken: "", expiresAt: .distantPast)
         return .signedOut
     }
@@ -189,6 +296,8 @@ public actor Session {
         if let refreshing { return try await refreshing.value }
 
         let task = Task<Tokens, Error> {
+            defer { refreshing = nil }
+
             if let fresher = refreshedElsewhere() {
                 account = fresher
                 return fresher.tokens
@@ -229,7 +338,6 @@ public actor Session {
         }
 
         refreshing = task
-        defer { refreshing = nil }
 
         return try await task.value
     }

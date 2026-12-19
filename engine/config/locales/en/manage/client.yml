@@ -26,6 +26,7 @@ en:
       grants:
         refresh_token: "Keeps actors signed in (refresh tokens)"
         device_code: "Signs in on devices without a browser (device code)"
+        approval: "Adds permissions after Face ID or a fingerprint (approval)"
         token_exchange: "Swaps one token for another (token exchange)"
       links:
         logo_uri:

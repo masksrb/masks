@@ -495,6 +495,66 @@ later than the original does. Account changes that ask for a recent sign-in
 still ask. A refresh token held to a DPoP key needs a proof made with that key.
 The discovery document names the endpoint as `session_transfer_endpoint`.
 
+## Approving permissions in an app
+
+A native app can add scopes to a sign-in after the person approves with Face ID or a fingerprint. No
+browser page opens. The app keeps a P-256 key that only the device can use, and signs each approval
+with it.
+
+1. Register the grant type `urn:masks:params:oauth:grant-type:approval`, and ask for the scope
+   `masks:approve` at sign-in. The person agrees to it on the consent page.
+2. Within 15 minutes of that sign-in, send the public key.
+3. Later, send a signed approval for the scopes the app wants.
+
+```sh
+curl -X POST https://masks.example.com/approval_keys \
+  -d client_id=$CLIENT_ID \
+  -d refresh_token=$REFRESH_TOKEN \
+  -d assertion=$ASSERTION
+
+curl -X POST https://masks.example.com/token \
+  -d grant_type=urn:masks:params:oauth:grant-type:approval \
+  -d client_id=$CLIENT_ID \
+  -d refresh_token=$REFRESH_TOKEN \
+  -d scope=catalog:admin \
+  -d assertion=$ASSERTION
+```
+
+The token endpoint answers with an access token and a new refresh token. Both carry the scopes the
+sign-in already had and the approved ones.
+
+Each assertion is a JWT signed with ES256. Its `typ` is `masks-approval+jwt`, and masks accepts it
+once, for 60 seconds.
+
+| Claim   | Value                                                                         |
+| ------- | ----------------------------------------------------------------------------- |
+| `iss`   | The client ID.                                                                |
+| `aud`   | The issuer.                                                                   |
+| `iat`   | When the app signed it.                                                       |
+| `jti`   | A random value.                                                               |
+| `rth`   | The SHA-256 digest of the refresh token, in unpadded base64url.               |
+| `scope` | The scopes the request asks for. It is `masks:approve` when adding a key.     |
+
+The assertion that adds a key also carries the public key as `jwk` in its header.
+
+masks refuses an approval when any of these is true:
+
+- The account does not hold the scope, or the client may not ask for it.
+- The scope starts with `masks:`.
+- The session was revoked, or the person skipped a required second factor.
+- The person revoked the app's access, or the consent expired.
+
+A refused approval leaves the sign-in as it was. A sign-in holds one key, and another cannot
+take its place. The key stops working when the person signs out of the app or revokes its access. It cannot sign anyone in without the
+refresh token.
+
+masks checks the signature. It cannot check that the device asked for Face ID or a fingerprint, so
+the app has to create a key that requires one. The [Swift SDK](/reference/swift/#approving-with-face-id)
+does.
+
+When dynamic registration is limited to a list of scopes, add `masks:approve` to the list to let
+registered apps use this. The discovery document names the endpoint as `approval_key_endpoint`.
+
 ## Custom signup
 
 An app can run signup on a form of its own. The app's server posts the fields to

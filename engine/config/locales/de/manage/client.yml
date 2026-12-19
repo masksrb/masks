@@ -26,6 +26,7 @@ de:
       grants:
         refresh_token: "Hält Akteure angemeldet (Refresh-Tokens)"
         device_code: "Meldet auf Geräten ohne Browser an (Device Code)"
+        approval: "Fügt Berechtigungen nach Face ID oder Fingerabdruck hinzu (approval)"
         token_exchange: "Tauscht ein Token gegen ein anderes (Token Exchange)"
       links:
         logo_uri:

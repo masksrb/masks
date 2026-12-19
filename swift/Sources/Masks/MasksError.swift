@@ -15,6 +15,9 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
     case otherIssuer(expected: URL, found: String)
     case signedOut
     case otherPerson
+    case scopesRefused([String])
+    case approvalCancelled
+    case approvalUnavailable
     case decoding(String)
     case keychain(Int32)
 
@@ -48,6 +51,12 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
             return "You were signed out. Sign in again."
         case .otherPerson:
             return "Someone else signed in. Nothing changed, and you are still signed in as yourself."
+        case .scopesRefused(let scopes):
+            return "Your account cannot have \(scopes.joined(separator: ", ")). Ask an administrator."
+        case .approvalCancelled:
+            return "Nothing was approved."
+        case .approvalUnavailable:
+            return "This device cannot approve with Face ID or Touch ID."
         case .decoding(let what):
             return "The server's answer could not be read. \(what)"
         case .keychain(let status):

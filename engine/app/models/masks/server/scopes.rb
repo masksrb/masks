@@ -16,6 +16,7 @@ module Masks
       SCIM = "masks:scim".freeze
       SIGNALS = "masks:signals".freeze
       SIGNUP = "masks:signup".freeze
+      APPROVE = "masks:approve".freeze
       DELEGATE = "masks:delegate:".freeze
 
       DESCRIBED = {
@@ -33,12 +34,13 @@ module Masks
         HANDSHAKE => "handshake",
         SCIM => "scim",
         SIGNALS => "signals",
-        SIGNUP => "signup"
+        SIGNUP => "signup",
+        APPROVE => "approve"
       }.freeze
 
       STANDARD = [ OPENID, PROFILE, EMAIL, OFFLINE, IDENTITIES, ORGANIZATION, GROUPS ].freeze
-      EVERYONE = [ GROUPS ].freeze
-      PERSONAL = (STANDARD + [ MANAGE, MANAGE_SECURITY, MANAGE_SUPPORT, MANAGE_READ, HANDSHAKE ]).freeze
+      EVERYONE = [ GROUPS, APPROVE ].freeze
+      PERSONAL = (STANDARD + [ MANAGE, MANAGE_SECURITY, MANAGE_SUPPORT, MANAGE_READ, HANDSHAKE, APPROVE ]).freeze
       NAMESPACE = "masks:".freeze
 
       class << self
@@ -104,7 +106,7 @@ module Masks
         end
 
         def reserved(value)
-          list(value).select { |scope| scope.start_with?(NAMESPACE) }
+          list(value).select { |scope| scope.start_with?(NAMESPACE) && scope != APPROVE }
         end
 
         def description_for(scope, locale: I18n.locale)

@@ -4,11 +4,24 @@ public struct Client: Codable, Sendable, Equatable {
     public let clientId: String
     public let registrationAccessToken: String?
     public let registrationClientUri: URL?
+    public let scope: String?
 
-    public init(clientId: String, registrationAccessToken: String? = nil, registrationClientUri: URL? = nil) {
+    public init(clientId: String, registrationAccessToken: String? = nil, registrationClientUri: URL? = nil, scope: String? = nil) {
         self.clientId = clientId
         self.registrationAccessToken = registrationAccessToken
         self.registrationClientUri = registrationClientUri
+        self.scope = scope
+    }
+}
+
+struct Registered: Decodable {
+    let scope: String?
+
+    func allowed(of scopes: [String]) -> [String] {
+        guard let scope else { return scopes }
+
+        let held = Set(scope.split(separator: " ").map(String.init))
+        return scopes.filter(held.contains)
     }
 }
 
@@ -21,7 +34,8 @@ public struct Registration: Sendable {
 
     public static let grantTypes = ["authorization_code", "refresh_token"]
 
-    public func register(with issuer: Issuer, name: String, redirectURI: URL, scopes: [String]) async throws -> Client {
+    public func register(with issuer: Issuer, name: String, redirectURI: URL, scopes: [String],
+                         grantTypes: [String] = Registration.grantTypes) async throws -> Client {
         guard let endpoint = issuer.registrationEndpoint else {
             throw MasksError.registrationRefused("Dynamic registration is off in masks. A manager turns it on under Settings, then General.")
         }
@@ -30,7 +44,7 @@ public struct Registration: Sendable {
             "client_name": name,
             "redirect_uris": [redirectURI.absoluteString],
             "token_endpoint_auth_method": "none",
-            "grant_types": Self.grantTypes,
+            "grant_types": grantTypes,
             "response_types": ["code"],
             "application_type": "native",
             "scope": scopes.joined(separator: " "),
@@ -44,8 +58,8 @@ public struct Registration: Sendable {
         }
     }
 
-    public func widen(_ client: Client, scopes: [String], grantTypes: [String] = Registration.grantTypes) async throws {
-        guard let uri = client.registrationClientUri, let token = client.registrationAccessToken else { return }
+    public func widen(_ client: Client, scopes: [String], grantTypes: [String] = Registration.grantTypes) async throws -> [String] {
+        guard let uri = client.registrationClientUri, let token = client.registrationAccessToken else { return scopes }
 
         let metadata: [String: Any] = ["scope": scopes.joined(separator: " "), "grant_types": grantTypes]
         let body = try JSONSerialization.data(withJSONObject: metadata, options: [.sortedKeys])
@@ -54,8 +68,10 @@ public struct Registration: Sendable {
 
         let (data, response) = try await transport.send(request)
         guard (200..<300).contains(response.statusCode) else {
-            throw MasksError.registrationRefused(String(decoding: data.prefix(300), as: UTF8.self))
+            throw MasksError.registrationRefused(OAuthFailure.describe(data))
         }
+
+        return (try? JSON.decoder.decode(Registered.self, from: data))?.allowed(of: scopes) ?? scopes
     }
 
     public func unregister(_ client: Client) async {

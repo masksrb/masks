@@ -141,6 +141,9 @@ es:
         revoked: "Sesión revocada"
         expired: "Sesión caducada"
         transferred: "Inició sesión desde una app"
+      approval_key:
+        added: "Clave de aprobación añadida a una aplicación"
+        used: "Permisos aprobados en una aplicación"
       notifications:
         changed: "Notificaciones cambiadas"
       logout:

@@ -141,6 +141,9 @@ en:
         revoked: "Session revoked"
         expired: "Session timed out"
         transferred: "Signed in from an app"
+      approval_key:
+        added: "Approval key added to an app"
+        used: "Permissions approved in an app"
       notifications:
         changed: "Notifications changed"
       logout:

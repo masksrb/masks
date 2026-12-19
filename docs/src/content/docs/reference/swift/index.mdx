@@ -116,6 +116,7 @@ let (data, response) = try await session.send(URLRequest(url: items))
 | `send(_:)`      | Sends the request with `Authorization: Bearer`. After a `401` it refreshes and retries once. A second `401` throws `signedOut`. |
 | `accessToken()` | A token good for at least a minute. It refreshes with the refresh token, keeping the old one when masks rotates none.           |
 | `account`       | The issuer, client, scopes, resource, tokens, and the person from the ID token.                                                 |
+| `holds(_:)`     | Whether the access token carries every scope named.                                                                              |
 | `signOut()`     | Revokes the refresh token, deletes the registration with its registration access token, and erases the keychain.                |
 
 Concurrent callers share one refresh. A refresh masks answers with `400` or `401` erases the keychain
@@ -133,6 +134,69 @@ A refresh that returns an ID token is verified the same way as at sign-in, witho
   keeps the new tokens and the person it had.
 
 The session fetches the issuer's keys once and again when a token names a key it has not seen.
+
+## Adding a scope
+
+`beginUpgrade` asks for more scopes and keeps the person signed in:
+
+```swift
+let upgrade = try await session.beginUpgrade(to: ["catalog:admin"], redirectURI: redirectURI)
+let callback = try await WebAuthentication.signIn(
+    at: upgrade.url, callbackScheme: "catalog", ephemeral: upgrade.carriesSession
+)
+try await session.finishUpgrade(upgrade, callback: callback)
+
+guard await session.holds(["catalog:admin"]) else { return showNotAllowed() }
+```
+
+- The app keeps its registration, and the SDK adds the scopes to it.
+- The page opens signed in as the same person, through a
+  [session transfer](/build/connecting-via-sdk/#native-to-web).
+- `finishUpgrade` stores the new tokens and revokes the old refresh token.
+- A person who closes the page, or who signs in with another account, changes nothing.
+
+masks leaves out a scope the account does not hold, so check `holds` afterwards.
+
+## Approving with Face ID
+
+After one sign-in, the app can add scopes with Face ID or Touch ID and no page. Ask for it with
+`approvals`, then add the key:
+
+```swift
+let pending = try await authorization.connect(
+    issuer: issuer,
+    clientName: "Catalog on iPhone",
+    redirectURI: redirectURI,
+    scopes: ["openid", "offline_access", "catalog:read"],
+    approvals: BiometricApprover.available
+)
+```
+
+```swift
+try await session.enrollApproval(reason: "Approve new permissions on this iPhone")
+```
+
+```swift
+if await session.canApprove {
+    try await session.approve(["catalog:admin"], reason: "Manage the catalog")
+}
+```
+
+- `enrollApproval` makes a key in the Secure Enclave and asks for Face ID once to prove it. It works
+  within 15 minutes of signing in. After that it throws `approvalUnavailable` and does not ask.
+- `approve` names the reason in the Face ID prompt. It throws `scopesRefused` when the account cannot
+  have a scope, and the sign-in stays as it was.
+- The key stops working when the faces or fingerprints on the device change. When `approve` throws
+  `approvalUnavailable` or `tokenRefused`, use `beginUpgrade`.
+- `signOut` and `finishUpgrade` erase the key. Pass `approvals` to `beginUpgrade` with a `maxAge`
+  under 15 minutes to add a new one.
+
+The iOS Simulator cannot make a key that requires Face ID. There, the SDK asks for Face ID and then
+signs with a key that does not require it. Test on a device before you release.
+
+Add `NSFaceIDUsageDescription` to the app's `Info.plist`. On a masks without
+[approvals](/build/connecting-via-sdk/#approving-permissions-in-an-app), `connect` leaves the scope
+out and `canApprove` is `false`.
 
 ## Storage
 
@@ -157,6 +221,10 @@ Every error is a `MasksError`, and `errorDescription` says what happened in plai
 | `unavailable`         | The issuer's keys could not be fetched.                                                  |
 | `tokenRefused`        | The token endpoint refused the exchange or the refresh for a reason other than sign-out. |
 | `signedOut`           | The tokens no longer work, and the keychain was erased.                                  |
+| `otherPerson`         | Another account finished an upgrade. Nothing changed.                                    |
+| `scopesRefused`       | The account or the app cannot have the scopes an approval asked for.                     |
+| `approvalCancelled`   | The person cancelled Face ID or Touch ID.                                                |
+| `approvalUnavailable` | The device or the sign-in cannot approve. Open the page instead.                         |
 | `unexpectedStatus`    | Any other status, with the start of the body.                                            |
 | `decoding`            | An answer that was not the JSON the SDK expected.                                        |
 | `keychain`            | The keychain refused a read or write, with its status code.                              |

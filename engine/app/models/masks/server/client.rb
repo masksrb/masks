@@ -20,7 +20,8 @@ module Masks
         "refresh_token",
         CLIENT_CREDENTIALS,
         DeviceGrant::GRANT_TYPE,
-        Exchange::GRANT_TYPE
+        Exchange::GRANT_TYPE,
+        ApprovalKey::GRANT_TYPE
       ].freeze
       RESPONSE_TYPES = %w[code].freeze
       CHALLENGE_METHODS = %w[S256].freeze

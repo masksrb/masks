@@ -24,7 +24,8 @@ module Masks
         "forward_code" => "ForwardCode",
         "forward_session" => "ForwardSession",
         "app_password" => "AppPassword",
-        "session_transfer" => "SessionTransfer"
+        "session_transfer" => "SessionTransfer",
+        "approval_key" => "ApprovalKey"
       }.freeze
 
       self.inheritance_column = "kind"

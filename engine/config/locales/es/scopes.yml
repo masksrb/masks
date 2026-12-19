@@ -15,6 +15,7 @@ es:
     scim: "Añadir, cambiar y eliminar personas"
     signals: "Saber cuándo cambian la sesión o las credenciales de alguien"
     signup: "Crear cuentas e iniciar su sesión"
+    approve: "Permitir que esta aplicación añada permisos cuando lo apruebes con Face ID o tu huella, sin abrir esta página"
     namespace: "Todo lo que pide %{namespace}"
     generic: "%{name}"
     delegate: "Usar tu cuenta de %{provider} mientras no estás"

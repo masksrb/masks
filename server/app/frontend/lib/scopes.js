@@ -1,5 +1,5 @@
 const CONSEQUENTIAL =
-  /(:write|:command|:exec|:delete|:admin)$|^offline_access$|^masks:delegate:./;
+  /(:write|:command|:exec|:delete|:admin)$|^offline_access$|^masks:delegate:.|^masks:approve$/;
 
 function consequential(scope) {
   return CONSEQUENTIAL.test(String(scope));

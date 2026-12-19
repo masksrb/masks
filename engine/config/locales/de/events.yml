@@ -141,6 +141,9 @@ de:
         revoked: "Sitzung widerrufen"
         expired: "Sitzung abgelaufen"
         transferred: "Aus einer App angemeldet"
+      approval_key:
+        added: "Genehmigungsschlüssel einer App hinzugefügt"
+        used: "Berechtigungen in einer App genehmigt"
       notifications:
         changed: "Benachrichtigungen geändert"
       logout:

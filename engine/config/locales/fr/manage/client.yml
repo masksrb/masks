@@ -26,6 +26,7 @@ fr:
       grants:
         refresh_token: "Garde les acteurs connectés (jetons d’actualisation)"
         device_code: "Connecte des appareils sans navigateur (device code)"
+        approval: "Ajoute des permissions après Face ID ou une empreinte (approval)"
         token_exchange: "Échange un jeton contre un autre (token exchange)"
       links:
         logo_uri:

@@ -15,6 +15,7 @@ fr:
     scim: "Ajouter, modifier et supprimer des personnes"
     signals: "Être averti quand la session ou les identifiants d’une personne changent"
     signup: "Créer des comptes et les connecter"
+    approve: "Autoriser cette application à ajouter des permissions après votre accord par Face ID ou empreinte, sans ouvrir cette page"
     namespace: "Tout ce que %{namespace} demande"
     generic: "%{name}"
     delegate: "Utiliser votre compte %{provider} en votre absence"

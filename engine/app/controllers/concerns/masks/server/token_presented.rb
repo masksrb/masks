@@ -39,6 +39,18 @@ module Masks
           authenticated_client
         end
 
+        def proven!(refresh)
+          return unless refresh.bound?
+
+          proof = Proof.read!(request, url: "#{issuer.url}#{request.path_info}") if Proof.presented?(request)
+
+          unless refresh.bound_to?(proof)
+            raise Policy::Denied.new("invalid_dpop_proof", "that refresh_token is held to a key this request does not prove", status: :bad_request)
+          end
+        rescue Proof::Refused => refusal
+          raise Policy::Denied.new("invalid_dpop_proof", refusal.message, status: :bad_request)
+        end
+
         def client_denied(denial)
           render json: denial.to_h, status: denial.status
         end

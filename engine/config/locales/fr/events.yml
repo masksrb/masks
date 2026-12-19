@@ -141,6 +141,9 @@ fr:
         revoked: "Session révoquée"
         expired: "Session expirée"
         transferred: "Connexion depuis une application"
+      approval_key:
+        added: "Clé d'approbation ajoutée à une application"
+        used: "Permissions approuvées dans une application"
       notifications:
         changed: "Notifications modifiées"
       logout:

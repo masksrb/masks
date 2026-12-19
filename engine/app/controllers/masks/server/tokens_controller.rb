@@ -31,6 +31,7 @@ module Masks
             when "authorization_code" then exchange_code(req, res, client)
             when "refresh_token" then refresh(req, res, client)
             when DEVICE then redeem_device(req, res, client)
+            when ApprovalKey::GRANT_TYPE then approve(req, res, client)
             when EXCHANGE then exchange_token(req, res, client)
             when Client::CLIENT_CREDENTIALS then client_credentials(req, res, client)
             else req.unsupported_grant_type!
@@ -122,14 +123,32 @@ module Masks
             authorization_details: params[:authorization_details],
             proof: proof
           )
-          access, rotated = held.perform!(jkt: jkt)
-
-          res.access_token = Payload.new(bearer(access).merge(
-            "refresh_token" => rotated.secret,
-            "delegations" => delegated(access.actor, client, access.scopes)
-          ).compact)
+          res.access_token = Payload.new(refreshed(held, client))
         rescue Policy::Denied => denial
           req.bad_request!(denial.error.to_sym, denial.description)
+        end
+
+        def approve(req, res, client)
+          held = Approval.new(
+            client: client,
+            issuer: issuer,
+            secret: params[:refresh_token],
+            scope: req.scope,
+            assertion: params[:assertion],
+            proof: proof
+          )
+          res.access_token = Payload.new(refreshed(held, client))
+        rescue Policy::Denied => denial
+          req.bad_request!(denial.error.to_sym, denial.description)
+        end
+
+        def refreshed(held, client)
+          access, rotated = held.perform!(jkt: jkt)
+
+          bearer(access).merge(
+            "refresh_token" => rotated.secret,
+            "delegations" => delegated(access.actor, client, access.scopes)
+          ).compact
         end
 
         def member!(req, grant)

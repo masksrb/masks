@@ -116,7 +116,13 @@ module Masks
         def scope_updates
           return {} if body[:scope].blank? || @client.approved?
 
-          { allowed_scopes: Scopes.join(Client.bounded(body[:scope])) }
+          { allowed_scopes: Scopes.join(Client.bounded(body[:scope]) - unopened) }
+        end
+
+        def unopened
+          return [] if current_tenant.registers? || @client.scope_list.include?(Scopes::APPROVE)
+
+          [ Scopes::APPROVE ]
         end
 
         def refused

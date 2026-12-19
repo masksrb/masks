@@ -24,11 +24,15 @@ public struct Authorization: Sendable {
     }
 
     public func connect(issuer url: URL, clientName: String, redirectURI: URL, scopes: [String], resource: URL? = nil,
-                        maxAge: TimeInterval? = nil, loginHint: String? = nil) async throws -> Pending {
+                        maxAge: TimeInterval? = nil, loginHint: String? = nil, approvals: Bool = false) async throws -> Pending {
         let issuer = try await Discovery(transport: transport).issuer(url)
-        let client = try await Registration(transport: transport).register(with: issuer, name: clientName, redirectURI: redirectURI, scopes: scopes)
+        let approves = approvals && issuer.approvalKeyEndpoint != nil
+        let client = try await Registration(transport: transport).register(
+            with: issuer, name: clientName, redirectURI: redirectURI, scopes: scopes + (approves ? [ApprovalAssertion.scope] : []),
+            grantTypes: Registration.grantTypes + (approves ? [ApprovalAssertion.grantType] : []))
+        let allowed = approves ? Registered(scope: client.scope).allowed(of: [ApprovalAssertion.scope]) : []
 
-        return begin(issuer: issuer, client: client, redirectURI: redirectURI, scopes: scopes, resource: resource, maxAge: maxAge,
+        return begin(issuer: issuer, client: client, redirectURI: redirectURI, scopes: scopes + allowed, resource: resource, maxAge: maxAge,
                      loginHint: loginHint)
     }
 

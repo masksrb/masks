@@ -27,20 +27,6 @@ module Masks
         response.headers["Cache-Control"] = "no-store"
         render json: { "session_transfer_token" => transfer.secret, "expires_in" => transfer.expires_in }
       end
-
-      private
-
-        def proven!(refresh)
-          return unless refresh.bound?
-
-          proof = Proof.read!(request, url: "#{issuer.url}#{request.path_info}") if Proof.presented?(request)
-
-          unless refresh.bound_to?(proof)
-            raise Policy::Denied.new("invalid_dpop_proof", "that refresh_token is held to a key this request does not prove", status: :bad_request)
-          end
-        rescue Proof::Refused => refusal
-          raise Policy::Denied.new("invalid_dpop_proof", refusal.message, status: :bad_request)
-        end
     end
   end
 end

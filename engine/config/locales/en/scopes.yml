@@ -15,6 +15,7 @@ en:
     scim: "Add, change and remove people"
     signals: "Hear when someone's session or credentials change"
     signup: "Create accounts and sign them in"
+    approve: "Let this app add permissions after you approve with Face ID or a fingerprint, without opening this page"
     namespace: "Everything %{namespace} asks for"
     generic: "%{name}"
     delegate: "Use your %{provider} account while you are away"

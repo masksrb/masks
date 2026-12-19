@@ -108,6 +108,8 @@ module Masks
       APP_PASSWORD_REVOKED = "app_password.revoked".freeze
       SSH_KEY_ADDED = "ssh_key.added".freeze
       SSH_KEY_REMOVED = "ssh_key.removed".freeze
+      APPROVAL_KEY_ADDED = "approval_key.added".freeze
+      APPROVAL_KEY_USED = "approval_key.used".freeze
 
       CLIENT_CREATED = "client.created".freeze
       CLIENT_REGISTERED = "client.registered".freeze

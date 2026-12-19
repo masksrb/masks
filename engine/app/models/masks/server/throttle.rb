@@ -41,6 +41,7 @@ module Masks
         Budget.new(name: :device_authorization, to: 60, within: 1.minute, variable: "MASKS_DEVICE_AUTHORIZATION_LIMIT", about: "Device authorization requests from one IP address."),
         Budget.new(name: :introspection, to: 120, within: 1.minute, variable: "MASKS_INTROSPECTION_LIMIT", about: "Token introspections from one IP address."),
         Budget.new(name: :session_transfer, to: 30, within: 1.minute, variable: "MASKS_SESSION_TRANSFER_LIMIT", about: "Session transfers from one IP address."),
+        Budget.new(name: :approval_key, to: 30, within: 1.minute, variable: "MASKS_APPROVAL_KEY_LIMIT", about: "Approval keys added from one IP address."),
         Budget.new(name: :signup, to: 60, within: 1.minute, variable: "MASKS_SIGNUP_LIMIT", about: "Accounts one client creates through the signup endpoint. Counted by client ID, or by IP address when the request names no client."),
         Budget.new(name: :revocation, to: 120, within: 1.minute, variable: "MASKS_REVOCATION_LIMIT", about: "Token revocations from one IP address."),
         Budget.new(name: :saml, to: 60, within: 1.minute, variable: "MASKS_SAML_LIMIT", about: "SAML sign-in and logout requests from one IP address."),

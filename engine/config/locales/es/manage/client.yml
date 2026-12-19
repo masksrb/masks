@@ -26,6 +26,7 @@ es:
       grants:
         refresh_token: "Mantiene la sesión iniciada de los actores (tokens de actualización)"
         device_code: "Inicia sesión en dispositivos sin navegador (device code)"
+        approval: "Añade permisos con Face ID o una huella (approval)"
         token_exchange: "Cambia un token por otro (token exchange)"
       links:
         logo_uri:

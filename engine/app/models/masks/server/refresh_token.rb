@@ -19,7 +19,7 @@ module Masks
 
       def revoke!
         transaction do
-          super + family.where(kind: AccessToken.sti_name).live.update_all(consumed_at: Time.current, updated_at: Time.current)
+          super + family.where(kind: [ AccessToken.sti_name, ApprovalKey.sti_name ]).live.update_all(consumed_at: Time.current, updated_at: Time.current)
         end
       end
     end

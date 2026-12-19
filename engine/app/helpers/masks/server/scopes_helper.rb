@@ -1,7 +1,7 @@
 module Masks
   module Server
     module ScopesHelper
-      CONSEQUENTIAL = /(:write|:command|:exec|:delete|:admin)\z|\Aoffline_access\z|\Amasks:manage(:[a-z]+)?\z|\Amasks:delegate:./
+      CONSEQUENTIAL = /(:write|:command|:exec|:delete|:admin)\z|\Aoffline_access\z|\Amasks:manage(:[a-z]+)?\z|\Amasks:delegate:.|\Amasks:approve\z/
 
       SEEN = [
         Scopes::OPENID, Scopes::PROFILE, Scopes::EMAIL,

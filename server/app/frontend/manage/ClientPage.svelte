@@ -133,6 +133,7 @@
     ["refresh_token", t("client.grants.refresh_token")],
     ["urn:ietf:params:oauth:grant-type:device_code", t("client.grants.device_code")],
     ["urn:ietf:params:oauth:grant-type:token-exchange", t("client.grants.token_exchange")],
+    ["urn:masks:params:oauth:grant-type:approval", t("client.grants.approval")],
   ];
 
   const LINKS = [

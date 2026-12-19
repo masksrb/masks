@@ -180,6 +180,7 @@ module Masks
           "masks_protocol_version" => Masks::PROTOCOL_VERSION,
           "revocation_endpoint" => "#{url}/revoke",
           "session_transfer_endpoint" => "#{url}/session_transfer",
+          "approval_key_endpoint" => "#{url}/approval_keys",
           "signup_endpoint" => "#{url}/signup",
           "introspection_endpoint" => "#{url}/introspect",
           "end_session_endpoint" => "#{url}/logout",
