@@ -463,6 +463,9 @@ jobs:
         run: gem build masks-client.gemspec
       - name: The browser package
         working-directory: web
+      - name: The server gem
+        working-directory: engine
+        run: gem build masks.gemspec
         run: npm ci && npm run build
       - name: The server image
         uses: docker/build-push-action@v7
@@ -502,6 +505,8 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go/go.mod
+      - name: The last release's data, migrated and signed in to by this image
+        run: ./dev upgrade masks:ci
           cache-dependency-path: go/go.sum
       - uses: astral-sh/setup-uv@v10.4.2
         with:

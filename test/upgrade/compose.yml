@@ -1,0 +1,14 @@
+name: masks-upgrade
+
+services:
+  masks:
+    image: ${MASKS_IMAGE:-masks:dev}
+    environment:
+      MASKS_SETUP_TOKEN: ${MASKS_UPGRADE_TOKEN:-upgrade-setup-token-not-for-real-use}
+    ports:
+      - "127.0.0.1:${MASKS_UPGRADE_PORT:-5560}:3000"
+    volumes:
+      - storage:/rails/storage
+
+volumes:
+  storage:

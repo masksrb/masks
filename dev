@@ -26,6 +26,7 @@ USAGE = <<~TEXT
     test [suite]   unit, integration, provider, sqlite, mysql, engine, client, web, conformance
     image [build]  run the production image the way it deploys, and check it
     first-sign-in [image]  time a fresh image to its first signed-in account
+    upgrade [image]        start the last release, then this image on the same data, and sign in
     live [image] [--only ruby,go]  run every SDK against a real masks from the image
     template [--keep] [--sqlite | --mysql]  make an app from the Rails template, boot it, and sign in
     conformance    up | run | logs | down | plans
@@ -504,6 +505,7 @@ when "template" then exec("ruby", File.join(ROOT, "test", "template", "run.rb"),
 when "test" then test(ARGV)
 when "conformance" then conformance(ARGV) || exit(1)
 when "reference" then reference
+when "upgrade" then exec("ruby", File.join(ROOT, "test", "upgrade", "run.rb"), *ARGV)
 when "fmt" then fmt(ARGV)
 else usage
 end
