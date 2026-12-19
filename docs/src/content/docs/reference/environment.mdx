@@ -377,6 +377,7 @@ credentials in code. See [Python apps](/reference/python/) and [Go apps](/refere
 | --- | --- | --- |
 | `MASKS_SERVER_ROOT` | `/rails` | Where the provider suite finds the Server-mode app's built test assets. The suite uses them for the test Engine-mode app it boots. |
 | `TEST_ENV_NUMBER` | none | Added to the test database names, such as `masks_test2`. A second test run then uses its own database. |
+| `MYSQL_VERSION` | `8.4` | The version of MySQL that `./dev test mysql` runs against. CI runs the suite on `8.4` and `26.10`. |
 | `CI` | unset | Loads the whole app up front in tests, as production does. It also makes `./dev test` use `compose.test.ci.yml`. |
 | `RUBOCOP_FORMAT` | `progress` | The RuboCop output format for `./dev fmt --check`. |
 | `SUITE_REF` | `release-v5.2.4` | The git tag of the OpenID conformance suite that `./dev conformance` checks out. |
