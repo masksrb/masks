@@ -58,7 +58,7 @@ end
 
 | Argument         |                                                                                   |
 | ---------------- | --------------------------------------------------------------------------------- |
-| A path           | Covers itself and everything under it, by whole segments. `/admin` covers `/admin/users` and leaves `/administrators` alone. |
+| A path           | Covers itself and everything under it, by whole segments, with any format. `/admin` covers `/admin/users` and `/admin.json`, and leaves `/administrators` alone. |
 | `*` in a path    | One segment.                                                                      |
 | `with: :session` | The default. A page request goes to the sign-in page and comes back. Any other request gets 401. |
 | `with: :token`   | Wants a live access token in the `Authorization` header.                          |
@@ -68,8 +68,14 @@ A route mask runs ahead of the file server and the router, so it also covers a m
 files under `public/`. A mask over the path masks is mounted at, or over its assets, is ignored,
 so the sign-in page stays reachable.
 
-Masks stack. A request passes every mask on its way in, so a controller under a masked path that
-adds `mask` or a `before_action` of its own runs after the route's check.
+Masks stack:
+
+- A path under two route masks needs the scopes of both, in whichever order they are written.
+- The mask with the longest path decides between a session and a token. With `mask "/"` and
+  `mask "/api", with: :token`, a path under `/api` takes a token. A named segment goes before a `*`,
+  and the first of two masks on the same path decides.
+- A controller under a masked path that adds `mask` or a `before_action` of its own runs after the
+  route's check.
 
 ## The request environment
 

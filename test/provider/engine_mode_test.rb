@@ -280,6 +280,56 @@ end
     assert_response :forbidden
   end
 
+  test "a path under two masks needs the scopes of both, whichever comes first" do
+    actor = create_actor
+    sign_in(actor)
+
+    { "reports" => :forbidden, "billing" => :forbidden, "reports billing" => :success }.each do |scopes, status|
+      Masks::Server::Tenancy.switch(tenant) { actor.update!(scopes: scopes) }
+
+      get "/staff/billing"
+
+      assert_response status, scopes
+    end
+  end
+
+  test "a token path under a session path takes a token, and a session does not pass it" do
+    actor = create_actor
+    token = mint(actor, scopes: "openid read")
+
+    get "/private/api", headers: { "Authorization" => "Bearer #{token.jwt}" }
+    assert_response :success
+
+    sign_in(actor)
+
+    get "/private/api"
+    assert_response :unauthorized
+  end
+
+  test "the deepest mask says what a path wants, and a named segment goes before a star" do
+    wants = lambda do |path, *masks|
+      rules = masks.map { |pattern, with| Masks::Routes::Rule.build([ pattern ], with: with, scope: nil) }
+      Masks::Routes::Rule.stack(rules, path)&.with
+    end
+
+    assert_equal :token, wants.call("/api/things", [ "/", :session ], [ "/api", :token ])
+    assert_equal :token, wants.call("/api/things", [ "/api", :token ], [ "/", :session ])
+    assert_equal :session, wants.call("/api/docs", [ "/api/*", :token ], [ "/api/docs", :session ])
+    assert_equal :token, wants.call("/api", [ "/api", :token ], [ "/api", :session ])
+    assert_nil wants.call("/elsewhere", [ "/api", :token ])
+  end
+
+  test "a masked path covers the same path with a format" do
+    get "/private.json"
+    assert_response :redirect
+
+    get "/api.json"
+    assert_response :unauthorized
+
+    get "/staff/billing.json", env: { "masks.actor" => create_actor }
+    assert_response :forbidden
+  end
+
   test "a request that does not want a page gets 401 instead of a redirect" do
     get "/private", headers: { "Accept" => "application/json" }
 

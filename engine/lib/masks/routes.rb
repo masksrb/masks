@@ -4,28 +4,50 @@ module Masks
     TOKEN = "masks.token".freeze
     WITH = %i[session token].freeze
     ASSETS = %w[/masks-assets /masks-public].freeze
+    SIGN_IN_FIRST = "Sign in first.".freeze
+
+    Pattern = Data.define(:regexp, :depth) do
+      def self.compile(pattern)
+        path = pattern.to_s
+        raise ArgumentError, "a mask path starts with /, not #{pattern.inspect}" unless path.start_with?("/")
+
+        return new(regexp: %r{\A/}, depth: [ 0, 0 ]) if path.delete("/").empty?
+
+        segments = path.chomp("/").split("/", -1).drop(1)
+        matchers = segments.map { |segment| segment == "*" ? "[^/]+" : Regexp.escape(segment) }
+
+        new(regexp: %r{\A/#{matchers.join('/')}(?:[/.]|\z)}, depth: [ segments.size, segments.count { |segment| segment != "*" } ])
+      end
+
+      def match?(path)
+        regexp.match?(path)
+      end
+    end
 
     Rule = Data.define(:patterns, :with, :scope) do
       def self.build(patterns, with:, scope:)
         raise ArgumentError, "mask needs at least one path" if patterns.empty?
         raise ArgumentError, "mask with: must be one of #{WITH.join(', ')}" unless WITH.include?(with)
 
-        new(patterns: patterns.map { |pattern| compile(pattern) }, with: with, scope: Server::Scopes.list(scope))
+        new(patterns: patterns.map { |pattern| Pattern.compile(pattern) }, with: with, scope: Server::Scopes.list(scope))
       end
 
-      def self.compile(pattern)
-        path = pattern.to_s
-        raise ArgumentError, "a mask path starts with /, not #{pattern.inspect}" unless path.start_with?("/")
+      def self.stack(rules, path)
+        matching = rules.select { |rule| rule.matches?(path) }
+        return nil if matching.empty?
 
-        return %r{\A/} if path.delete("/").empty?
+        deepest = matching.map { |rule| rule.depth(path) }.max
+        decisive = matching.find { |rule| rule.depth(path) == deepest }
 
-        segments = path.chomp("/").split("/", -1).drop(1).map { |segment| segment == "*" ? "[^/]+" : Regexp.escape(segment) }
-
-        %r{\A/#{segments.join('/')}(?:/|\z)}
+        new(patterns: decisive.patterns, with: decisive.with, scope: matching.flat_map(&:scope).uniq)
       end
 
       def matches?(path)
         patterns.any? { |pattern| pattern.match?(path) }
+      end
+
+      def depth(path)
+        patterns.select { |pattern| pattern.match?(path) }.map(&:depth).max
       end
     end
 
@@ -55,6 +77,13 @@ module Masks
 
       def mount_for(request)
         mounts_for(request).first&.first
+      end
+
+      def page_request?(request)
+        return false unless request.get? && !request.xhr?
+
+        accept = request.headers["Accept"].to_s
+        accept.blank? || accept.include?("text/html") || accept.include?("*/*")
       end
 
       def app_origin(request)
@@ -98,7 +127,7 @@ module Masks
           return nil if ASSETS.any? { |prefix| under?(path, prefix) }
           return nil if mounts_for(request).any? { |mount, _route| under?(path, mount) }
 
-          routes.masks.find { |rule| rule.matches?(path) }
+          Rule.stack(routes.masks, path)
         end
 
         def canonical(path_info)
@@ -124,19 +153,12 @@ module Masks
             return admit_actor(request, rule)
           end
 
-          return [ 401, { "content-type" => "text/plain" }, [ "Sign in first." ] ] unless page_request?(request)
+          return [ 401, { "content-type" => "text/plain" }, [ SIGN_IN_FIRST ] ] unless Routes.page_request?(request)
 
           login = login_url(request)
-          return [ 401, { "content-type" => "text/plain" }, [ "Sign in first." ] ] if login.nil?
+          return [ 401, { "content-type" => "text/plain" }, [ SIGN_IN_FIRST ] ] if login.nil?
 
           [ 302, { "location" => login, "content-type" => "text/plain" }, [ "" ] ]
-        end
-
-        def page_request?(request)
-          return false unless request.get? && !request.xhr?
-
-          accept = request.headers["Accept"].to_s
-          accept.blank? || accept.include?("text/html") || accept.include?("*/*")
         end
 
         def admit_token(request, rule)
