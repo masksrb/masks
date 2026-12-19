@@ -32,7 +32,8 @@ To run a query, send it to your own server's `/manage/graphql`.
 
 | Field | Type | Description |
 | --- | --- | --- |
-| `viewer` | [`Actor!`](#actor) |  |
+| `viewer` | [`Actor`](#actor) | The person whose token this is. Null when a client signed in as itself. |
+| `viewerClient` | [`Client`](#client) | The client that signed in as itself. Null when a person signed in. |
 | `manageLevels` | `[String!]!` | What the viewer's token may do here: read, support, security, and owner. |
 | `tenant` | [`Tenant!`](#tenant) |  |
 | `actors`<br />`search: String`<br />`activated: Boolean`<br />`holds: String`<br />`pendingApproval: Boolean`<br />`recoveryRequested: Boolean`<br />`suspended: Boolean`<br />`afterId: ID`<br />`limit: Int` | [`[Actor!]!`](#actor) |  |
@@ -77,12 +78,15 @@ To run a query, send it to your own server's `/manage/graphql`.
 | `release` | [`Release`](#release) | The newest release when it is newer than this server. Null while the server is current, or while MASKS_RELEASE_CHECK is off. |
 | `provisioningTokens` | [`[ProvisioningToken!]!`](#provisioningtoken) |  |
 | `scimBaseUrl` | `String!` |  |
+| `profileFields` | [`[ProfileField!]!`](#profilefield) | The fields this tenant keeps about each actor, beyond the standard profile. |
 | `ldapCredentials` | [`[LdapCredential!]!`](#ldapcredential) |  |
 | `ldapBaseDn` | `String!` | The base DN of this tenant's LDAP directory. |
 | `ldapPort` | `Int!` | The port masks serves LDAP on. |
 | `ldapTls` | `Boolean!` | Whether that port speaks LDAPS. |
 | `ldapLocalOnly` | `Boolean!` | Whether the directory answers only on the server's own machine, since it has no certificate and MASKS_LDAP_PLAINTEXT is not set. |
 | `captchaServices` | [`[CaptchaService!]!`](#captchaservice) | The captcha services masks can ask a person to pass before signing in or signing up. |
+| `passkeyModels` | [`[PasskeyModel!]!`](#passkeymodel) | The authenticator models whose attestation this server can verify, from the stored FIDO metadata. |
+| `passkeyLockout`<br />`policy: ID`<br />`organization: ID`<br />`firstFactors: [String!]`<br />`passkeyAttestation: Boolean`<br />`passkeyModels: [String!]`<br />`refuseCompromisedPasskeys: Boolean`<br />`everyone: Boolean` | [`PasskeyLockout!`](#passkeylockout) | Who a policy's passkey rules would refuse. Arguments left out keep the policy's saved settings. |
 
 ## Mutations
 
@@ -95,7 +99,7 @@ To run a query, send it to your own server's `/manage/graphql`.
 | `resendInvitation`<br />`uuid: ID!` | [`ResendInvitationPayload`](#resendinvitationpayload) |  |
 | `resetPassword`<br />`uuid: ID!` | [`ResetPasswordPayload`](#resetpasswordpayload) |  |
 | `verifyEmail`<br />`uuid: ID!` | [`VerifyEmailPayload`](#verifyemailpayload) |  |
-| `updateActor`<br />`uuid: ID!`<br />`nickname: String`<br />`email: String`<br />`phone: String`<br />`name: String`<br />`givenName: String`<br />`familyName: String`<br />`middleName: String`<br />`profileUrl: String`<br />`pictureUrl: String`<br />`websiteUrl: String`<br />`gender: String`<br />`birthdate: String`<br />`zoneinfo: String`<br />`locale: String` | [`UpdateActorPayload`](#updateactorpayload) |  |
+| `updateActor`<br />`uuid: ID!`<br />`nickname: String`<br />`email: String`<br />`phone: String`<br />`name: String`<br />`givenName: String`<br />`familyName: String`<br />`middleName: String`<br />`profileUrl: String`<br />`pictureUrl: String`<br />`websiteUrl: String`<br />`gender: String`<br />`birthdate: String`<br />`zoneinfo: String`<br />`locale: String`<br />`profileValues: JSON`<br />`uidNumber: Int`<br />`gidNumber: Int`<br />`homeDirectory: String`<br />`loginShell: String` | [`UpdateActorPayload`](#updateactorpayload) |  |
 | `approveActor`<br />`uuid: ID!` | [`ApproveActorPayload`](#approveactorpayload) |  |
 | `setActorScopes`<br />`uuid: ID!`<br />`scopes: [String!]!` | [`SetActorScopesPayload`](#setactorscopespayload) |  |
 | `signOutActor`<br />`uuid: ID!` | [`SignOutActorPayload`](#signoutactorpayload) |  |
@@ -110,8 +114,12 @@ To run a query, send it to your own server's `/manage/graphql`.
 | `disableAuthenticator`<br />`uuid: ID!` | [`DisableAuthenticatorPayload`](#disableauthenticatorpayload) |  |
 | `resetSecondFactors`<br />`uuid: ID!` | [`ResetSecondFactorsPayload`](#resetsecondfactorspayload) |  |
 | `dismissRecovery`<br />`uuid: ID!` | [`DismissRecoveryPayload`](#dismissrecoverypayload) |  |
+| `createProfileField`<br />`key: String!`<br />`name: String!`<br />`description: String`<br />`multiple: Boolean`<br />`selfService: Boolean` | [`CreateProfileFieldPayload`](#createprofilefieldpayload) |  |
+| `updateProfileField`<br />`key: String!`<br />`name: String`<br />`description: String`<br />`multiple: Boolean`<br />`selfService: Boolean` | [`UpdateProfileFieldPayload`](#updateprofilefieldpayload) |  |
+| `deleteProfileField`<br />`key: String!` | [`DeleteProfileFieldPayload`](#deleteprofilefieldpayload) |  |
+| `removeSshKey`<br />`uuid: ID!`<br />`id: ID!` | [`RemoveSshKeyPayload`](#removesshkeypayload) |  |
 | `createGroup`<br />`source: String`<br />`rule: [GroupConditionInput!]`<br />`providerKey: String`<br />`upstreamGroup: String`<br />`parentLabels: [String!]`<br />`key: String!`<br />`name: String!` | [`CreateGroupPayload`](#creategrouppayload) |  |
-| `updateGroup`<br />`source: String`<br />`rule: [GroupConditionInput!]`<br />`providerKey: String`<br />`upstreamGroup: String`<br />`parentLabels: [String!]`<br />`key: String!`<br />`name: String` | [`UpdateGroupPayload`](#updategrouppayload) |  |
+| `updateGroup`<br />`source: String`<br />`rule: [GroupConditionInput!]`<br />`providerKey: String`<br />`upstreamGroup: String`<br />`parentLabels: [String!]`<br />`key: String!`<br />`name: String`<br />`gidNumber: Int` | [`UpdateGroupPayload`](#updategrouppayload) |  |
 | `deleteGroup`<br />`key: String!` | [`DeleteGroupPayload`](#deletegrouppayload) |  |
 | `addGroupMember`<br />`key: String!`<br />`uuid: ID!` | [`AddGroupMemberPayload`](#addgroupmemberpayload) |  |
 | `removeGroupMember`<br />`key: String!`<br />`uuid: ID!` | [`RemoveGroupMemberPayload`](#removegroupmemberpayload) |  |
@@ -124,11 +132,11 @@ To run a query, send it to your own server's `/manage/graphql`.
 | `removeAvatar`<br />`uuid: ID!` | [`RemoveAvatarPayload`](#removeavatarpayload) |  |
 | `uploadTenantLogo`<br />`logo: Upload!` | [`UploadTenantLogoPayload`](#uploadtenantlogopayload) |  |
 | `removeTenantLogo` | [`RemoveTenantLogoPayload`](#removetenantlogopayload) |  |
-| `createClient`<br />`name: String!`<br />`grantTypes: [String!]`<br />`redirectUris: [String!]`<br />`postLogoutRedirectUris: [String!]`<br />`resources: [String!]`<br />`requiredScopes: [String!]`<br />`allowedScopes: [String!]`<br />`tokenEndpointAuthMethod: String`<br />`dpopBoundAccessTokens: Boolean`<br />`jwks: JSON`<br />`jwksUri: String`<br />`requireSignedRequestObject: Boolean` | [`CreateClientPayload`](#createclientpayload) |  |
+| `createClient`<br />`name: String!`<br />`grantTypes: [String!]`<br />`redirectUris: [String!]`<br />`postLogoutRedirectUris: [String!]`<br />`resources: [String!]`<br />`requiredScopes: [String!]`<br />`allowedScopes: [String!]`<br />`manageRoles: [String!]`<br />`tokenEndpointAuthMethod: String`<br />`dpopBoundAccessTokens: Boolean`<br />`jwks: JSON`<br />`jwksUri: String`<br />`requireSignedRequestObject: Boolean` | [`CreateClientPayload`](#createclientpayload) |  |
 | `addApp`<br />`preset: ID!`<br />`baseUrl: String!`<br />`name: String`<br />`slug: String` | [`AddAppPayload`](#addapppayload) |  |
 | `createSamlApplication`<br />`name: String!`<br />`entityId: String!`<br />`acsUrls: [String!]!`<br />`certificate: String`<br />`nameIdFormat: String`<br />`requestsSigned: Boolean`<br />`idpInitiated: Boolean`<br />`attributes: JSON`<br />`sloUrl: String` | [`CreateSamlApplicationPayload`](#createsamlapplicationpayload) |  |
 | `readSamlApplicationMetadata`<br />`xml: String!` | [`ReadSamlApplicationMetadataPayload`](#readsamlapplicationmetadatapayload) |  |
-| `updateClient`<br />`clientId: ID!`<br />`name: String`<br />`grantTypes: [String!]`<br />`redirectUris: [String!]`<br />`postLogoutRedirectUris: [String!]`<br />`resources: [String!]`<br />`requiredScopes: [String!]`<br />`allowedScopes: [String!]`<br />`subjectType: String`<br />`dpopBoundAccessTokens: Boolean`<br />`sectorIdentifierUri: String`<br />`backchannelLogoutUri: String`<br />`backchannelLogoutSessionRequired: Boolean`<br />`requirePushedAuthorizationRequests: Boolean`<br />`jwks: JSON`<br />`jwksUri: String`<br />`requireSignedRequestObject: Boolean`<br />`tokenEndpointAuthMethod: String`<br />`idTokenSignedResponseAlg: String`<br />`accessTokenSignedResponseAlg: String`<br />`samlEntityId: String`<br />`samlCertificate: String`<br />`samlNameIdFormat: String`<br />`samlRequestsSigned: Boolean`<br />`samlIdpInitiated: Boolean`<br />`samlAttributes: JSON`<br />`samlSloUrl: String`<br />`consentRequired: Boolean`<br />`appPasswords: Boolean`<br />`accessTokenLifetime: Int`<br />`refreshTokenLifetime: Int`<br />`refreshTokenAbsoluteLifetime: Int`<br />`allowedGroups: [String!]`<br />`forwardAuthRules: JSON`<br />`signInPolicy: ID`<br />`clientUri: String`<br />`logoUri: String`<br />`tosUri: String`<br />`policyUri: String`<br />`consentLifetime: Int`<br />`authorizationDetailsTypes: [String!]`<br />`authorizationDetailsSchemas: JSON` | [`UpdateClientPayload`](#updateclientpayload) |  |
+| `updateClient`<br />`clientId: ID!`<br />`name: String`<br />`grantTypes: [String!]`<br />`redirectUris: [String!]`<br />`postLogoutRedirectUris: [String!]`<br />`resources: [String!]`<br />`requiredScopes: [String!]`<br />`allowedScopes: [String!]`<br />`manageRoles: [String!]`<br />`subjectType: String`<br />`dpopBoundAccessTokens: Boolean`<br />`sectorIdentifierUri: String`<br />`backchannelLogoutUri: String`<br />`backchannelLogoutSessionRequired: Boolean`<br />`requirePushedAuthorizationRequests: Boolean`<br />`jwks: JSON`<br />`jwksUri: String`<br />`requireSignedRequestObject: Boolean`<br />`tokenEndpointAuthMethod: String`<br />`idTokenSignedResponseAlg: String`<br />`accessTokenSignedResponseAlg: String`<br />`samlEntityId: String`<br />`samlCertificate: String`<br />`samlNameIdFormat: String`<br />`samlRequestsSigned: Boolean`<br />`samlIdpInitiated: Boolean`<br />`samlAttributes: JSON`<br />`samlSloUrl: String`<br />`consentRequired: Boolean`<br />`appPasswords: Boolean`<br />`accessTokenLifetime: Int`<br />`refreshTokenLifetime: Int`<br />`refreshTokenAbsoluteLifetime: Int`<br />`allowedGroups: [String!]`<br />`forwardAuthRules: JSON`<br />`releasedFields: JSON`<br />`signInPolicy: ID`<br />`clientUri: String`<br />`logoUri: String`<br />`tosUri: String`<br />`policyUri: String`<br />`consentLifetime: Int`<br />`authorizationDetailsTypes: [String!]`<br />`authorizationDetailsSchemas: JSON` | [`UpdateClientPayload`](#updateclientpayload) |  |
 | `rotateClientSecret`<br />`clientId: ID!`<br />`expiresIn: Int` | [`RotateClientSecretPayload`](#rotateclientsecretpayload) |  |
 | `archiveClient`<br />`clientId: ID!` | [`ArchiveClientPayload`](#archiveclientpayload) |  |
 | `unenrollClient`<br />`clientId: ID!` | [`UnenrollClientPayload`](#unenrollclientpayload) |  |
@@ -151,9 +159,9 @@ To run a query, send it to your own server's `/manage/graphql`.
 | `blockDevices`<br />`ids: [ID!]`<br />`agent: String`<br />`refuse: Boolean` | [`BlockDevicesPayload`](#blockdevicespayload) |  |
 | `unblockDevices`<br />`ids: [ID!]!` | [`UnblockDevicesPayload`](#unblockdevicespayload) |  |
 | `signOutDevice`<br />`id: ID!` | [`SignOutDevicePayload`](#signoutdevicepayload) |  |
-| `updateTenant`<br />`name: String`<br />`dynamicClientScopes: [String!]`<br />`dynamicRegistration: String`<br />`signingAlgorithm: String`<br />`pkceRequired: Boolean`<br />`namedBy: String`<br />`browsersOnly: Boolean`<br />`blockedAgents: String`<br />`signInPolicy: ID`<br />`suspendAfter: Int`<br />`deleteAfter: Int`<br />`riskyNetworks: String`<br />`eventRetentionDays: Int`<br />`ldapEnabled: Boolean`<br />`ldapPasswordOnly: Boolean`<br />`accentColor: String`<br />`keyRotationDays: Int`<br />`invitationLifetime: Int`<br />`organizationInvitationLifetime: Int`<br />`passwordResetLifetime: Int`<br />`emailVerificationLifetime: Int` | [`UpdateTenantPayload`](#updatetenantpayload) |  |
-| `createSignInPolicy`<br />`name: String`<br />`signup: Boolean`<br />`nickname: String`<br />`email: String`<br />`emailVerified: Boolean`<br />`phone: String`<br />`phoneVerified: Boolean`<br />`passwordMinimum: Int`<br />`refuseCommonPasswords: Boolean`<br />`passwordRequired: Boolean`<br />`firstFactors: [String!]`<br />`secondFactors: [String!]`<br />`secondFactorRequired: Boolean`<br />`appsRequireSecondFactor: Boolean`<br />`refuseBreachedPasswords: Boolean`<br />`proofOfWork: Int`<br />`captcha: String`<br />`riskStepUpAt: Int`<br />`riskRefuseAt: Int`<br />`sessionLifetime: Int`<br />`sessionIdleTimeout: Int`<br />`emailDomains: [String!]`<br />`providers: [String!]`<br />`everyProvider: Boolean`<br />`confirmation: String`<br />`hidden: Boolean`<br />`signupScopes: [String!]`<br />`key: ID!` | [`CreateSignInPolicyPayload`](#createsigninpolicypayload) |  |
-| `updateSignInPolicy`<br />`name: String`<br />`signup: Boolean`<br />`nickname: String`<br />`email: String`<br />`emailVerified: Boolean`<br />`phone: String`<br />`phoneVerified: Boolean`<br />`passwordMinimum: Int`<br />`refuseCommonPasswords: Boolean`<br />`passwordRequired: Boolean`<br />`firstFactors: [String!]`<br />`secondFactors: [String!]`<br />`secondFactorRequired: Boolean`<br />`appsRequireSecondFactor: Boolean`<br />`refuseBreachedPasswords: Boolean`<br />`proofOfWork: Int`<br />`captcha: String`<br />`riskStepUpAt: Int`<br />`riskRefuseAt: Int`<br />`sessionLifetime: Int`<br />`sessionIdleTimeout: Int`<br />`emailDomains: [String!]`<br />`providers: [String!]`<br />`everyProvider: Boolean`<br />`confirmation: String`<br />`hidden: Boolean`<br />`signupScopes: [String!]`<br />`key: ID!` | [`UpdateSignInPolicyPayload`](#updatesigninpolicypayload) |  |
+| `updateTenant`<br />`input: TenantInput!` | [`UpdateTenantPayload`](#updatetenantpayload) |  |
+| `createSignInPolicy`<br />`name: String`<br />`signup: Boolean`<br />`nickname: String`<br />`email: String`<br />`emailVerified: Boolean`<br />`phone: String`<br />`phoneVerified: Boolean`<br />`passwordMinimum: Int`<br />`refuseCommonPasswords: Boolean`<br />`passwordRequired: Boolean`<br />`firstFactors: [String!]`<br />`secondFactors: [String!]`<br />`secondFactorRequired: Boolean`<br />`appsRequireSecondFactor: Boolean`<br />`refuseBreachedPasswords: Boolean`<br />`proofOfWork: Int`<br />`captcha: String`<br />`riskStepUpAt: Int`<br />`riskRefuseAt: Int`<br />`sessionLifetime: Int`<br />`sessionIdleTimeout: Int`<br />`emailDomains: [String!]`<br />`providers: [String!]`<br />`everyProvider: Boolean`<br />`confirmation: String`<br />`hidden: Boolean`<br />`signupScopes: [String!]`<br />`passkeyAttestation: Boolean`<br />`passkeyModels: [String!]`<br />`refuseCompromisedPasskeys: Boolean`<br />`key: ID!` | [`CreateSignInPolicyPayload`](#createsigninpolicypayload) |  |
+| `updateSignInPolicy`<br />`name: String`<br />`signup: Boolean`<br />`nickname: String`<br />`email: String`<br />`emailVerified: Boolean`<br />`phone: String`<br />`phoneVerified: Boolean`<br />`passwordMinimum: Int`<br />`refuseCommonPasswords: Boolean`<br />`passwordRequired: Boolean`<br />`firstFactors: [String!]`<br />`secondFactors: [String!]`<br />`secondFactorRequired: Boolean`<br />`appsRequireSecondFactor: Boolean`<br />`refuseBreachedPasswords: Boolean`<br />`proofOfWork: Int`<br />`captcha: String`<br />`riskStepUpAt: Int`<br />`riskRefuseAt: Int`<br />`sessionLifetime: Int`<br />`sessionIdleTimeout: Int`<br />`emailDomains: [String!]`<br />`providers: [String!]`<br />`everyProvider: Boolean`<br />`confirmation: String`<br />`hidden: Boolean`<br />`signupScopes: [String!]`<br />`passkeyAttestation: Boolean`<br />`passkeyModels: [String!]`<br />`refuseCompromisedPasskeys: Boolean`<br />`key: ID!` | [`UpdateSignInPolicyPayload`](#updatesigninpolicypayload) |  |
 | `archiveSignInPolicy`<br />`key: ID!` | [`ArchiveSignInPolicyPayload`](#archivesigninpolicypayload) |  |
 | `restoreSignInPolicy`<br />`key: ID!` | [`RestoreSignInPolicyPayload`](#restoresigninpolicypayload) |  |
 | `createSender`<br />`key: ID!`<br />`service: String!`<br />`name: String!`<br />`config: JSON`<br />`primary: Boolean` | [`CreateSenderPayload`](#createsenderpayload) |  |
@@ -184,6 +192,9 @@ To run a query, send it to your own server's `/manage/graphql`.
 | `releaseDomain`<br />`domain: String!` | [`ReleaseDomainPayload`](#releasedomainpayload) |  |
 | `serveDomain`<br />`host: String` | [`ServeDomainPayload`](#servedomainpayload) | Serves sign-in from a host within a proven domain, such as login.example.com, or stops when host is null. The host is a second issuer, so apps that use it must name it. |
 | `exportEvents`<br />`from: ISO8601DateTime!`<br />`to: ISO8601DateTime!`<br />`action: String`<br />`organization: ID`<br />`actor: ID` | [`ExportEventsPayload`](#exporteventspayload) | Prepares a download of every event in a range as newline-delimited JSON, one event per line in the shape event streams send. The link works for ten minutes, in a browser signed in as the manager who asked for it. |
+| `exportTenant`<br />`secrets: Boolean` | [`ExportTenantPayload`](#exporttenantpayload) | Prepares a download of the tenant's settings as one YAML file, in the format MASKS_CONFIG reads. The link works for ten minutes, in a browser signed in as the manager who asked for it. The file itself is never part of this answer. |
+| `previewTenantImport`<br />`file: Upload!` | [`PreviewTenantImportPayload`](#previewtenantimportpayload) | Reads a tenant file and answers what importing it would change. Nothing is changed. |
+| `importTenant`<br />`file: Upload!` | [`ImportTenantPayload`](#importtenantpayload) | Applies a tenant file to this tenant, all of it or none of it. What the file leaves out stays as it is. |
 | `stageSigningKey`<br />`algorithm: String` | [`StageSigningKeyPayload`](#stagesigningkeypayload) |  |
 | `activateSigningKey`<br />`kid: ID!` | [`ActivateSigningKeyPayload`](#activatesigningkeypayload) |  |
 | `discardSigningKey`<br />`kid: ID!` | [`DiscardSigningKeyPayload`](#discardsigningkeypayload) |  |
@@ -276,6 +287,13 @@ Autogenerated return type of ActivateSigningKey.
 | `birthdate` | `String` |  |
 | `zoneinfo` | `String` |  |
 | `locale` | `String` |  |
+| `profileValues` | `JSON!` | The actor's value for each of the tenant's own profile fields that is filled in. |
+| `uidNumber` | `BigInt` | The actor's numeric user id on Linux. Null until Linux accounts are on and the nickname fits. |
+| `gidNumber` | `BigInt` | The numeric id of the actor's primary group on Linux. |
+| `homeDirectory` | `String` | The home directory a manager set. Null is /home and their nickname. |
+| `loginShell` | `String` | The shell a manager set. Null is /bin/bash. |
+| `posix` | `Boolean!` | Whether LDAP serves this actor as a Linux account. |
+| `sshKeys` | [`[SshKey!]!`](#sshkey) |  |
 
 ### AddAppPayload
 
@@ -457,11 +475,13 @@ Autogenerated return type of ClaimDomain.
 | `resources` | `[String!]!` |  |
 | `requiredScopes` | `[String!]!` |  |
 | `allowedScopes` | `[String!]!` |  |
+| `manageRoles` | `[String!]!` | The manage roles this client holds when it signs in as itself with client_credentials. |
 | `accessTokenLifetime` | `Int` | Seconds an access token lasts. Null is an hour. |
 | `refreshTokenLifetime` | `Int` | Seconds a refresh token lasts unused. Each refresh starts it over. Null is 30 days. |
 | `refreshTokenAbsoluteLifetime` | `Int` | Seconds from a sign-in until its refresh tokens stop, however often they are used. Null is 90 days. |
 | `allowedGroups` | `[String!]!` | Group keys, or organization roles as key:role, whose people may sign in. Empty lets everyone in. |
 | `forwardAuthRules` | `JSON!` | The ordered rules forward auth follows for an app behind a proxy. Each has `paths`, `methods`, `networks`, and `groups` it covers, and an `outcome` of open, one_factor, two_factor, token, or deny. The first rule that covers a request decides it. With no rule, a signed-in person who may sign in is let through. |
+| `releasedFields` | `JSON!` | What this client gets about a person beyond its scopes. Each name maps to a profile field, or to `groups`. The name is a claim in the ID token and userinfo, a SAML attribute, or a header for an app behind a proxy. |
 | `namespaces` | [`[Namespace!]!`](#namespace) |  |
 | `tokenEndpointAuthMethod` | `String!` |  |
 | `idTokenSignedResponseAlg` | `String` | The algorithm this client's ID and logout tokens are signed with, or null for the tenant's. |
@@ -589,6 +609,14 @@ Autogenerated return type of CreateOrganization.
 | --- | --- |
 | `organization` | [`Organization!`](#organization) |
 
+### CreateProfileFieldPayload
+
+Autogenerated return type of CreateProfileField.
+
+| Field | Type |
+| --- | --- |
+| `profileField` | [`ProfileField!`](#profilefield) |
+
 ### CreateProviderPayload
 
 Autogenerated return type of CreateProvider.
@@ -656,6 +684,14 @@ Autogenerated return type of DeleteActor.
 ### DeleteGroupPayload
 
 Autogenerated return type of DeleteGroup.
+
+| Field | Type |
+| --- | --- |
+| `key` | `String!` |
+
+### DeleteProfileFieldPayload
+
+Autogenerated return type of DeleteProfileField.
 
 | Field | Type |
 | --- | --- |
@@ -752,6 +788,7 @@ Autogenerated return type of DismissRecovery.
 | `grave` | `Boolean!` | Whether a manager should look at this event. |
 | `actor` | [`Actor`](#actor) |  |
 | `by` | [`Actor`](#actor) |  |
+| `byClient` | [`Client`](#client) | The client that did this through the manage API, signed in as itself. Null when a person did it. |
 | `client` | [`Client`](#client) |  |
 | `device` | [`Device`](#device) |  |
 | `organization` | [`Organization`](#organization) |  |
@@ -788,6 +825,15 @@ Autogenerated return type of ExportEvents.
 | `count` | `Int!` |
 | `expiresAt` | `ISO8601DateTime!` |
 
+### ExportTenantPayload
+
+Autogenerated return type of ExportTenant.
+
+| Field | Type |
+| --- | --- |
+| `url` | `String!` |
+| `expiresAt` | `ISO8601DateTime!` |
+
 ### GenerateBackupCodesPayload
 
 Autogenerated return type of GenerateBackupCodes.
@@ -819,6 +865,7 @@ A named set of people in the tenant. The groups claim lists the key of each grou
 | `upstreamGroup` | `String` | The group name the provider lists for people who belong. |
 | `parentLabels` | `[String!]!` | The group keys and organization roles, as key:role, a nested group holds everyone from. |
 | `refreshedAt` | `ISO8601DateTime` | When the source last filled the group. |
+| `gidNumber` | `BigInt` | The group's numeric id on Linux. Null until Linux accounts are on and the key fits. |
 | `memberCount` | `Int!` |  |
 | `members` | [`[Actor!]!`](#actor) |  |
 | `memberships` | [`[GroupMember!]!`](#groupmember) | Each member with what put them in the group. |
@@ -857,6 +904,14 @@ The latest result of one health check. Checks run every 10 minutes.
 | `details` | `JSON!` | The figures and names behind the summary. |
 | `checkedAt` | `ISO8601DateTime!` |  |
 | `changedAt` | `ISO8601DateTime!` | When the status last changed. |
+
+### ImportTenantPayload
+
+Autogenerated return type of ImportTenant.
+
+| Field | Type |
+| --- | --- |
+| `result` | [`TenantImport!`](#tenantimport) |
 
 ### InvitationOutcome
 
@@ -985,16 +1040,57 @@ The tenant's own template for one kind of email. masks still adds the button or 
 
 ### Passkey
 
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `ID!` |  |
+| `label` | `String!` |  |
+| `aaguid` | `String` |  |
+| `certification` | `String` |  |
+| `compromise` | `String` |  |
+| `attested` | `Boolean!` | Whether the passkey proved its model with attestation when it was added. |
+| `refusal` | `String` | Why the tenant's policy refuses this passkey: passkey-compromised, passkey-unattested, or passkey-model-refused. Null when it accepts it. |
+| `userVerified` | `Boolean!` |  |
+| `lastUsedAt` | `ISO8601DateTime` |  |
+| `createdAt` | `ISO8601DateTime!` |  |
+
+### PasskeyLockout
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `refused` | `Int!` | Actors who have at least one passkey the rules refuse. |
+| `lockedOut` | `Int!` | Actors who can sign in without the rules, and cannot with them. |
+| `managersLockedOut` | `Int!` | Managers among the actors who are locked out. |
+| `everyManager` | `Boolean!` | Whether no manager could sign in. A policy that covers managers cannot be saved like this. |
+
+### PasskeyModel
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `aaguid` | `ID!` |  |
+| `name` | `String!` |  |
+| `certification` | `String` |  |
+| `compromise` | `String` | The FIDO status that reports this model as compromised, or null. |
+
+### PreviewTenantImportPayload
+
+Autogenerated return type of PreviewTenantImport.
+
 | Field | Type |
 | --- | --- |
-| `id` | `ID!` |
-| `label` | `String!` |
-| `aaguid` | `String` |
-| `certification` | `String` |
-| `compromise` | `String` |
-| `userVerified` | `Boolean!` |
-| `lastUsedAt` | `ISO8601DateTime` |
-| `createdAt` | `ISO8601DateTime!` |
+| `result` | [`TenantImport!`](#tenantimport) |
+
+### ProfileField
+
+A field this tenant keeps about each actor, beyond the standard profile.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `key` | `String!` | The name the API, SCIM, and MASKS_CONFIG know the field by. It never changes. |
+| `name` | `String!` |  |
+| `description` | `String` |  |
+| `multiple` | `Boolean!` | Whether the field holds a list of values. |
+| `selfService` | `Boolean!` | Whether people fill in the field on their own account page. |
+| `createdAt` | `ISO8601DateTime!` |  |
 
 ### Provider
 
@@ -1003,6 +1099,8 @@ The tenant's own template for one kind of email. masks still adds the button or 
 | `key` | `ID!` |  |
 | `name` | `String!` |  |
 | `protocol` | `String!` |  |
+| `protocolFamily` | `String` | The built-in protocol this one works as: oidc, oauth2, saml, or mcp. |
+| `protocolName` | `String` | The name a registered protocol was given. null for a built-in protocol. |
 | `preset` | `String` |  |
 | `authorizationUrl` | `String` |  |
 | `tokenUrl` | `String` |  |
@@ -1054,19 +1152,21 @@ The tenant's own template for one kind of email. masks still adds the button or 
 
 ### ProviderPreset
 
-| Field | Type |
-| --- | --- |
-| `key` | `ID!` |
-| `name` | `String!` |
-| `protocol` | `String!` |
-| `asks` | `[String!]!` |
-| `needs` | `[String!]!` |
-| `defaults` | `JSON!` |
-| `guide` | `String` |
-| `trustsEmail` | `Boolean!` |
-| `custom` | `Boolean!` |
-| `delegatedScopes` | `[String!]!` |
-| `delegates` | `Boolean!` |
+| Field | Type | Description |
+| --- | --- | --- |
+| `key` | `ID!` |  |
+| `name` | `String!` |  |
+| `protocol` | `String!` |  |
+| `protocolFamily` | `String` | The built-in protocol this one works as: oidc, oauth2, saml, or mcp. |
+| `protocolName` | `String` | The name a registered protocol was given. null for a built-in protocol. |
+| `asks` | `[String!]!` |  |
+| `needs` | `[String!]!` |  |
+| `defaults` | `JSON!` |  |
+| `guide` | `String` |  |
+| `trustsEmail` | `Boolean!` |  |
+| `custom` | `Boolean!` |  |
+| `delegatedScopes` | `[String!]!` |  |
+| `delegates` | `Boolean!` |  |
 
 ### ProvisioningToken
 
@@ -1169,6 +1269,14 @@ Autogenerated return type of RemoveMember.
 | Field | Type |
 | --- | --- |
 | `organization` | [`Organization!`](#organization) |
+
+### RemoveSshKeyPayload
+
+Autogenerated return type of RemoveSshKey.
+
+| Field | Type |
+| --- | --- |
+| `actor` | [`Actor!`](#actor) |
 
 ### RemoveTenantLogoPayload
 
@@ -1487,6 +1595,9 @@ Autogenerated return type of SetProviderOrganization.
 | `confirmation` | `String!` |  |
 | `hidden` | `Boolean!` |  |
 | `signupScopes` | `[String!]!` |  |
+| `passkeyAttestation` | `Boolean!` | A passkey must prove its model with attestation that the stored FIDO metadata verifies. |
+| `passkeyModels` | `[String!]!` | The AAGUIDs of the models accepted, or empty for every model. A list also needs attestation. |
+| `refuseCompromisedPasskeys` | `Boolean!` | Refuses a passkey whose model the FIDO metadata reports as compromised. |
 | `clients` | [`[Client!]!`](#client) |  |
 | `default` | `Boolean!` |  |
 | `archivedAt` | `ISO8601DateTime` |  |
@@ -1518,6 +1629,18 @@ Autogenerated return type of SignOutDevice.
 | `retiredAt` | `ISO8601DateTime` |
 | `state` | `String!` |
 | `createdAt` | `ISO8601DateTime!` |
+
+### SshKey
+
+A public key an actor signs in to Linux servers with. LDAP serves it as sshPublicKey.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `id` | `ID!` |  |
+| `name` | `String!` |  |
+| `publicKey` | `String!` |  |
+| `fingerprint` | `String!` | The SHA-256 fingerprint, as ssh-keygen prints it. |
+| `createdAt` | `ISO8601DateTime!` |  |
 
 ### StageSigningKeyPayload
 
@@ -1577,8 +1700,39 @@ Autogenerated return type of SuspendActor.
 | `emailVerificationLifetime` | `Int!` | Seconds an email confirmation link stays valid. |
 | `ldapEnabled` | `Boolean!` | Whether the LDAP directory answers for this tenant. |
 | `ldapPasswordOnly` | `Boolean!` | Whether a password alone binds to LDAP for an account that would otherwise need a second factor. |
+| `ldapPosix` | `Boolean!` | Whether LDAP serves actors and groups as Linux accounts, with numeric ids and SSH keys. |
 | `createdAt` | `ISO8601DateTime!` |  |
 | `signingKeys` | [`[SigningKey!]!`](#signingkey) |  |
+
+### TenantImport
+
+What importing a tenant file changes.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `changes` | [`[TenantImportChange!]!`](#tenantimportchange) |  |
+| `missing` | [`[TenantImportMissing!]!`](#tenantimportmissing) | The secrets the file names and does not hold. Fill them in after the import. |
+| `messages` | `[String!]!` | What the import has to say, such as a new client secret. Secrets and links are shown here once, and never in a preview. |
+
+### TenantImportChange
+
+One thing an import adds or changes.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `section` | `String!` | The part of the file, such as apps. tenant for the tenant's own settings. |
+| `key` | `String` | The key of the app, provider, or other item. Null for the tenant's own settings. |
+| `added` | `Boolean!` | Whether the item is new here. |
+| `settings` | `[String!]!` | The names of the settings that change. Empty for a new item. |
+
+### TenantImportMissing
+
+A secret that has to be filled in.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `where` | `String!` | What needs the secret, such as provider google. |
+| `name` | `String!` | The setting that holds the secret, such as client_secret. |
 
 ### TestEventStreamPayload
 
@@ -1705,6 +1859,14 @@ Autogenerated return type of UpdateOrganization.
 | --- | --- |
 | `organization` | [`Organization!`](#organization) |
 
+### UpdateProfileFieldPayload
+
+Autogenerated return type of UpdateProfileField.
+
+| Field | Type |
+| --- | --- |
+| `profileField` | [`ProfileField!`](#profilefield) |
+
 ### UpdateProviderPayload
 
 Autogenerated return type of UpdateProvider.
@@ -1775,7 +1937,42 @@ One condition of a group's rule.
 | `field` | `String` | For profile: name, given_name, family_name, middle_name, nickname, gender, zoneinfo, or locale. |
 | `value` | `String!` | The domain a verified email address ends with, or the value the profile field equals. |
 
+### TenantInput
+
+The tenant's settings to change. A setting left out, or sent as null, stays as it is.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `String` |  |
+| `dynamicClientScopes` | `[String!]` |  |
+| `dynamicRegistration` | `String` |  |
+| `signingAlgorithm` | `String` | RS256, ES384, or ES256 for the tokens the tenant signs. New RS256 keys are 4096-bit RSA, and ES384 keys use P-384. SAML always signs with RSA. |
+| `pkceRequired` | `Boolean` | Whether every client has to send a PKCE code challenge. Off asks it only of public clients. |
+| `namedBy` | `String` |  |
+| `browsersOnly` | `Boolean` |  |
+| `blockedAgents` | `String` |  |
+| `signInPolicy` | `ID` |  |
+| `suspendAfter` | `Int` |  |
+| `deleteAfter` | `Int` |  |
+| `riskyNetworks` | `String` | Address ranges, one per line in CIDR form, that add to a sign-in's risk score. |
+| `eventRetentionDays` | `Int` | Days to keep events, from 30 to 2555. Zero keeps the default of 180. |
+| `ldapEnabled` | `Boolean` | Whether the LDAP directory answers for this tenant. |
+| `ldapPasswordOnly` | `Boolean` | Lets a password alone bind to LDAP for accounts that would otherwise need a second factor. |
+| `ldapPosix` | `Boolean` | Serves actors and groups over LDAP as Linux accounts, with numeric ids and SSH keys. |
+| `accentColor` | `String` | A color such as #3355aa for buttons and headings on sign-in and account pages. Empty goes back to masks' own. |
+| `keyRotationDays` | `Int` | Days between scheduled signing key rotations, from 7 to 365. Zero leaves rotation to a manager. |
+| `invitationLifetime` | `Int` | Seconds an invitation to an account stays valid, from an hour to 30 days. Zero goes back to 7 days. |
+| `organizationInvitationLifetime` | `Int` | Seconds an invitation to an organization stays open after it was last sent, from an hour to 30 days. Zero goes back to 14 days. |
+| `passwordResetLifetime` | `Int` | Seconds a password reset link stays valid, from 5 minutes to a day. Zero goes back to 30 minutes. |
+| `emailVerificationLifetime` | `Int` | Seconds an email confirmation link stays valid, from an hour to 14 days. Zero goes back to 2 days. |
+
 ## Scalars
+
+### BigInt
+
+Represents non-fractional signed whole numeric values. Since the value may exceed the size of a 32-bit integer, it's encoded as a string.
+
+A scalar.
 
 ### ISO8601Date
 
