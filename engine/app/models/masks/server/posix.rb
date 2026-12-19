@@ -20,14 +20,20 @@ module Masks
         ubuntu debian centos fedora ec2-user rocky almalinux alma arch alpine opc core cloud-user azureuser vagrant pi
         user guest ansible jenkins gitlab-runner prometheus grafana zabbix nagios telegraf influxdb tomcat minio guest
       ].uniq.freeze
+      SYSTEM_GROUPS = %w[
+        sudo sudoers wheel lxd lxc incus incus-admin libvirt libvirtd disk shadow utmp tty kmem mem
+        input video audio render dialout cdrom floppy tape plugdev netdev bluetooth lpadmin sambashare wireshark
+        ssh_keys _ssh crontab sgx
+      ].freeze
+      RESERVED = (SYSTEM_ACCOUNTS | SYSTEM_GROUPS).freeze
 
       class << self
         def name?(nickname)
-          nickname.to_s.match?(NAME) && SYSTEM_ACCOUNTS.exclude?(nickname.to_s.downcase)
+          servable?(nickname)
         end
 
         def group_name?(key)
-          key.to_s.match?(NAME)
+          servable?(key)
         end
 
         def settle!(tenant = Current.tenant)
@@ -43,6 +49,10 @@ module Masks
         end
 
         private
+
+          def servable?(name)
+            name.to_s.match?(NAME) && RESERVED.exclude?(name.to_s.downcase)
+          end
 
           def waiting?
             people.any? || groups.any?

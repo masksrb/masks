@@ -105,6 +105,36 @@ module Masks
         assert_nil search("(uid=ubuntu)").sole["uidNumber"]
       end
 
+      test "a group named after one a server trusts is never served as a Linux group" do
+        within { %w[sudo wheel docker adm lxd root].each { |key| Group.create!(key: key, name: key).add!(@alice) } }
+        within { Group.find_by!(key: "sudo").update!(gid_number: 2001) }
+
+        assert_equal [ "staff" ], search("(objectClass=posixGroup)").map { |held| held["cn"].first }
+        assert_empty search("(gidNumber=2001)")
+        assert_equal [ "alice" ], uids("(memberOf=cn=sudo,ou=groups,#{base})")
+      end
+
+      test "a person named after a group a server trusts has no account, because their own group takes their name" do
+        %w[sudo Wheel docker lxd].each { |nickname| create_actor(@tenant, nickname: nickname) }
+
+        assert_equal %w[alice bob], uids("(objectClass=posixAccount)").sort
+      end
+
+      test "a person named after a group has no account, so they never pass for the group" do
+        engineers = create_actor(@tenant, nickname: "Engineers")
+        within { @staff.add!(engineers) }
+        assert_includes uids("(objectClass=posixAccount)"), "Engineers"
+
+        group = within { Group.create!(key: "engineers", name: "Engineers") }
+
+        refute_includes uids("(objectClass=posixAccount)"), "Engineers"
+        assert_equal [ "alice" ], search("(&(objectClass=posixGroup)(cn=staff))").sole["memberUid"]
+        within { refute engineers.reload.posix? }
+
+        within { group.destroy! }
+        assert_includes uids("(objectClass=posixAccount)"), "Engineers"
+      end
+
       test "a manager sets the ids of an account that moves in" do
         within do
           @alice.reload.update!(uid_number: 1001, home_directory: "/srv/alice", login_shell: "/bin/zsh")

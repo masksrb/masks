@@ -120,11 +120,19 @@ module Masks
             tenant.ldap_posix?
           end
 
-          def person(actor, group_keys, ssh_keys)
+          def group_keys
+            @group_keys ||= Group.pluck(:key).to_set
+          end
+
+          def account_name?(nickname)
+            Posix.name?(nickname) && group_keys.exclude?(nickname.downcase)
+          end
+
+          def person(actor, joined_keys, ssh_keys)
             uid = self.class.uid_for(actor)
             cn = actor.name.presence || uid
 
-            account = from_posix? && actor.posix? ? posix_account(actor, cn, ssh_keys) : {}
+            account = from_posix? && actor.posix?(group_keys) ? posix_account(actor, cn, ssh_keys) : {}
 
             Entry.new(
               person_dn(actor),
@@ -135,7 +143,7 @@ module Masks
               "givenName" => actor.given_name,
               "displayName" => cn,
               "mail" => (actor.email if actor.email.present? && actor.email_verified_at.present?),
-              "memberOf" => group_keys.sort.map { |key| groups_dn.child(:cn, key).to_s },
+              "memberOf" => joined_keys.sort.map { |key| groups_dn.child(:cn, key).to_s },
               "entryUUID" => actor.uuid,
               **account.except("objectClass")
             )
@@ -179,7 +187,7 @@ module Masks
           end
 
           def posix_group(group, held_by)
-            logins = held_by.filter_map { |_group, nickname, _email, uid_number| nickname if uid_number && Posix.name?(nickname) }
+            logins = held_by.filter_map { |_group, nickname, _email, uid_number| nickname if uid_number && account_name?(nickname) }
 
             { "objectClass" => %w[posixGroup], "gidNumber" => group.gid_number, "memberUid" => logins.sort }
           end

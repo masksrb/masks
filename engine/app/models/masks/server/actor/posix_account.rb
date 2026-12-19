@@ -22,8 +22,8 @@ module Masks
           after_commit :settle_posix_ids, on: %i[create update], if: -> { uid_number.nil? && saved_change_to_nickname? }
         end
 
-        def posix?
-          uid_number.present? && gid_number.present? && Posix.name?(nickname)
+        def posix?(group_keys = Group.where(key: nickname.to_s.downcase).pluck(:key))
+          uid_number.present? && gid_number.present? && Posix.name?(nickname) && group_keys.exclude?(nickname.downcase)
         end
 
         def home
