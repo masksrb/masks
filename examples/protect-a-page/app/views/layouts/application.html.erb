@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Shop</title>
+    <%= csrf_meta_tags %>
+  </head>
+  <body>
+    <header>
+      <% if masks_actor %>
+        <%= image_tag masks_server.avatar_path(masks_actor.uuid), alt: "", class: "avatar" %>
+        <%= masks_actor.display_name %>
+        <%= link_to "Account", masks_server.root_path %>
+        <%= button_to "Sign out", masks_server.logout_path %>
+      <% else %>
+        <%= link_to "Sign in", masks_server.login_path(return_to: request.fullpath) %>
+      <% end %>
+    </header>
+    <main><%= yield %></main>
+  </body>
+</html>

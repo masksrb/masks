@@ -1,0 +1,10 @@
+test:
+  primary: &primary
+    adapter: sqlite3
+    timeout: 5000
+    database: <%= File.join(ENV.fetch("EXAMPLE_STORAGE"), "test.sqlite3") %>
+  masks:
+    <<: *primary
+    database: <%= File.join(ENV.fetch("EXAMPLE_STORAGE"), "masks_test.sqlite3") %>
+    migrations_paths: <%= Masks::Server::Engine.root.join("db/migrate") %>
+    schema_dump: false

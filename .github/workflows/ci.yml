@@ -169,7 +169,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [unit, integration, provider, sqlite, mysql, engine, client, web]
+        suite:
+          [
+            unit,
+            integration,
+            provider,
+            sqlite,
+            mysql,
+            examples,
+            engine,
+            client,
+            web,
+          ]
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4

@@ -3,11 +3,18 @@ title: Examples
 description: Protect a controller and a path, guard an API with tokens, show who signed in, change a sign-in view, and seed a client.
 ---
 
-Each example is complete, and each comes from code the repository's test suite runs. Engine mode
-examples come from a [host app](https://github.com/masksrb/masks/tree/main/test/provider/internal) that [Combustion](https://github.com/pat/combustion) boots, seed
-examples from the [seeds test](https://github.com/masksrb/masks/blob/main/test/unit/models/seeds_test.rb), and the Client mode example
-from the [dummy app](https://github.com/masksrb/masks/blob/main/test/engine/support/dummy.rb) in `test/engine/`. [Backend](/rails/backend/)
-says what every method takes.
+Three of these examples are small apps in the repository's
+[`examples/`](https://github.com/masksrb/masks/tree/main/examples) folder. Each folder holds the files you add to an app after
+`bin/rails generate masks:install`, and a test for them:
+
+| Example | What it shows |
+| --- | --- |
+| [`protect-a-page`](https://github.com/masksrb/masks/tree/main/examples/protect-a-page) | A page for signed-in people, a page that needs a scope, and a header with who signed in. |
+| [`api-tokens`](https://github.com/masksrb/masks/tree/main/examples/api-tokens) | An API that takes masks' access tokens, with a second scope for deleting. |
+| [`records-and-jobs`](https://github.com/masksrb/masks/tree/main/examples/records-and-jobs) | A record that belongs to an actor, and a job that emails them. |
+
+The test suite runs them on every change. To start an app of your own, use the
+[Rails template](/rails/overview/). [Backend](/rails/backend/) says what every method takes.
 
 ## Controllers
 
@@ -20,19 +27,18 @@ class DashboardController < ApplicationController
   mask
 
   def show
-    @orders = Order.where(actor_id: masks_actor.id)
   end
 end
 
 class PostsController < ApplicationController
-  mask :new, :create, :edit, :update, :destroy
+  mask :new, :create
 end
 ```
 
 `mask` with no arguments covers every action. With action names, it covers those. A signed-out
-visitor goes to the sign-in page and comes back to where they were. The host app's
-`DashboardController` masks one action, and the
-[engine mode test](https://github.com/masksrb/masks/blob/main/test/provider/engine_mode_test.rb) signs in and reads it.
+visitor goes to the sign-in page and comes back to where they were.
+[`protect-a-page`](https://github.com/masksrb/masks/tree/main/examples/protect-a-page) has the dashboard, and
+[`records-and-jobs`](https://github.com/masksrb/masks/tree/main/examples/records-and-jobs) has the posts.
 
 ## Paths
 
@@ -41,17 +47,16 @@ Rails.application.routes.draw do
   mount Masks::Server::Engine, at: "/auth"
 
   mask "/dashboard", "/admin"
-  mask "/reports/*/edit"
+  mask "/reports", scope: "reports"
+  mask "/orders/*/edit"
   mask "/jobs", scope: "masks:manage"
 end
 ```
 
 A path covers itself and everything under it, ahead of the file server and the router. `*` stands
 for one segment. With `scope:`, a signed-in person who does not hold the scope gets 403, so a
-mounted dashboard such as Mission Control or Sidekiq is open to managers alone. The host app's
-[routes](https://github.com/masksrb/masks/blob/main/test/provider/internal/config/routes.rb) draw each kind of mask, and the
-[engine mode test](https://github.com/masksrb/masks/blob/main/test/provider/engine_mode_test.rb) tries each one signed out, signed in, and
-without the scope.
+mounted dashboard such as Mission Control or Sidekiq is open to managers alone.
+[`protect-a-page`](https://github.com/masksrb/masks/tree/main/examples/protect-a-page) masks `/reports` this way.
 
 ## API tokens
 
@@ -62,31 +67,38 @@ Rails.application.routes.draw do
   mask "/api", with: :token, scope: "orders"
 
   namespace :api do
-    resources :orders, only: %i[index show]
+    resources :orders, only: %i[index destroy]
   end
 end
 ```
 
 ```ruby
-module Api
-  class OrdersController < ApplicationController
-    def index
-      render json: Order.where(actor_id: masks_actor.id)
-    end
+class Api::BaseController < ActionController::API
+  include Masks::Controller
+end
 
-    def destroy
-      return head(:forbidden) unless masks_scope?("orders:write")
-      Order.find(params[:id]).destroy!
-    end
+class Api::OrdersController < Api::BaseController
+  def index
+    render json: Order.where(customer: masks_actor).order(:id).as_json(only: %i[id item])
+  end
+
+  def destroy
+    return head(:forbidden) unless masks_scope?("orders:write")
+
+    Order.find_by!(id: params[:id], customer: masks_actor).destroy!
+    head :no_content
   end
 end
 ```
 
 The client sends `Authorization: Bearer` with an access token your masks issued. `masks_actor` is
 the person the token was issued to, and the token must carry the `orders` scope. `masks_token` is
-the token, and `masks_scope?` asks it for a scope the route did not. The
-[engine mode test](https://github.com/masksrb/masks/blob/main/test/provider/engine_mode_test.rb) mints tokens with and without the scope,
-for this app and for another, and sends each to the host app's `/api`.
+the token, and `masks_scope?` asks it for a scope the route did not.
+
+Inherit from `ActionController::API`. A controller that inherits from `ActionController::Base`
+refuses a `POST` or `DELETE` that has no form token, and an API client has none to send.
+
+[`api-tokens`](https://github.com/masksrb/masks/tree/main/examples/api-tokens) has the model, the schema, and a test for each refusal.
 
 ## The actor
 
@@ -102,44 +114,50 @@ for this app and for another, and sends each to the host app's `/api`.
 ```
 
 `masks_actor` is `nil` for a visitor. The sign-in page comes back to `return_to` when it is on your
-own app.
+own app. This is the header of the [layout](https://github.com/masksrb/masks/blob/main/examples/protect-a-page/app/views/layouts/application.html.erb) in `protect-a-page`.
 
 ## Records and jobs
 
 ```ruby
 class Post < ApplicationRecord
   belongs_to :author, class_name: "Masks::Server::Actor"
+
+  validates :title, presence: true
 end
 
 class PostsController < ApplicationController
-  mask :create
+  mask :new, :create
 
   def index
     @posts = Post.preload(:author).order(:id)
   end
 
   def create
-    post = Post.create!(title: params[:title], author: masks_actor)
-    PostJob.perform_later(post, masks_actor)
+    @post = Post.new(params.expect(post: [ :title ]).merge(author: masks_actor))
 
-    redirect_to post
+    if @post.save
+      PostJob.perform_later(@post)
+      redirect_to @post
+    else
+      render :new, status: :unprocessable_entity
+    end
   end
 end
 
 class PostJob < ApplicationJob
-  def perform(post, actor)
-    PostMailer.published(post, actor).deliver_now
+  def perform(post)
+    PostMailer.published(post).deliver_now if post.author.email.present?
   end
 end
 ```
 
 Every request runs inside your app's tenant, so a `belongs_to` on an actor loads on a visitor's
 page too, and `preload` fetches every author with one query. The job carries the tenant it was
-enqueued in, so the actor arrives as a record with its groups and organizations. The
-[records test](https://github.com/masksrb/masks/blob/main/test/provider/records_test.rb) runs this
-against the host app. The
-[workflow test](https://github.com/masksrb/masks/blob/main/test/provider/workflow_test.rb) signs a person
-up, uses the app, signs them out, and signs them in again.
+enqueued in, so `post.author` loads there as well. [`records-and-jobs`](https://github.com/masksrb/masks/tree/main/examples/records-and-jobs) has
+the schema, the mailer, and the views.
+
+Outside a request or a job, such as in the console, load an actor inside
+`Masks::Server::Tenancy.switch`.
 
 ## Action Cable
 
@@ -262,8 +280,8 @@ end
 `sign_in` comes from `Masks::Testing`, which the generator includes in `test/test_helper.rb`. It
 creates the actor when the tenant has none. `with_token scopes: "orders"` sends an access token on
 every request instead, and `assert_event "session.started"` reads the audit log.
-[Developers](/rails/developers/#automated-testing) has the rest, and the [testing test](https://github.com/masksrb/masks/blob/main/test/provider/testing_test.rb) covers each helper against the
-host app.
+[Developers](/rails/developers/#automated-testing) has the rest. Each app in
+[`examples/`](https://github.com/masksrb/masks/tree/main/examples) has a `test/` folder that uses these helpers.
 
 ## Captcha
 

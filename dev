@@ -450,6 +450,7 @@ SUITES = {
                "server", "sh", "-c",
                "bin/rake db:prepare test && bundle exec ruby -I/test/provider -e " \
                "\"Dir['/test/provider/*_test.rb'].sort.each { |file| require file }\"" ],
+  "examples" => [ "server", "bundle", "exec", "ruby", "/examples/support/run.rb" ],
   "engine" => [ "client", "sh", "-c", "bundle install --quiet && bundle exec rake test:engine" ],
   "client" => [ "client", "sh", "-c", "bundle install --quiet && bundle exec rake test:client" ],
   "web" => [ "web" ]
