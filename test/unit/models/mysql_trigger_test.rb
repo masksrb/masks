@@ -70,7 +70,7 @@ module Masks
       end
 
       test "a serving user that holds TRIGGER through a role counts as able to drop a guard" do
-        database = @connection.quote_table_name(@connection.current_database)
+        database = DatabaseGrants.exact_database(@connection)
         @connection.execute("CREATE USER #{@connection.quote(SERVING)}@'%' IDENTIFIED BY 'serving'")
         DatabaseGrants.grant!(@connection, SERVING)
         @connection.execute("CREATE ROLE #{@connection.quote(ROLE)}")
@@ -83,6 +83,32 @@ module Masks
         assert MySQL.drops_triggers?(serving)
       ensure
         serving&.disconnect!
+      end
+
+      test "masks:grants covers this database alone, and takes back a grant that covered more" do
+        sibling = @connection.current_database.tr("_", "x")
+        @connection.execute("CREATE DATABASE #{@connection.quote_table_name(sibling)}")
+        @connection.execute("CREATE USER #{@connection.quote(SERVING)}@'%' IDENTIFIED BY 'serving'")
+        @connection.execute("GRANT #{DatabaseGrants::MYSQL} ON #{@connection.quote_table_name(@connection.current_database)}.* TO #{@connection.quote(SERVING)}@'%'")
+        DatabaseGrants.grant!(@connection, SERVING)
+
+        serving = @connection.class.new(@connection.pool.db_config.configuration_hash.merge(username: SERVING, password: "serving"))
+
+        assert_kind_of Integer, serving.select_value("SELECT COUNT(*) FROM actors")
+        assert_raises(ActiveRecord::StatementInvalid) { serving.execute("USE #{@connection.quote_table_name(sibling)}") }
+      ensure
+        serving&.disconnect!
+        @connection.execute("DROP DATABASE IF EXISTS #{@connection.quote_table_name(sibling)}") if sibling
+      end
+
+      test "no column outside an index stops at 255 characters" do
+        assert_empty MySQL.narrow_columns(@connection)
+      end
+
+      test "preparing to migrate leaves no probe behind" do
+        MySQL.send(:probe!, @connection)
+
+        assert_not @connection.table_exists?(MySQL::PROBE)
       end
 
       test "granting to the user that migrates is refused" do

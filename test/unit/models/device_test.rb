@@ -31,6 +31,12 @@ module Masks
         assert_equal "The kitchen laptop", device.label
       end
 
+      test "a user agent longer than 255 characters is kept whole" do
+        agent = "#{CHROME} #{'x' * 2000}"
+
+        assert_equal agent, within { Device.identify(nil, user_agent: agent).reload.user_agent }
+      end
+
       test "a device with no readable user agent is labelled, not rejected" do
         device = within { Device.identify(nil, user_agent: "") }
 

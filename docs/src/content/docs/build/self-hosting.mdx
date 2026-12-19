@@ -214,7 +214,7 @@ Then start masks:
 ```yaml
 services:
   masks:
-    image: ghcr.io/masksrb/masks:0.12.0
+    image: ghcr.io/masksrb/masks:0.27.0
     environment:
       MASKS_DATABASE: mysql
       MYSQL_HOST: mysql
@@ -235,7 +235,7 @@ On every boot, the entrypoint waits for MySQL, runs `db:prepare` and `masks:gran
   the database.
 - With binary logging on, which is the MySQL 8.4 default, a user without `SUPER` can create
   triggers only when `log_bin_trust_function_creators` is `ON`. Without it, the first migration
-  fails with error 1419.
+  fails with error 1419 and creates none of masks' tables. Turn it on and start masks again.
 - The entrypoint refuses to start when `MASKS_MIGRATION_USER` is unset or names `MYSQL_USER`. The
   server refuses to answer a request while its user holds `TRIGGER`.
 - `MYSQL_PORT` sets the port. It is 3306 by default.

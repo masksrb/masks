@@ -15,7 +15,7 @@ services:
       retries: 10
 
   mysql:
-    image: mysql:26.10
+    image: mysql:${MYSQL_VERSION:-8.4}
     profiles: [mysql]
     environment:
       MYSQL_ROOT_PASSWORD: mysql
