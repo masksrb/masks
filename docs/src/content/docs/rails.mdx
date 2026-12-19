@@ -34,7 +34,7 @@ hero:
 
   <section class="step" aria-labelledby="add-the-gem">
     <h3 id="add-the-gem"><span>1</span>Add the gem</h3>
-    <p>masks is a Rails engine. It needs Ruby 3.4, Rails 8.1, and Postgres.</p>
+    <p>masks is a Rails engine. It needs Ruby 3.4, Rails 8.1, and Postgres, SQLite, or MySQL 8.4.</p>
 
 ```ruby
 gem "masks"
@@ -44,7 +44,7 @@ gem "masks"
 
   <section class="step" aria-labelledby="run-the-generator">
     <h3 id="run-the-generator"><span>2</span>Run the generator</h3>
-    <p>It mounts masks at <code>/auth</code>, adds a <code>masks</code> database to <code>database.yml</code>, prepares it, and seeds you as the first manager from <code>db/seeds.rb</code>.</p>
+    <p>It mounts masks at <code>/auth</code>, adds a <code>masks</code> database to <code>database.yml</code>, prepares it, and seeds an account to sign in with from <code>db/seeds.rb</code>.</p>
 
 ```sh frame="none"
 bin/rails generate masks:install --at /auth

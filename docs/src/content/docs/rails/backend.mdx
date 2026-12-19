@@ -90,7 +90,7 @@ The columns a controller reads most:
 | `uuid`                           | The stable identifier that tokens carry as `sub`.                            |
 | `nickname`                       | The handle the person signs in with. Unique on the tenant.                   |
 | `name`                           | The full name.                                                               |
-| `display_name`                   | The name, or the nickname when there is no name.                             |
+| `display_name`                   | The name, or `@` and the nickname when there is no name.                     |
 | `email`                          | The address.                                                                 |
 | `email_verified_at`              | When the address was confirmed, or `nil`.                                    |
 | `scopes`                         | The scopes a manager granted, as one string.                                 |
@@ -99,7 +99,7 @@ The columns a controller reads most:
 | `groups`                         | The same groups, as records.                                                 |
 | `organizations`                  | The [organizations](/build/organizations/) the actor has joined.             |
 | `avatar`                         | The uploaded photo.                                                          |
-| `picture_url`                    | The `picture` claim: the photo, or an identicon.                             |
+| `picture_url`                    | A photo on another site, when the profile names one, or `nil`.               |
 
 Keep your own tables keyed on `id` or `uuid`. A nickname or email can change.
 
@@ -129,6 +129,7 @@ no masks record.
 | ------------------------------------------------ | ----------------------------------------------------------------- |
 | `masks_server.login_path(return_to: path)`       | The sign-in page. It comes back to `return_to` on your own app.   |
 | `masks_server.logout_path`                       | Ends the masks session. Link it with `button_to`.                 |
+| `masks_server.avatar_path(masks_actor.uuid)`     | The actor's picture, for `image_tag`: the uploaded photo, or an identicon. |
 | `masks_server.root_path`                         | The account page, where a person manages passkeys, second factors, connected accounts, and sessions. |
 
 masks keeps its session in its own cookie, `_masks_session`. Signing in never resets your app's

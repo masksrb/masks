@@ -5,6 +5,9 @@ require_relative "database_yml"
 module Masks
   module Generators
     class InstallGenerator < ::Rails::Generators::Base
+      BUILD_PACKAGES = /\bapt-get install\b[^\n]*\bbuild-essential\b/
+      PRODUCTION_CACHE_STORE = /^\s*config\.cache_store\s*=\s*\[?\s*:(\w+)/
+
       source_root File.expand_path("templates", __dir__)
 
       desc "Mount masks in this app, give it a database, and seed its tenant and first manager."
@@ -57,6 +60,16 @@ module Masks
         return if File.read(path).include?("masks_ldap")
 
         append_to_file "config/puma.rb", "\nplugin :masks_ldap\n"
+      end
+
+      def install_openssl_headers
+        path = File.join(destination_root, "Dockerfile")
+        return unless File.exist?(path)
+
+        held = File.read(path)
+        return if held.include?("libssl-dev") || !held.match?(BUILD_PACKAGES)
+
+        gsub_file "Dockerfile", BUILD_PACKAGES, '\\0 libssl-dev'
       end
 
       def configure_database
@@ -148,10 +161,7 @@ module Masks
         say "config/recurring.yml schedules masks' maintenance jobs on the maintenance queue."
         say "Run a Solid Queue worker that serves it."
         say ""
-        say "In production, masks keeps the address its setup screen was first opened at, and builds the"
-        say "issuer and every emailed link from it. To name the address yourself, set"
-        say "MASKS_PUBLIC_ORIGIN_TEMPLATE to #{origin_example}."
-        say ""
+        say_public_origin
 
         who = manager? ? manager_literal : actor_nickname
 
@@ -288,6 +298,20 @@ module Masks
           say ""
         end
 
+        def say_public_origin
+          if engine? && !manager?
+            say "Before you deploy, set MASKS_PUBLIC_ORIGIN_TEMPLATE to the address masks answers at, such as"
+            say "#{origin_example}. masks builds the issuer and every emailed link from it, and"
+            say "refuses to boot in production without it."
+          else
+            say "In production, masks keeps the address its setup screen was first opened at, and builds the"
+            say "issuer and every emailed link from it. To name the address yourself, set"
+            say "MASKS_PUBLIC_ORIGIN_TEMPLATE to #{origin_example}."
+          end
+
+          say ""
+        end
+
         def say_cache_store
           say "masks holds one-time sign-in state, rate limits, and health findings in Rails.cache, so"
           say "every process that serves it must share one cache store, such as :solid_cache_store,"
@@ -296,13 +320,17 @@ module Masks
 
           if Server::Configuration.unshared_cache_store?(cache_store)
             say ""
-            say "This app's cache_store is #{Array(cache_store).first.inspect}. Change it before you deploy.", :yellow
+            say "This app's cache_store in production is #{Array(cache_store).first.inspect}. Change it before you deploy.", :yellow
           end
 
           say ""
         end
 
         def cache_store
+          path = File.join(destination_root, "config/environments/production.rb")
+          named = File.read(path)[PRODUCTION_CACHE_STORE, 1] if File.exist?(path)
+          return named.to_sym if named
+
           ::Rails.application&.config&.cache_store if defined?(::Rails.application)
         end
 

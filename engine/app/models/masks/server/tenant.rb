@@ -474,7 +474,7 @@ module Masks
             update!(setup_token: SecureRandom.base58(32))
           end
 
-          ::Rails.logger.warn("masks: #{setup_announcement}") if minted
+          ::Rails.logger.warn("masks: #{setup_announcement}") if minted && self.class.manage?
 
           setup_token
         end

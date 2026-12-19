@@ -78,6 +78,9 @@ creates the tenant too when the test database has none. So a test needs no seed 
 | `sign_in actor`                              | An actor record works too.                                     |
 | `sign_out`                                   | Signs them out. The end of the test or example does the same.  |
 
+`bin/rails test` migrates masks' test database when a migration is pending, and each parallel worker
+gets one of its own.
+
 It works the same in a controller, integration, or system test, and for `mask` in a controller and
 in routes alike. A mask with `with: :token` lets a signed-in actor through when they hold its
 scopes, and leaves `masks_token` as `nil`. `with_token scopes: "orders"` sends a real access token

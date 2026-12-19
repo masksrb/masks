@@ -73,6 +73,48 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_match "refuses to boot on", output
   end
 
+  test "the cache store warning reads production's store" do
+    FileUtils.mkdir_p(File.join(destination_root, "config/environments"))
+    production = File.join(destination_root, "config/environments/production.rb")
+
+    File.write(production, "Rails.application.configure do\n  config.cache_store = :solid_cache_store\nend\n")
+    assert_no_match "Change it before you deploy", run_generator(%w[--at /auth --no-database-tasks])
+
+    File.write(production, "Rails.application.configure do\n  config.cache_store = :memory_store\nend\n")
+    assert_match "cache_store in production is :memory_store. Change it before you deploy", run_generator(%w[--at /auth --no-database-tasks])
+  end
+
+  test "without /manage, the generator says production needs the public address" do
+    assert_match "refuses to boot in production without it", run_generator(%w[--at /auth --no-database-tasks])
+    assert_no_match "refuses to boot in production without it", run_generator(%w[--at /auth --manager ada@example.com --no-database-tasks --force])
+  end
+
+  test "a Dockerfile gains the OpenSSL headers where it builds gems, once" do
+    dockerfile = File.join(destination_root, "Dockerfile")
+    File.write(dockerfile, <<~DOCKERFILE)
+      RUN apt-get update -qq && \\
+          apt-get install --no-install-recommends -y curl libvips
+      RUN apt-get update -qq && \\
+          apt-get install --no-install-recommends -y build-essential git pkg-config
+    DOCKERFILE
+
+    2.times { run_generator %w[--at /auth --no-database-tasks] }
+
+    assert_file "Dockerfile" do |held|
+      assert_equal 1, held.scan("libssl-dev").length
+      assert_match "-y build-essential libssl-dev git pkg-config", held
+      assert_match "-y curl libvips\n", held
+    end
+  end
+
+  test "a Dockerfile with no build packages is left alone" do
+    File.write(File.join(destination_root, "Dockerfile"), "FROM ruby:4.0\n")
+
+    run_generator %w[--at /auth --no-database-tasks]
+
+    assert_file "Dockerfile", "FROM ruby:4.0\n"
+  end
+
   test "server mode leaves the cache store to the image" do
     output = run_generator %w[--mode server]
 

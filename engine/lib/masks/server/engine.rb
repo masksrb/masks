@@ -6,7 +6,10 @@ module Masks
       config.before_configuration do |app|
         app.config.masks = Configuration.defaults(credentials: Configuration.credentials(app))
 
-        ViteRuby.reload_with(**Server.vite_options) unless app.root.join("config/vite.json").exist?
+        unless app.root.join("config/vite.json").exist?
+          ViteRuby.reload_with(**Server.vite_options)
+          ENV["VITE_RUBY_SKIP_ASSETS_PRECOMPILE_EXTENSION"] ||= "true"
+        end
       end
 
       middleware.use BrowserAccess
@@ -56,6 +59,7 @@ module Masks
           set_callback :checkout, :after, -> { Tenancy.adopt(self) }
         end
 
+        MigratedSchema.install
         SQLite.install
         MySQL.install
       end

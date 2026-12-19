@@ -83,6 +83,8 @@ The generator writes these files, then runs `bin/rails db:prepare` and `bin/rail
 | `config/routes.rb`             | `mount Masks::Server::Engine, at: "/auth"`.                        |
 | `config/database.yml`          | A `masks` entry in each environment. See [deployment](/rails/deployment/#database). |
 | `config/recurring.yml`         | masks' maintenance jobs. See [jobs](/rails/deployment/#jobs).        |
+| `test/test_helper.rb`          | `include Masks::Testing`. See [developers](/rails/developers/#automated-testing). |
+| `Dockerfile`                   | The `libssl-dev` package. See [Docker](/rails/deployment/#docker).   |
 
 ### Configuration
 
@@ -309,9 +311,9 @@ end
 | ----------------- | ---------------------------------------------------------------- |
 | `id`              | Key your own tables on it. A nickname or an email can change.    |
 | `uuid`            | The `sub` in every token, for an API that takes them.            |
-| `display_name`    | The name, or the nickname when there is no name.                 |
+| `display_name`    | The name, or `@` and the nickname when there is no name.         |
 | `email`           | The address.                                                     |
-| `picture_url`     | A photo URL, when the person set one.                            |
+| `picture_url`     | A photo on another site, when the profile names one, or `nil`.  |
 | `holds?("admin")` | Whether the seed, a manager, or signup gave them that scope.     |
 
 Signup and the account page are masks' pages: `masks_server.login_path` and

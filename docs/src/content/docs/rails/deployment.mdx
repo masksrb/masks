@@ -19,6 +19,15 @@ When several replicas start together, the first one does each task and the other
 `--manager`, the first manager signs in at once when `MASKS_MANAGER_PASSWORD` and
 `MASKS_MANAGER_OTP_SECRET` are set. Otherwise the first deploy prints the invitation link.
 
+## Docker
+
+The gem builds against OpenSSL, so the build stage of your Dockerfile needs the `libssl-dev`
+package. The generator adds it to the Dockerfile Rails wrote. In one you wrote, add it where the
+build stage installs `build-essential`.
+
+The gem ships its pages with their assets built, so masks adds nothing to
+`bin/rails assets:precompile` and needs no Node.
+
 ## Public address
 
 In production, masks builds the issuer and every emailed link from

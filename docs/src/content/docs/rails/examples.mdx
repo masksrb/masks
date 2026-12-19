@@ -92,7 +92,7 @@ for this app and for another, and sends each to the host app's `/api`.
 
 ```erb
 <% if masks_actor %>
-  <%= image_tag masks_actor.picture_url, class: "avatar" %>
+  <%= image_tag masks_server.avatar_path(masks_actor.uuid), alt: "", class: "avatar" %>
   <%= masks_actor.display_name %>
   <%= link_to "Account", masks_server.root_path %>
   <%= button_to "Sign out", masks_server.logout_path %>
