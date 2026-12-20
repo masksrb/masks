@@ -11,7 +11,66 @@ so it ships no client secret. It needs iOS 18, macOS 15, and Swift 6.
 .package(url: "https://github.com/masksrb/masks", branch: "main")
 ```
 
-The package manifest is at the root of the repository. Its product is `Masks`.
+The package manifest is at the root of the repository. It has two products:
+
+| Product   |                                                                                 |
+| --------- | ------------------------------------------------------------------------------- |
+| `MasksUI` | SwiftUI buttons and form sections for signing in, signing out, and permissions. |
+| `Masks`   | The sign-in and the session beneath them, for an app with its own screens.      |
+
+## Adding sign-in to a SwiftUI app
+
+```swift
+import Masks
+import MasksUI
+import SwiftUI
+
+@main
+struct CatalogApp: App {
+    @State private var store = SignInStore(
+        app: "Catalog", redirectURI: URL(string: "catalog://oauth/callback")!
+    )
+
+    var body: some Scene {
+        WindowGroup {
+            if store.session == nil {
+                SignInButton(store: store) {
+                    await store.signIn(SignInPlan(
+                        issuer: URL(string: "https://id.example.com")!,
+                        scopes: ["openid", "profile", "email", "offline_access"]
+                    ))
+                }
+            } else {
+                Form { AccountSection(store: store) }
+            }
+        }
+    }
+}
+```
+
+`SignInStore` reads the keychain when it is made, so a person who signed in before is still signed in.
+
+| `MasksUI`           |                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| `SignInButton`      | Signs a person in. It shows progress while it works and the reason below it when a sign-in fails. |
+| `SignOutButton`     | Asks first, and then signs out.                                                                   |
+| `AccountSection`    | A form section with the person, the server they sign in through, and a button that signs out.     |
+| `PermissionSection` | A form section with a button that adds scopes, and the reason below it when they are refused.     |
+| `PermissionButton`  | The button on its own.                                                                            |
+| `PersonBadge`       | The person's photo, or their initials.                                                            |
+
+| `SignInStore`     |                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `session`         | The `Session` to call an API with, or `nil` when nobody is signed in.               |
+| `account`         | The stored account.                                                                 |
+| `person`          | The person from the ID token.                                                       |
+| `busy`            | Whether a sign-in, a sign-out, or a permission is in progress.                      |
+| `failure`         | The reason the last sign-in failed, in plain words.                                 |
+| `signIn(_:)`      | Signs in with a `SignInPlan`. It ties the tokens to the device when the server can. |
+| `gain(_:reason:)` | Adds scopes to the sign-in.                                                         |
+| `signOut()`       | Signs out.                                                                          |
+
+The [example app](https://github.com/masksrb/masks/tree/main/swift/Example) uses each of them.
 
 ## Signing in
 
@@ -110,14 +169,16 @@ guard let session = Session.restore() else { return showSignIn() }
 let (data, response) = try await session.send(URLRequest(url: items))
 ```
 
-| `Session`       |                                                                                                                                 |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `restore()`     | The session stored in the keychain, or `nil`.                                                                                   |
-| `send(_:)`      | Sends the request with `Authorization: Bearer`. After a `401` it refreshes and retries once. A second `401` throws `signedOut`. |
-| `accessToken()` | A token good for at least a minute. It refreshes with the refresh token, keeping the old one when masks rotates none.           |
-| `account`       | The issuer, client, scopes, resource, tokens, and the person from the ID token.                                                 |
-| `holds(_:)`     | Whether the access token carries every scope named.                                                                              |
-| `signOut()`     | Revokes the refresh token, deletes the registration with its registration access token, and erases the keychain.                |
+| `Session`       |                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `restore()`     | The session stored in the keychain, or `nil`.                                                                            |
+| `send(_:)`      | Sends the request with the access token. After a `401` it refreshes and retries once. A second `401` throws `signedOut`. |
+| `accessToken()` | A token good for at least a minute. It refreshes with the refresh token, keeping the old one when masks rotates none.    |
+| `account`       | The issuer, client, scopes, resource, tokens, and the person from the ID token.                                          |
+| `signed(_:)`    | The request with its `Authorization` header, for an app that sends it another way.                                       |
+| `isDPoP`        | Whether the tokens are tied to this device.                                                                              |
+| `holds(_:)`     | Whether the access token carries every scope named.                                                                      |
+| `signOut()`     | Revokes the refresh token, deletes the registration with its registration access token, and erases the keychain.         |
 
 Concurrent callers share one refresh. A refresh masks answers with `400` or `401` erases the keychain
 and throws `MasksError.signedOut`, and the app shows sign-in again.
@@ -135,7 +196,55 @@ A refresh that returns an ID token is verified the same way as at sign-in, witho
 
 The session fetches the issuer's keys once and again when a token names a key it has not seen.
 
+## Tying tokens to the device
+
+With `dpop`, the tokens work only with a key that stays on the device, so a copied token is refused
+everywhere else. `MasksUI` does this by default. With `Authorization`, ask for it:
+
+```swift
+let pending = try await authorization.connect(
+    issuer: issuer,
+    clientName: "Catalog on iPhone",
+    redirectURI: redirectURI,
+    scopes: ["openid", "offline_access", "catalog:read"],
+    dpop: true
+)
+```
+
+- The key is made in the Secure Enclave. A simulator or a Mac without one keeps the key in the
+  keychain.
+- `send` and `signed` add a [DPoP](/reference/specs/) proof to each request. A proof is good for one
+  request, so call `signed` again for a retry.
+- `finish` refuses the sign-in when the answer is not tied to the key.
+- A proof refused for its time or its nonce is made again with the server's, once. A second refusal
+  throws `proofRefused`, and the person stays signed in.
+- On an issuer whose metadata names no ES256 proofs, `connect` signs in with ordinary tokens.
+
+The API has to accept DPoP too. Set `dpop` to `false` in `SignInPlan` when it does not.
+
+Move a person who is already signed in with `adoptDPoP`. Call it when the app starts. The tokens are
+tied at the next refresh, and the person does not sign in again:
+
+```swift
+try await session.adoptDPoP()
+```
+
 ## Adding a scope
+
+`gain` adds scopes and keeps the person signed in. It asks for Face ID when the app can
+[approve with it](#approving-with-face-id), and opens the page when it cannot:
+
+```swift
+try await session.gain(["catalog:admin"], reason: "Manage the catalog", redirectURI: redirectURI) { upgrade in
+    try await WebAuthentication.signIn(
+        at: upgrade.url, callbackScheme: "catalog", ephemeral: upgrade.carriesSession
+    )
+}
+```
+
+It throws `scopesRefused` when the account cannot have a scope. The person stays signed in.
+
+### Adding a scope in two steps
 
 `beginUpgrade` asks for more scopes and keeps the person signed in:
 
@@ -208,26 +317,28 @@ device. `Keychain(service:account:)` picks the item. Pass a `MemoryVault` in tes
 
 Every error is a `MasksError`, and `errorDescription` says what happened in plain words.
 
-| Case                  | When                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `issuerUnreachable`   | Neither `openid-configuration` nor `oauth-authorization-server` answered.                |
-| `resourceUnreachable` | The address publishes no protected resource metadata.                                    |
-| `registrationRefused` | masks turned the registration away. The description says why.                            |
-| `signInCancelled`     | The person closed the sign-in sheet.                                                     |
-| `signInRefused`       | The callback carried an `error`.                                                         |
-| `stateMismatch`       | The callback's state did not match the request.                                          |
-| `otherIssuer`         | The metadata or the callback named another issuer than the one the app signs in with.    |
-| `invalidToken`        | An ID token failed a check. `code` and the description come from the shared error table. |
-| `unavailable`         | The issuer's keys could not be fetched.                                                  |
-| `tokenRefused`        | The token endpoint refused the exchange or the refresh for a reason other than sign-out. |
-| `signedOut`           | The tokens no longer work, and the keychain was erased.                                  |
-| `otherPerson`         | Another account finished an upgrade. Nothing changed.                                    |
-| `scopesRefused`       | The account or the app cannot have the scopes an approval asked for.                     |
-| `approvalCancelled`   | The person cancelled Face ID or Touch ID.                                                |
-| `approvalUnavailable` | The device or the sign-in cannot approve. Open the page instead.                         |
-| `unexpectedStatus`    | Any other status, with the start of the body.                                            |
-| `decoding`            | An answer that was not the JSON the SDK expected.                                        |
-| `keychain`            | The keychain refused a read or write, with its status code.                              |
+| Case                   | When                                                                                     |
+| ---------------------- | ---------------------------------------------------------------------------------------- |
+| `issuerUnreachable`    | Neither `openid-configuration` nor `oauth-authorization-server` answered.                |
+| `resourceUnreachable`  | The address publishes no protected resource metadata.                                    |
+| `registrationRefused`  | masks turned the registration away. The description says why.                            |
+| `signInCancelled`      | The person closed the sign-in sheet.                                                     |
+| `signInRefused`        | The callback carried an `error`.                                                         |
+| `stateMismatch`        | The callback's state did not match the request.                                          |
+| `otherIssuer`          | The metadata or the callback named another issuer than the one the app signs in with.    |
+| `invalidToken`         | An ID token failed a check. `code` and the description come from the shared error table. |
+| `unavailable`          | The issuer's keys could not be fetched.                                                  |
+| `tokenRefused`         | The token endpoint refused the exchange or the refresh for a reason other than sign-out. |
+| `signedOut`            | The tokens no longer work, and the keychain was erased.                                  |
+| `otherPerson`          | Another account finished an upgrade. Nothing changed.                                    |
+| `scopesRefused`        | The account or the app cannot have the scopes an approval asked for.                     |
+| `approvalCancelled`    | The person cancelled Face ID or Touch ID.                                                |
+| `approvalUnavailable`  | The device or the sign-in cannot approve. Open the page instead.                         |
+| `deviceKeyUnavailable` | The device could not make or read the key that the tokens are tied to.                   |
+| `proofRefused`         | A server refused a proof twice. The description says why.                                |
+| `unexpectedStatus`     | Any other status, with the start of the body.                                            |
+| `decoding`             | An answer that was not the JSON the SDK expected.                                        |
+| `keychain`             | The keychain refused a read or write, with its status code.                              |
 
 ## Testing your app
 

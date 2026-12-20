@@ -1,0 +1,36 @@
+name: Example
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  masks:
+    path: ../..
+targets:
+  Example:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      - package: masks
+        product: Masks
+      - package: masks
+        product: MasksUI
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Example
+        UILaunchScreen: {}
+        NSFaceIDUsageDescription: Example uses Face ID to approve new permissions.
+        NSAppTransportSecurity:
+          NSExceptionDomains:
+            localhost:
+              NSIncludesSubdomains: true
+              NSExceptionAllowsInsecureHTTPLoads: true
+    settings:
+      base:
+        SWIFT_VERSION: "6.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.masks
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1,2"

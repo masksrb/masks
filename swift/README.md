@@ -10,9 +10,16 @@ dependencies: [
     .package(url: "https://github.com/masksrb/masks", branch: "main"),
 ],
 targets: [
-    .target(name: "App", dependencies: [.product(name: "Masks", package: "masks")]),
+    .target(name: "App", dependencies: [
+        .product(name: "Masks", package: "masks"),
+        .product(name: "MasksUI", package: "masks"),
+    ]),
 ]
 ```
+
+`MasksUI` has SwiftUI buttons and form sections for signing in, signing out, and adding permissions.
+Open [`Example/Example.xcodeproj`](Example) to see them in an app.
+[Swift apps](https://masks.pages.dev/reference/swift/) describes both products.
 
 ## Sign a person in
 
@@ -48,7 +55,7 @@ var request = URLRequest(url: URL(string: "https://catalog.example.com/api/items
 let (data, response) = try await session.send(request)
 ```
 
-`Session` adds `Authorization: Bearer`, refreshes the access token a minute before it expires, and
+`Session` adds the access token, refreshes the access token a minute before it expires, and
 retries a request once after a `401`. It stores each refreshed token in the keychain before anything
 else, since masks rotates the refresh token. A refresh the issuer refuses, or a second `401`, throws
 `MasksError.signedOut` and erases the keychain.
@@ -83,6 +90,10 @@ swift test
 The tests sign every ID token case in `test/contract/tokens.json` and check the SDK ends each one
 as the contract says. `swift/Sources/Masks/Failures.swift` is generated from
 `test/contract/errors.json` by `./dev reference`.
+
+`Example/Example.xcodeproj` is made from `Example/project.yml` with
+[XcodeGen](https://github.com/yonaskolb/XcodeGen). Run `xcodegen generate` in `swift/Example` after a
+change to it.
 
 The package manifest is at the root of the repository, so Swift Package Manager can fetch it by URL.
 The sources are under `swift/`. With only the command line tools installed, `swift test` needs the
