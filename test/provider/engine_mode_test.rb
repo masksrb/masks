@@ -554,4 +554,21 @@ end
         Masks::Server::AccessToken.issue!(issuer: issuer, actor: actor, client: nil, scopes: scopes, audience: audience)
       end
     end
+
+  test "where masks is not mounted, a mask answers 401 and the log names the client gem" do
+    log = StringIO.new
+    Rails.logger.broadcast_to(written = ActiveSupport::Logger.new(log))
+
+    %w[/dashboard /private].each do |path|
+      log.truncate(0)
+      get path, env: { "masks.mounts" => [] }
+
+      assert_response :unauthorized, path
+      assert_equal "Sign in first.", response.body
+      assert_match "masks is not mounted at app.test", log.string, path
+      assert_match "masks-client gem", log.string, path
+    end
+  ensure
+    Rails.logger.stop_broadcasting_to(written)
+  end
 end

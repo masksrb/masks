@@ -96,6 +96,14 @@ module Masks
         accept.blank? || accept.include?("text/html") || accept.include?("*/*")
       end
 
+      def sign_in_here?(request)
+        return true if mount_for(request)
+
+        ::Rails.logger&.warn("masks is not mounted at #{request.host}, so nobody can sign in to #{request.path} there. " \
+                             "To sign this app in against masks at another hostname, use Masks::Rails from the masks-client gem.")
+        false
+      end
+
       def app_origin(request)
         "#{request.base_url}#{request.script_name}"
       end
@@ -169,12 +177,9 @@ module Masks
             return admit_actor(request, rule)
           end
 
-          return [ 401, { "content-type" => "text/plain" }, [ SIGN_IN_FIRST ] ] unless Routes.page_request?(request)
+          return [ 401, { "content-type" => "text/plain" }, [ SIGN_IN_FIRST ] ] unless Routes.page_request?(request) && Routes.sign_in_here?(request)
 
-          login = login_url(request)
-          return [ 401, { "content-type" => "text/plain" }, [ SIGN_IN_FIRST ] ] if login.nil?
-
-          [ 302, { "location" => login, "content-type" => "text/plain" }, [ "" ] ]
+          [ 302, { "location" => login_url(request), "content-type" => "text/plain" }, [ "" ] ]
         end
 
         def admit_token(request, rule)
@@ -251,10 +256,7 @@ module Masks
         end
 
         def login_url(request)
-          mount = mount_for(request)
-          return nil if mount.nil?
-
-          "#{app_origin(request)}#{mount}/login?#{Rack::Utils.build_query(return_to: request.fullpath)}"
+          "#{app_origin(request)}#{mount_for(request)}/login?#{Rack::Utils.build_query(return_to: request.fullpath)}"
         end
     end
   end

@@ -37,7 +37,7 @@ module Masks
 
     def require_masks_actor!
       return if masks_actor
-      return render(plain: Routes::SIGN_IN_FIRST, status: :unauthorized) unless Routes.page_request?(request)
+      return render(plain: Routes::SIGN_IN_FIRST, status: :unauthorized) unless Routes.page_request?(request) && Routes.sign_in_here?(request)
 
       redirect_to masks_server.login_path(return_to: request.fullpath)
     end
