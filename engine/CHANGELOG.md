@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.29.2](https://github.com/masksrb/masks/compare/masks-server-v0.29.1...masks-server-v0.29.2) (2026-12-20)
+
+
+### Fixes
+
+* **client:** the two install generators never mount at the same path ([4e82357](https://github.com/masksrb/masks/commit/4e823576cb47ebbee2a1dd27872905cc9284f242)), refs [#309](https://github.com/masksrb/masks/issues/309)
+* **engine:** a mask never sends a person to a sign-in page that is not there ([76aa1cf](https://github.com/masksrb/masks/commit/76aa1cfd32f84e2b1ee3dc10119069588bf6a32d)), refs [#308](https://github.com/masksrb/masks/issues/308)
+* **engine:** server mode shows its sign-in page in an API-only app ([84f0760](https://github.com/masksrb/masks/commit/84f07603e7caaf3e68bab7249d99573eae02c8c6)), refs [#307](https://github.com/masksrb/masks/issues/307)
+
 ## [0.29.1](https://github.com/masksrb/masks/compare/masks-server-v0.29.0...masks-server-v0.29.1) (2026-12-20)
 
 
