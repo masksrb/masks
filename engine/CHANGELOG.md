@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.29.1](https://github.com/masksrb/masks/compare/masks-server-v0.29.0...masks-server-v0.29.1) (2026-12-20)
+
+
+### Fixes
+
+* **engine:** a mask holds for every reading of a path, and every mask in a controller counts ([5d8ae90](https://github.com/masksrb/masks/commit/5d8ae90c3547bf9c7409f6c3cdb64bea78e554ec))
+* **engine:** the install generator catches a superuser on a new app, and says only what it did ([9d46204](https://github.com/masksrb/masks/commit/9d462044c5e6030640291f3ad9f8430e78342ba1))
+
 ## [0.29.0](https://github.com/masksrb/masks/compare/masks-server-v0.28.2...masks-server-v0.29.0) (2026-12-19)
 
 

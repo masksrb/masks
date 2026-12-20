@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0](https://github.com/masksrb/masks/compare/swift-v0.8.0...swift-v0.9.0) (2026-12-20)
+
+
+### Features
+
+* **swift:** MasksUI has the buttons and sections for signing in, and an example app uses them ([bcc3070](https://github.com/masksrb/masks/commit/bcc30702a4c6d24826528a0add97559d042400c2))
+* **swift:** tokens are tied to a key that stays on the device ([0c94bf0](https://github.com/masksrb/masks/commit/0c94bf00f3a984dd5a2fd8184a56ba34fe37c381))
+
+
+### Fixes
+
+* **swift:** a failed keychain write no longer signs a person out at the next refresh ([26f3240](https://github.com/masksrb/masks/commit/26f3240b74d44019aa185298658b564520bebec0))
+
 ## [0.8.0](https://github.com/masksrb/masks/compare/swift-v0.7.0...swift-v0.8.0) (2026-12-19)
 
 
