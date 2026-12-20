@@ -25,8 +25,9 @@ token, such as the person's email address.
    ```
 
    The generator mounts the engine at `/auth`, or at the path you give with `--mount`. It writes
-   `config/initializers/masks.rb` and adds `config/masks.json` to `.gitignore`. Leave out
-   `--resource` when the app does not accept tokens of its own. The initializer looks like this:
+   `config/initializers/masks_client.rb` and adds `config/masks.json` to `.gitignore`. `--resource` is
+   your app's own `https` address, which [the handshake](#the-handshake) registers. The initializer
+   looks like this:
 
    ```ruby
    Masks::Rails.configure do |config|

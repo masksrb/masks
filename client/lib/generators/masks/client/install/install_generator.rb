@@ -17,7 +17,7 @@ module Masks
           @mount_path = options[:mount]
           @resource = options[:resource]
 
-          template "masks.rb.tt", "config/initializers/masks.rb"
+          template "masks_client.rb.tt", "config/initializers/masks_client.rb"
         end
 
         def mount_engine
@@ -33,6 +33,7 @@ module Masks
           say "masks is mounted at #{options[:mount]}.", :green
           say ""
           say "  1. Set MASKS_ISSUER in the environment, or edit the initializer."
+          say "     Set config.resource there too, to this app's own https address. The handshake needs it." if @resource.nil?
           say "  2. Start the app and open #{options[:mount]}/handshake."
           say "  3. Approve it at your masks server. The credentials land in"
           say "     config/masks.json, which the generator has gitignored."
