@@ -147,14 +147,15 @@ module Masks
         "for another refresh token" => { rth: Proof.digest("other") },
         "without a refresh token" => { rth: nil },
         "for other scopes" => { scope: "app:read" },
-        "made long ago" => { iat: 5.minutes.ago.to_i },
-        "made in the future" => { iat: 5.minutes.from_now.to_i },
+        "made long ago" => -> { { iat: 5.minutes.ago.to_i } },
+        "made in the future" => -> { { iat: 5.minutes.from_now.to_i } },
         "without a time" => { iat: nil },
         "without an id" => { jti: nil },
         "of another type" => { typ: "dpop+jwt" }
       }.each do |name, wrong|
         test "an approval #{name} is refused" do
           enroll
+          wrong = wrong.call if wrong.is_a?(Proc)
           given = assertion(wrong.fetch(:scope, ADMIN), **wrong.except(:scope))
 
           assert_equal "invalid_grant", approve(assertion: given)["error"]
