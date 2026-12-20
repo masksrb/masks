@@ -34,7 +34,7 @@ module Masks
         app.config.masks.presets_path ||= app.root.join("presets").to_s
         Extensions.validate! if Extensions.any? || File.directory?(app.config.masks.presets_path)
 
-        middleware.insert_before Tenancy::Middleware, Isolation if app.config.masks.mode == :engine
+        middleware.insert_before Tenancy::Middleware, Isolation if app.config.masks.mode == :engine || app.config.api_only
       end
 
       initializer "masks_server.journeys" do

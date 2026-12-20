@@ -210,6 +210,23 @@ ensure
   end
 end
 
+def serve_alone!(dir)
+  template = File.join(dir, "server_mode.rb")
+  File.write(template, "gem \"masks\", path: #{File.join(ROOT, 'engine').inspect}\nafter_bundle { generate \"masks:install\", \"--mode\", \"server\" }\n")
+  run!("rails", "new", "alone", "--api", "--skip-git", "-m", template, chdir: dir)
+
+  app = File.join(dir, "alone")
+  keys = run!("bin/rails", "db:encryption:init", chdir: app)[/^active_record_encryption:\n(?:  .+\n?)+/]
+  raise Failed, "db:encryption:init printed no keys" if keys.nil?
+
+  write(app, "keys.yml", keys)
+  run!("bin/rails", "credentials:edit", chdir: app, env: { "EDITOR" => "sh -c 'cat keys.yml >> \"$0\"'" })
+  run!("bin/rails", "db:prepare", chdir: app)
+  run!("bin/rails", "masks:tenants", chdir: app, env: { "MASKS_TENANT" => "app" })
+
+  serve(app, env: { "MASKS_TENANT" => "app" }) { wait_for("http://127.0.0.1:#{PORT}/login", budget: 30) }
+end
+
 def deploy!(app)
   run!("bin/rails", "assets:precompile", chdir: app, env: { "RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1" }) unless API
   return unless DATABASE == "sqlite3"
@@ -254,6 +271,7 @@ begin
 
   run!("bin/rails", "db:reset", chdir: app) unless API
   deploy!(app)
+  serve_alone!(dir) if API
   deployed = clock
 
   generate = generated - started
