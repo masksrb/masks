@@ -112,7 +112,7 @@ included, and seeds again.
 | To try                        |                                                                                   |
 | ----------------------------- | --------------------------------------------------------------------------------- |
 | A second factor               | Add `otp_secret: "<base32>"` to the actor, or enroll one on the account page at `/auth`. A code for a seeded secret comes from an authenticator app, or from the command below. |
-| `/manage`                     | Run the generator again with `--manager you@example.com`. The seed then names a manager, and `config.masks.manage` comes out of the initializer. |
+| `/manage`                     | Run the generator again with `--manager you@example.com`. It adds a manager to the seed, and `config.masks.manage` comes out of the initializer. |
 | An emailed link or code       | masks sends through your app's Action Mailer, as [mail](/rails/deployment/#mail) describes. In development, set `config.action_mailer.delivery_method` to `:letter_opener` with that gem, or read the log. |
 | A sign-in policy              | Change `policy` in the seed and run `bin/rails db:seed`. A second run updates what the block names. |
 | A client                      | Seed it, then connect an [SDK](/build/connecting-via-sdk/) or `curl` the [discovery document](/rails/deployment/#discovery). |

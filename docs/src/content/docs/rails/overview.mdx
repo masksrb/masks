@@ -46,6 +46,10 @@ app you have:
 
 3. Sign in at `/auth/login` with the development account the generator printed, or sign up.
 
+On Postgres, the app's role must not be a superuser. The role a local Postgres is installed with usually is one.
+The generator then stops before it prepares the database, and prints the command that creates a role
+to use. [Deployment](/rails/deployment/#postgres) says why.
+
 [Examples](/rails/examples/) shows what to write next, and [Backend](/rails/backend/) lists
 every method.
 

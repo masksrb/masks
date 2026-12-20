@@ -8,6 +8,8 @@ module Masks
       BUILD_PACKAGES = /\bapt-get install\b[^\n]*\bbuild-essential\b/
       PRODUCTION_CACHE_STORE = /^\s*config\.cache_store\s*=\s*\[?\s*:(\w+)/
 
+      SEED_BLOCK = /^Masks\.seed do\n(?<body>.*?)^end$\n?/m
+
       source_root File.expand_path("templates", __dir__)
 
       desc "Mount masks in this app, give it a database, and seed its tenant and first manager."
@@ -90,17 +92,23 @@ module Masks
         @database = :written
       end
 
-      def seed_manager
+      def seed_accounts
         return unless engine?
 
         path = File.join(destination_root, "db/seeds.rb")
         held = File.exist?(path) ? File.read(path) : ""
 
-        return if held.include?("Masks.seed")
+        return if held.include?("Masks.seed") && (!manager? || held.include?("manager #{manager_literal}"))
 
-        block = manager? ? manager_seed : actor_seed
+        block = manager? ? "Masks.seed do\n#{manager_seed}end\n" : actor_seed
 
-        held.empty? ? create_file("db/seeds.rb", block) : append_to_file("db/seeds.rb", "\n#{block}")
+        if (seed = held.match(SEED_BLOCK))
+          create_file("db/seeds.rb", "#{seed.pre_match}Masks.seed do\n#{seed[:body]}\n#{manager_seed}end\n#{seed.post_match}", force: true)
+        elsif held.empty?
+          create_file("db/seeds.rb", block)
+        else
+          append_to_file("db/seeds.rb", "\n#{block}")
+        end
       end
 
       def include_testing
@@ -165,7 +173,9 @@ module Masks
 
         who = manager? ? manager_literal : actor_nickname
 
-        if @prepared
+        if !engine?
+          say_server_setup
+        elsif @prepared
           say "Sign in at #{login_path} as #{who} with the password #{development_password}.", :green
         else
           say "Then run bin/rails db:prepare and bin/rails db:seed, and sign in at #{login_path} as #{who}"
@@ -218,9 +228,9 @@ module Masks
         end
 
         def manager_seed
-          "Masks.seed do\n  manager #{manager_literal},\n" \
+          "  manager #{manager_literal},\n" \
             "          password: Rails.env.development? ? #{development_password.inspect} : ENV[\"MASKS_MANAGER_PASSWORD\"],\n" \
-            "          otp_secret: Rails.env.development? ? #{ROTP::Base32.random.inspect} : ENV[\"MASKS_MANAGER_OTP_SECRET\"]\nend\n"
+            "          otp_secret: Rails.env.development? ? #{ROTP::Base32.random.inspect} : ENV[\"MASKS_MANAGER_OTP_SECRET\"]\n"
         end
 
         def actor_seed
@@ -259,11 +269,20 @@ module Masks
         def exposed_role?
           return false unless defined?(::ActiveRecord::Base) && defined?(::Rails.application) && ::Rails.application
 
-          ::ActiveRecord::Base.with_connection do |connection|
-            connection.select_value("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user") == true
-          end
+          config = masks_database_config
+          return false unless config&.adapter == "postgresql"
+
+          connection = ::ActiveRecord::ConnectionAdapters::PostgreSQLAdapter.new(config.configuration_hash.merge(database: "postgres"))
+          connection.select_value("SELECT rolsuper OR rolbypassrls FROM pg_roles WHERE rolname = current_user") == true
         rescue StandardError
           false
+        ensure
+          connection&.disconnect!
+        end
+
+        def masks_database_config
+          held = ::ActiveRecord::Base.configurations
+          held.configs_for(env_name: ::Rails.env, name: options[:database]) || held.configs_for(env_name: ::Rails.env).first
         end
 
         def say_engine_database
@@ -276,7 +295,12 @@ module Masks
           when :exposed
             say "This app connects to Postgres as a role holding SUPERUSER or BYPASSRLS, which sees through", :yellow
             say "row-level security, so masks refuses every request that needs a tenant. Create a role without", :yellow
-            say "either, give it the app's databases, and name it in config/database.yml.", :yellow
+            say "either that can create databases, and name it under default in config/database.yml:", :yellow
+            say ""
+            say "  psql postgres -c \"CREATE ROLE #{app_prefix} LOGIN CREATEDB PASSWORD '#{app_prefix}'\""
+            say ""
+            say "  username: #{app_prefix}"
+            say "  password: #{app_prefix}"
           else
             say "config/database.yml has no environment the generator can read, so it left the file alone.", :yellow if @database == :unread
             say "Add a database of its own for masks to config/database.yml, in each environment:"
@@ -332,6 +356,15 @@ module Masks
           return named.to_sym if named
 
           ::Rails.application&.config&.cache_store if defined?(::Rails.application)
+        end
+
+        def say_server_setup
+          say "To set up the first account:"
+          say ""
+          say "  1. Run bin/rails db:encryption:init, and add the keys it prints to bin/rails credentials:edit."
+          say "  2. Run bin/rails db:prepare."
+          say "  3. Run MASKS_TENANT=app bin/rails masks:tenants. It prints a setup token."
+          say "  4. Start the app with MASKS_TENANT=app, open /login, and enter the token."
         end
 
         def say_server_database

@@ -324,6 +324,41 @@ end
     assert_match "with the password", output
   end
 
+  test "running again with --manager adds the manager to the Masks.seed block already there" do
+    run_generator %w[--at /auth --no-database-tasks]
+    File.write(File.join(destination_root, "db/seeds.rb"), "\nPost.create!\n", mode: "a")
+    2.times { run_generator %w[--at /auth --manager ada@example.com --no-database-tasks --force] }
+
+    assert_file "db/seeds.rb" do |seeds|
+      assert_equal 1, seeds.scan("Masks.seed").size
+      assert_equal 1, seeds.scan('manager "ada@example.com"').size
+      assert_match(/\AMasks\.seed do\n  settings .*\n  policy signup: true\n\n  actor .*\n\n  manager "ada@example\.com",\n.*\n.*\nend\n\nPost\.create!\n\z/, seeds)
+    end
+  end
+
+  test "a superuser is caught before the app's database exists" do
+    skip "only Postgres has roles that see through row-level security" unless Masks::Server.database == "postgres"
+
+    held = ActiveRecord::Base.configurations
+    served = held.configs_for(env_name: "test", name: "masks").configuration_hash.merge(database: "masks_not_created")
+
+    { { username: "postgres", password: "postgres" } => true, {} => false }.each do |role, exposed|
+      ActiveRecord::Base.configurations = { "test" => { "masks" => served.merge(role).stringify_keys } }
+
+      assert_equal exposed, generator(%w[--at /auth]).send(:exposed_role?)
+    end
+  ensure
+    ActiveRecord::Base.configurations = held if held
+  end
+
+  test "server mode says how to set up the first account, and names no seeded one" do
+    output = run_generator %w[--mode server]
+
+    assert_match "bin/rails masks:tenants. It prints a setup token", output
+    assert_match "db:encryption:init", output
+    assert_no_match "with the password", output
+  end
+
   test "server mode seeds no manager, because the image prints a setup token" do
     run_generator %w[--mode server]
 

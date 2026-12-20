@@ -216,7 +216,7 @@ requests read at the same moment still lets only one of them through.
 | Session           | Its own cookie, `_masks_session`. Signing in to masks never resets your app's session.                                                     |
 | Secrets           | `config.masks.secret`, or a secret derived from your app's key under a label of its own. Your app's cookie jar cannot read masks' cookies. |
 | Encrypted columns | Its own key, derived the same way. From that key, one key for each tenant.                                                                 |
-| Jobs              | Its own job and mail classes carry a tenant. Your app's jobs are left alone.                                                               |
+| Jobs              | Its own job and mail classes carry a tenant. Your app's jobs run in the tenant they were enqueued in. See [jobs](/rails/backend/#jobs).   |
 
 ## Secret
 
@@ -283,7 +283,7 @@ In Server mode, your app is a masks server and nothing else, with masks mounted 
    a `schema.rb`. On SQLite and MySQL, `schema.rb` works: masks puts its triggers back after the
    schema loads.
 4. Set the Active Record encryption keys, `config.active_record.encryption.primary_key` and
-   `key_derivation_salt`. masks encrypts each tenant's secret columns under a key derived from them.
+   `key_derivation_salt`. `bin/rails db:encryption:init` prints a set for your credentials. masks encrypts each tenant's secret columns under a key derived from them.
 5. Set `MASKS_PUBLIC_ORIGIN_TEMPLATE`, such as `https://auth.example.com`, or let each tenant keep
    the address its **Set up** screen was opened at.
 6. Run `bin/rails db:prepare`, then `bin/rails masks:tenants`. It creates each tenant that
