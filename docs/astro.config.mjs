@@ -4,6 +4,7 @@ import starlight from "@astrojs/starlight";
 
 import react from "@astrojs/react";
 import starlightLinksValidator from "starlight-links-validator";
+import { labelledTables } from "./src/plugins/tableLabels.mjs";
 
 // The RDoc site under public/api/ is plain files. Cloudflare Pages resolves a
 // directory to its index.html; `astro dev` does not, so /api/ruby/ 404s only
@@ -43,7 +44,7 @@ export default defineConfig({
     "/rails/api": "/rails/backend/",
     "/rails/protecting": "/rails/backend/",
     "/rails/actors": "/rails/backend/",
-    "/rails/clients": "/rails/overview/#clients-and-policies",
+    "/rails/clients": "/rails/seeds/#clients",
     "/rails/apis": "/rails/backend/#tokens",
     "/rails/database": "/rails/deployment/",
     "/rails/testing": "/rails/developers/",
@@ -221,5 +222,5 @@ export default defineConfig({
         ],
       },
     ],
-  }), react(), staticIndex],
+  }), react(), staticIndex, labelledTables],
 });
