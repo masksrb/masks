@@ -3,6 +3,18 @@ import Foundation
 import Testing
 @testable import Masks
 
+final class FullVault: Vault, @unchecked Sendable {
+    let held = MemoryVault()
+    var full = false
+
+    func read() throws -> Data? { try held.read() }
+    func write(_ data: Data) throws {
+        if full { throw MasksError.keychain(-34) }
+        try held.write(data)
+    }
+    func erase() throws { try held.erase() }
+}
+
 @Suite struct ProofTests {
     let api = URL(string: "https://app.example.com/api/items?page=2#top")!
     let redirect = URL(string: "app://oauth/callback")!
@@ -231,6 +243,24 @@ import Testing
         let sent = fake.requests(to: "/token")[0]
         #expect(Fake.form(sent)["refresh_token"] == "refresh-2")
         #expect(try read(sent).header["jwk"] as? [String: String] == key.jwk)
+    }
+
+    @Test func aTokenAlreadySpentIsNeverTakenBackFromTheVault() async throws {
+        let fake = Fake()
+        let vault = FullVault()
+        try account(key: nil, expiresIn: 0).store(in: vault)
+        fake.on("POST", "/token") { request in
+            let next = Fake.form(request)["refresh_token"] == "refresh-1" ? "2" : "3"
+            return (200, ["access_token": "access-\(next)", "refresh_token": "refresh-\(next)", "expires_in": 1])
+        }
+        let session = Session(account: account(key: nil, expiresIn: 0), transport: fake, vault: vault)
+
+        vault.full = true
+        await #expect(throws: MasksError.keychain(-34)) { try await session.accessToken() }
+        vault.full = false
+        #expect(try await session.accessToken() == "access-3")
+
+        #expect(fake.requests(to: "/token").map { Fake.form($0)["refresh_token"] } == ["refresh-1", "refresh-2"])
     }
 
     @Test func aKeyMadeOnThisDeviceSignsAfterItIsStoredAndReadBack() throws {

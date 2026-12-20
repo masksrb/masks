@@ -27,7 +27,6 @@ public struct SignInButton: View {
             if let failure = store.failure {
                 Text(failure)
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             }
         }

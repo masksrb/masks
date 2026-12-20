@@ -70,6 +70,10 @@ struct CatalogApp: App {
 | `gain(_:reason:)` | Adds scopes to the sign-in.                                                         |
 | `signOut()`       | Signs out.                                                                          |
 
+`signIn(planning:opened:)` is for an app that looks up the server first, or stores something of its own
+with the sign-in. `planning` returns the `SignInPlan`. `opened` gets the `Session` before the app asks
+for Face ID, and the person is signed out again when it throws.
+
 The [example app](https://github.com/masksrb/masks/tree/main/swift/Example) uses each of them.
 
 ## Signing in

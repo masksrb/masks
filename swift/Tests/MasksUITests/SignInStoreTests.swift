@@ -61,6 +61,41 @@ final class Answers: Transport, @unchecked Sendable {
         #expect(self.store().session != nil)
     }
 
+    @Test func theAppOpensTheSessionBeforeTheSignInEnds() async throws {
+        let store = store()
+        var opened: Session?
+        var stored = false
+
+        let session = await store.signIn {
+            SignInPlan(issuer: issuer, scopes: ["app:read"])
+        } opened: { held in
+            #expect(store.busy)
+            stored = (try? vault.read()) != nil
+            opened = held
+        }
+
+        #expect(session != nil)
+        #expect(opened === session)
+        #expect(stored)
+    }
+
+    @Test func aSessionTheAppCannotOpenIsSignedOut() async throws {
+        let store = store()
+
+        let session = await store.signIn {
+            SignInPlan(issuer: issuer, scopes: ["app:read"])
+        } opened: { _ in
+            throw MasksError.keychain(-34)
+        }
+
+        #expect(session == nil)
+        #expect(store.session == nil)
+        #expect(store.failure != nil)
+        #expect(try vault.read() == nil)
+        #expect(answers.count("/revoke") == 1)
+        #expect(answers.count("/register/client-1", "DELETE") == 1)
+    }
+
     @Test func closingThePageChangesNothingAndLeavesNoClientBehind() async {
         let store = store { _, _ in throw MasksError.signInCancelled }
 

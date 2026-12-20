@@ -64,7 +64,7 @@ public final class SignInStore {
     }
 
     @discardableResult
-    public func signIn(planning: () async throws -> SignInPlan) async -> Session? {
+    public func signIn(planning: () async throws -> SignInPlan, opened: (Session) async throws -> Void = { _ in }) async -> Session? {
         guard !busy else { return nil }
         busy = true
         failure = nil
@@ -89,6 +89,15 @@ public final class SignInStore {
             let account = try await authorization.finish(pending, callback: callback)
             let session = Session(account: account, transport: transport, vault: vault, approver: approver)
             hold(session, account: account)
+
+            do {
+                try await opened(session)
+            } catch {
+                await session.signOut()
+                hold(nil, account: nil)
+                throw error
+            }
+
             if approvals { try? await session.enrollApproval(reason: "Approve new permissions for \(app) on this device") }
             await reload()
             return session

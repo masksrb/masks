@@ -14,6 +14,7 @@ public actor Session {
     private let hints = ProofHints()
     private var told: (@Sendable () -> Void)?
     private var adopting = false
+    private var spent: Set<String> = []
 
     private var keys: Keys {
         if let held, held.issuer == account.issuer { return held }
@@ -263,7 +264,7 @@ public actor Session {
 
     private func adoptRotated() {
         guard let stored = try? Account.stored(in: vault), stored.client.clientId == account.client.clientId,
-              stored.tokens.refreshToken != nil, stored.tokens.refreshToken != account.tokens.refreshToken
+              let refreshToken = stored.tokens.refreshToken, refreshToken != account.tokens.refreshToken, !spent.contains(refreshToken)
         else { return }
 
         account = stored
@@ -273,11 +274,12 @@ public actor Session {
         while let refreshing { _ = try? await refreshing.value }
         adoptRotated()
 
-        let spent = account
+        let former = account
         try gained.store(in: vault)
         account = gained
+        if let refreshToken = former.tokens.refreshToken { spent.insert(refreshToken) }
         approver.forget()
-        await revoke(spent)
+        await revoke(former)
 
         return gained
     }
@@ -308,6 +310,7 @@ public actor Session {
     private func refreshedElsewhere() -> Account? {
         guard let stored = try? Account.stored(in: vault), stored.client.clientId == account.client.clientId,
               stored.tokens.accessToken != account.tokens.accessToken,
+              stored.tokens.refreshToken.map(spent.contains) != true,
               !stored.tokens.expires(within: Self.refreshMargin)
         else { return nil }
 
@@ -376,6 +379,7 @@ public actor Session {
 
                 let tokens = issued.tokens(keeping: account.tokens)
                 account.tokens = tokens
+                if tokens.refreshToken != refreshToken { spent.insert(refreshToken) }
                 if tokens.isDPoP { account.key = key }
                 try account.store(in: vault)
 
