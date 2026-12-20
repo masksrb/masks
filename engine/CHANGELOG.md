@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.0](https://github.com/masksrb/masks/compare/masks-server-v0.28.2...masks-server-v0.29.0) (2026-12-19)
+
+
+### Features
+
+* an app adds permissions with Face ID, without opening a page ([706be2c](https://github.com/masksrb/masks/commit/706be2c838cc90f80f788b20cb4368cfdcac3530))
+
 ## [0.28.2](https://github.com/masksrb/masks/compare/masks-server-v0.28.1...masks-server-v0.28.2) (2026-12-19)
 
 
