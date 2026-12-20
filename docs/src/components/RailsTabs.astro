@@ -1,5 +1,5 @@
 ---
-import { RAILS } from "../rails";
+import { OVERVIEW_MOVED, RAILS } from "../rails";
 
 const { current } = Astro.props;
 ---
@@ -20,3 +20,9 @@ const { current } = Astro.props;
     tabs.scrollLeft = tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2;
   }
 </script>
+
+{RAILS[current].label === "Overview" && (
+  <script is:inline define:vars={{ moved: OVERVIEW_MOVED }}>
+    if (moved[location.hash]) location.replace(moved[location.hash]);
+  </script>
+)}

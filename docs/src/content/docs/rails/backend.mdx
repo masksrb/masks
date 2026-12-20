@@ -15,7 +15,7 @@ Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature se
 | Job        | `perform_later(masks_actor)`. The job runs in the same tenant.    |
 | Test       | `sign_in "ada"`, with `Masks::Testing` included.                 |
 | Event      | `Masks.on("session.started") { \|event\| }`. See [observability](/rails/observability/). |
-| Seed       | `Masks.seed`. See [seeds](/rails/overview/#seeds).               |
+| Seed       | `Masks.seed`. See [seeds](/rails/seeds/).               |
 | Import     | `Masks.import`, once, to bring accounts over with passwords. |
 
 ## `Masks::Controller`
@@ -152,7 +152,7 @@ set `MASKS_ISSUER` to that subdomain.
 ## Tokens
 
 An API under `with: :token` accepts the access tokens your masks issues to the
-[clients](/rails/overview/#clients-and-policies) you registered.
+[clients](/rails/seeds/#clients) you registered.
 
 | Answer                                | When                                                                    |
 | ------------------------------------- | ----------------------------------------------------------------------- |
@@ -172,8 +172,7 @@ and reads [discovery](/rails/deployment/#discovery) from it. It can also
 
 `Masks.seed` in `db/seeds.rb` takes `settings`, `policy`, `captcha`, `actor`, `manager`, `group`,
 `provider`, `client`, `sender`, `mail_template`, `logo`, and `tenant`.
-[Seeds](/rails/overview/#seeds) and [clients and policies](/rails/overview/#clients-and-policies)
-list every key of each.
+[Seeds](/rails/seeds/) lists every key of each.
 
 ## `Masks.import`
 
@@ -251,4 +250,4 @@ app's views win over masks' views of the same name, as with any Rails engine.
 [Views](/rails/frontend/#views) lists the files.
 
 Which factors are asked, when a captcha appears, and what a password must be come from the
-[sign-in policy](/rails/overview/#clients-and-policies).
+[sign-in policy](/rails/seeds/#policies).

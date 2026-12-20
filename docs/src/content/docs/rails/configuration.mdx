@@ -1,0 +1,89 @@
+---
+title: Configuration
+description: The options of the masks install generator, the files it writes, and the settings of the gem.
+---
+
+The install generator sets masks up in your app. You can change what it set at any time, in
+`config/initializers/masks.rb` or with a variable.
+
+## The generator
+
+The generator takes these options:
+
+| Option                | Default  |                                                           |
+| --------------------- | -------- | --------------------------------------------------------- |
+| `--at`                | `/auth`  | The path masks is mounted at.                             |
+| `--host`              |          | A subdomain to serve masks on, in place of a path.        |
+| `--database`          | `masks`  | The `database.yml` entry masks keeps its tables in.       |
+| `--tenant`            | `app`    | The tenant your app's accounts belong to.                 |
+| `--manager`           |          | Serve `/auth/manage`, with this email as its first manager. |
+| `--mode`              | `engine` | `server` makes the app [a server and nothing else](/rails/deployment/#server-mode). |
+| `--ldap`              |          | Serve [LDAP](/build/ldap/) from Puma too.                 |
+| `--no-database-tasks` |          | Stop after the files are written.                         |
+
+Three more generators copy or write what an app changes most:
+
+| Generator                                                        | Writes                                                                 |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `bin/rails generate masks:views`                                 | The sign-in layout and partials, the account page, and the refusal page under `app/views`. `--only layout` copies one group of `layout`, `logins`, `account`, and `refusals`. See [views](/rails/frontend/#views). |
+| `bin/rails generate masks:mailer`                                | The email layouts and each email's template. See [emails](/rails/frontend/#emails). |
+| `bin/rails generate masks:client shop-web --redirect-uri URI`   | A `client` line in the `Masks.seed` block of `db/seeds.rb`, and prints the client id. `--name`, `--url`, `--scopes`, `--preset`, and `--public` fill in the rest. |
+
+## Files it writes
+
+The generator writes these files, then runs `bin/rails db:prepare` and `bin/rails db:seed`:
+
+| File                           |                                                                    |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `config/initializers/masks.rb` | The [settings](#settings).                                                |
+| `db/seeds.rb`                  | A `Masks.seed` block. See [seeds](/rails/seeds/).                         |
+| `config/routes.rb`             | `mount Masks::Server::Engine, at: "/auth"`.                        |
+| `config/database.yml`          | A `masks` entry in each environment. See [deployment](/rails/deployment/#database). |
+| `config/recurring.yml`         | masks' maintenance jobs. See [jobs](/rails/deployment/#jobs).        |
+| `test/test_helper.rb`          | `include Masks::Testing`. See [developers](/rails/developers/#automated-testing). |
+| `Dockerfile`                   | The `libssl-dev` package. See [Docker](/rails/deployment/#docker).   |
+
+## Settings
+
+```ruby
+Rails.application.configure do
+  config.masks.mode = :engine
+  config.masks.database = :masks
+  config.masks.tenant = "app"
+  config.masks.manage = false
+end
+```
+
+| Setting                               |                                                                  |
+| ------------------------------------- | ---------------------------------------------------------------- |
+| `config.masks.mode`                   | `:engine` or `:server`.                                          |
+| `config.masks.database`               | The `database.yml` entry masks uses.                             |
+| `config.masks.tenant`                 | The tenant your app's people belong to.                          |
+| `config.masks.manage`                 | `false` serves no `/manage`, no manage API, and no setup screen. |
+| `config.masks.secret`                 | What masks signs and encrypts with. Derived from `secret_key_base` when unset. |
+| `config.masks.public_origin_template` | The issuer, such as `https://app.example.com/auth`. Production needs it with `/manage` off. |
+
+## Environment variables
+
+`MASKS_MODE`, `MASKS_TENANT`, `MASKS_MANAGE`, and `MASKS_PUBLIC_ORIGIN_TEMPLATE` set the same
+things. The rest is off until you turn it on:
+
+| Variable                                                      |                                                     |
+| ------------------------------------------------------------- | --------------------------------------------------- |
+| `MASKS_MAIL_FROM`                                             | The `From` address of invitations, codes, and resets. See [mail](/reference/environment/#mail). |
+| `MASKS_SMTP_ADDRESS`                                          | The SMTP server that sends them.                     |
+| `MASKS_NAMED_BY`                                              | Pin a sign-in rule for every tenant, with the other [sign-in policy](/reference/environment/#sign-in-policy) variables. |
+| `MASKS_ATTEMPT_LIMIT`                                         | Change a [rate limit](/reference/environment/#rate-limits). |
+| `MASKS_GEOIP_PATH`                                            | Name the city and country a sign-in came from.      |
+| `MASKS_OUTBOUND_ALLOWED`                                      | Let masks call apps on a private network.           |
+| `MASKS_LDAP_PORT`                                             | The port [LDAP](/build/ldap/) is served on, after `--ldap`. |
+| `MASKS_LDAP_CERT`                                             | The certificate LDAP is served with.                |
+| `MASKS_LDAP_KEY`                                              | That certificate's private key.                     |
+| `MASKS_CONFIG`                                                | A [declared file](/build/self-hosting/#declared-apps), applied by `bin/rails masks:tenants`. |
+| `MASKS_RECOVER`                                               | Get back into a [locked account](/build/self-hosting/#account-recovery). |
+| `MASKS_THEMES_PATH`                                           | Style the sign-in pages with [themes](/build/themes/). |
+| `MASKS_PRESETS_PATH`                                          | Add [presets](/build/extending/#add-a-preset) for providers and apps. |
+
+[Environment variables](/reference/environment/#server) lists every one. Some belong to the
+container image, such as `POSTGRES_HOST` and `RAILS_FORCE_SSL`, and the gem does not read them. Your
+app sets up its own database, keys, proxies, and SSL.
