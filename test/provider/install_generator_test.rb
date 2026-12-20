@@ -4,7 +4,7 @@ require "generators/masks/install/install_generator"
 
 class InstallGeneratorTest < Rails::Generators::TestCase
   tests Masks::Generators::InstallGenerator
-  destination File.join(Dir.tmpdir, "masks-install")
+  destination File.join(Dir.tmpdir, "masks-install-#{SecureRandom.hex(4)}")
 
   setup do
     prepare_destination
@@ -119,6 +119,22 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     output = run_generator %w[--mode server]
 
     assert_no_match "share one cache store", output
+  end
+
+  test "it stops before it writes anything when the client is already mounted at that path" do
+    routes = File.join(destination_root, "config/routes.rb")
+    held = "Rails.application.routes.draw do\n  mount Masks::Rails::Engine, at: \"/auth\"\nend\n"
+    File.write(routes, held)
+
+    errors = capture(:stderr) { assert_raises(SystemExit) { run_generator %w[--no-database-tasks] } }
+
+    assert_match "already mounts Masks::Rails::Engine at /auth", errors
+    assert_match "--at /id", errors
+    assert_equal held, File.read(routes)
+    assert_no_file "config/initializers/masks.rb"
+
+    run_generator %w[--at /id --no-database-tasks]
+    assert_file "config/routes.rb", %r{mount Masks::Server::Engine, at: "/id"}
   end
 
   test "engine mode on a subdomain mounts masks at the root of that host" do

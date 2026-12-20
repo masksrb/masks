@@ -8,9 +8,13 @@ module Masks
       BUILD_PACKAGES = /\bapt-get install\b[^\n]*\bbuild-essential\b/
       PRODUCTION_CACHE_STORE = /^\s*config\.cache_store\s*=\s*\[?\s*:(\w+)/
 
+      CLIENT_MOUNT = /^ {2}mount Masks::Rails::Engine,? *(?:at:|=>) *["']([^"']+)["']/
+
       SEED_BLOCK = /^Masks\.seed do\n(?<body>.*?)^end$\n?/m
 
       source_root File.expand_path("templates", __dir__)
+
+      def self.exit_on_failure? = true
 
       desc "Mount masks in this app, give it a database, and seed its tenant and first manager."
 
@@ -30,6 +34,17 @@ module Masks
                    desc: "Prepare and seed the masks database once the files are written"
       class_option :ldap, type: :boolean, default: false,
                    desc: "Add plugin :masks_ldap to config/puma.rb, so Puma also serves LDAP"
+
+      def check_mount
+        return if behavior == :revoke || !engine? || subdomain?
+
+        path = File.join(destination_root, "config/routes.rb")
+        taken = File.exist?(path) && File.read(path).scan(CLIENT_MOUNT).flatten.any? { |at| at.chomp("/") == mount_path.chomp("/") }
+        return unless taken
+
+        raise Thor::Error, "config/routes.rb already mounts Masks::Rails::Engine at #{mount_path}. Nothing was changed. " \
+                           "Run the generator again with --at and another path, such as --at /id."
+      end
 
       def create_initializer
         template "masks.rb.tt", "config/initializers/masks.rb"

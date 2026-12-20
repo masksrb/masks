@@ -4,7 +4,11 @@ module Masks
   module Client
     module Generators
       class InstallGenerator < ::Rails::Generators::Base
+        SERVER_MOUNT = /^ {2}mount Masks::Server::Engine,? *(?:at:|=>) *["']([^"']+)["']/
+
         source_root File.expand_path("templates", __dir__)
+
+        def self.exit_on_failure? = true
 
         desc "Mount the masks client engine, write an initializer, and say what to set."
 
@@ -12,6 +16,17 @@ module Masks
                      desc: "Where to mount the engine"
         class_option :resource, type: :string, default: nil,
                      desc: "This app's resource identifier, if it is also a resource server"
+
+        def check_mount
+          return if behavior == :revoke
+
+          path = File.join(destination_root, "config/routes.rb")
+          taken = File.exist?(path) && File.read(path).scan(SERVER_MOUNT).flatten.any? { |at| at.chomp("/") == options[:mount].chomp("/") }
+          return unless taken
+
+          raise Thor::Error, "config/routes.rb already mounts Masks::Server::Engine at #{options[:mount]}. Nothing was changed. " \
+                             "Run the generator again with --mount and another path, such as --mount /sign-in."
+        end
 
         def create_initializer
           @mount_path = options[:mount]
@@ -25,6 +40,7 @@ module Masks
         end
 
         def ignore_credentials
+          create_file ".gitignore" unless File.exist?(File.join(destination_root, ".gitignore"))
           append_to_file ".gitignore", "\n# masks: what the handshake gave this app\n/config/masks.json\n"
         end
 

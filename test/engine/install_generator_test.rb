@@ -33,6 +33,13 @@ class InstallGeneratorTest < ::Rails::Generators::TestCase
     assert_file ".gitignore", %r{/config/masks\.json}
   end
 
+  test "an app with no .gitignore gains one, and is still told what is left" do
+    FileUtils.rm(File.join(destination_root, ".gitignore"))
+
+    assert_match "/auth/handshake", run_generator
+    assert_file ".gitignore", %r{/config/masks\.json}
+  end
+
   test "a resource server gets its identifier written in rather than commented out" do
     run_generator [ "--resource", "https://app.example.com/mcp" ]
 
@@ -64,6 +71,31 @@ class InstallGeneratorTest < ::Rails::Generators::TestCase
   test "without --resource, it says the handshake needs one" do
     assert_match "The handshake needs it", run_generator
     assert_no_match "The handshake needs it", run_generator([ "--resource", "https://app.example.com", "--force" ])
+  end
+
+  test "it stops before it writes anything when masks is already mounted at that path" do
+    routes = File.join(destination_root, "config", "routes.rb")
+    held = "Rails.application.routes.draw do\n  mount Masks::Server::Engine, at: \"/auth\"\nend\n"
+    File.write(routes, held)
+
+    errors = capture(:stderr) { assert_raises(SystemExit) { run_generator } }
+
+    assert_match "already mounts Masks::Server::Engine at /auth", errors
+    assert_match "--mount /sign-in", errors
+    assert_equal held, File.read(routes)
+    assert_no_file "config/initializers/masks_client.rb"
+
+    run_generator [ "--mount", "/sign-in" ]
+    assert_file "config/routes.rb", %r{mount Masks::Rails::Engine, at: "/sign-in"}
+  end
+
+  test "masks on a subdomain leaves the client's path free" do
+    File.write(File.join(destination_root, "config", "routes.rb"),
+               "Rails.application.routes.draw do\n  constraints(host: \"auth.example.com\") { mount Masks::Server::Engine, at: \"/\" }\nend\n")
+
+    run_generator [ "--mount", "/" ]
+
+    assert_file "config/routes.rb", %r{mount Masks::Rails::Engine, at: "/"}
   end
 
   test "the mount point is where the consumer said" do
