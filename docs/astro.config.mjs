@@ -85,7 +85,10 @@ export default defineConfig({
       "Self-hosted auth for the open web, with a signing key for every tenant.",
     customCss: ["./src/styles/global.css"],
     routeMiddleware: "./src/routeData.ts",
-    components: { SiteTitle: "./src/components/SiteTitle.astro" },
+    components: {
+      Header: "./src/components/Header.astro",
+      SiteTitle: "./src/components/SiteTitle.astro",
+    },
     plugins: process.env.CHECK_LINKS
       ? [starlightLinksValidator({ errorOnRelativeLinks: false, exclude: ["/api/**"] })]
       : [],

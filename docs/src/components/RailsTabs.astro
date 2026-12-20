@@ -1,0 +1,22 @@
+---
+import { RAILS } from "../rails";
+
+const { current } = Astro.props;
+---
+
+<nav class="rails-tabs print:hidden" aria-label="Rails docs">
+  <ul>
+    {RAILS.map((entry, index) => (
+      <li><a href={entry.href} aria-current={index === current ? "page" : undefined}>{entry.label}</a></li>
+    ))}
+    <li class="rails-tabs-out"><a href="/">All docs</a></li>
+  </ul>
+</nav>
+
+<script is:inline>
+  {
+    const tabs = document.querySelector(".rails-tabs ul");
+    const tab = tabs.querySelector("[aria-current]");
+    tabs.scrollLeft = tab.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2;
+  }
+</script>

@@ -1,0 +1,10 @@
+---
+import Default from "@astrojs/starlight/components/Header.astro";
+import RailsTabs from "./RailsTabs.astro";
+import { railsIndex } from "../rails";
+
+const current = railsIndex(Astro.url.pathname);
+---
+
+<Default />
+{current >= 0 && <RailsTabs current={current} />}
