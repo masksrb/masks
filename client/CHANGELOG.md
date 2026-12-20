@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.3](https://github.com/masksrb/masks/compare/gem/v0.20.2...gem/v0.20.3) (2026-12-20)
+
+
+### Fixes
+
+* **client:** the two install generators never mount at the same path ([4e82357](https://github.com/masksrb/masks/commit/4e823576cb47ebbee2a1dd27872905cc9284f242)), refs [#309](https://github.com/masksrb/masks/issues/309)
+
 ## [0.20.2](https://github.com/masksrb/masks/compare/gem/v0.20.1...gem/v0.20.2) (2026-12-20)
 
 
