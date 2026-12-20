@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.2](https://github.com/masksrb/masks/compare/gem/v0.20.1...gem/v0.20.2) (2026-12-20)
+
+
+### Fixes
+
+* **client:** the install generator writes masks_client.rb, so an app's own masks keeps its settings ([67f2e60](https://github.com/masksrb/masks/commit/67f2e60737ab2f3b8490e3311db06851c9ed9ec3))
+
 ## [0.20.1](https://github.com/masksrb/masks/compare/gem/v0.20.0...gem/v0.20.1) (2026-12-15)
 
 
