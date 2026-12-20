@@ -10,7 +10,8 @@ It then does what a developer does next:
 - Runs `bin/rails db:reset`.
 - Builds the production assets. On SQLite, it boots the app in production too.
 
-`--sqlite` and `--mysql` make the app on those databases. `--keep` leaves the app where it was made.
+`--sqlite` and `--mysql` make the app on those databases. `--api` makes an API-only app on
+SQLite, signs in, and leaves out the page and its tests. `--keep` leaves the app where it was made.
 
 It needs the `rails` command, and Postgres on `127.0.0.1:5435` with the `masks` role from
 `server/db/docker-entrypoint-initdb.d/01-app-role.sql`, which the dev stack and CI both provide.

@@ -29,7 +29,7 @@ USAGE = <<~TEXT
     upgrade [image]        start the last release, then this image on the same data, and sign in
     live [image] [--only ruby,go]  run every SDK against a real masks from the image
     browser [image] [--update] [--headed]  open the real pages in Chromium, and check them
-    template [--keep] [--sqlite | --mysql]  make an app from the Rails template, boot it, and sign in
+    template [--keep] [--sqlite | --mysql | --api]  make an app from the Rails template, boot it, and sign in
     conformance    up | run | logs | down | plans
     reference      regenerate the reference pages from the code
     fmt [--check]  format everything, or check it

@@ -11,9 +11,9 @@ module Masks
 
       def initialize(app)
         store = ActionDispatch::Session::CookieStore.new(
-          app, key: SESSION_KEY, httponly: true, same_site: :lax, secure: !::Rails.env.local?
+          Rack::MethodOverride.new(app), key: SESSION_KEY, httponly: true, same_site: :lax, secure: !::Rails.env.local?
         )
-        @app = ActionDispatch::Cookies.new(store)
+        @app = ActionDispatch::Cookies.new(ActionDispatch::Flash.new(store))
       end
 
       def call(env)

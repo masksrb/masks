@@ -456,6 +456,8 @@ jobs:
         run: ./dev template --sqlite
       - name: A fresh MySQL app from the template boots and signs in
         run: ./dev template --mysql
+      - name: A fresh API-only app from the template boots and signs in
+        run: ./dev template --api
 
   reference:
     needs: lint

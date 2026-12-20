@@ -5,6 +5,9 @@ module Masks
     WITH = %i[session token].freeze
     ASSETS = %w[/masks-assets /masks-public].freeze
     SIGN_IN_FIRST = "Sign in first.".freeze
+    UNCLEAR_PATH = "This path can be read as two addresses. Remove the .. from it.".freeze
+
+    class Ambiguous < StandardError; end
 
     Pattern = Data.define(:regexp, :depth) do
       def self.compile(pattern)
@@ -30,6 +33,13 @@ module Masks
         raise ArgumentError, "mask with: must be one of #{WITH.join(', ')}" unless WITH.include?(with)
 
         new(patterns: patterns.map { |pattern| Pattern.compile(pattern) }, with: with, scope: Server::Scopes.list(scope))
+      end
+
+      def self.across(stacks)
+        return nil if stacks.empty?
+        raise Ambiguous if stacks.map(&:with).uniq.many?
+
+        new(patterns: stacks.first.patterns, with: stacks.first.with, scope: stacks.flat_map(&:scope).uniq)
       end
 
       def self.stack(rules, path)
@@ -104,7 +114,11 @@ module Masks
 
       def call(env)
         request = ActionDispatch::Request.new(env)
-        rule = rule_for(request)
+        begin
+          rule = rule_for(request)
+        rescue Ambiguous
+          return [ 400, { "content-type" => "text/plain" }, [ UNCLEAR_PATH ] ]
+        end
 
         return @app.call(env) if rule.nil?
 
@@ -122,19 +136,21 @@ module Masks
         end
 
         def rule_for(request)
-          path = canonical(request.path_info)
-
-          return nil if ASSETS.any? { |prefix| under?(path, prefix) }
-          return nil if mounts_for(request).any? { |mount, _route| under?(path, mount) }
-
-          Rule.stack(routes.masks, path)
+          Rule.across(readings(request.path_info).filter_map do |path|
+            Rule.stack(routes.masks, path) unless open?(request, path)
+          end)
         end
 
-        def canonical(path_info)
-          path = Rack::Utils.unescape_path(path_info)
-          return path_info unless Rack::Utils.valid_path?(path)
+        def open?(request, path)
+          ASSETS.any? { |prefix| under?(path, prefix) } || mounts_for(request).any? { |mount, _route| under?(path, mount) }
+        end
 
-          Rack::Utils.clean_path_info(path)
+        def readings(path_info)
+          routed = ActionDispatch::Journey::Router::Utils.normalize_path(path_info)
+          unescaped = Rack::Utils.unescape_path(path_info)
+          return [ routed ] unless Rack::Utils.valid_path?(unescaped)
+
+          [ routed, unescaped.squeeze("/"), Rack::Utils.clean_path_info(unescaped) ].uniq
         end
 
         def under?(path, prefix)

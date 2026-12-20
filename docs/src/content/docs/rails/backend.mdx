@@ -28,6 +28,7 @@ action and view.
 | `mask`                      | Every action needs a signed-in actor.                                             |
 | `mask :new, :create`        | Only those actions do.                                                            |
 | `mask except: :index`       | Every action but those.                                                           |
+| `mask :edit`, a second time | Adds to the masks above it and in a parent controller. None of them is replaced.  |
 | `masks_actor`               | The actor who signed in, a `Masks::Server::Actor`, or `nil`.                      |
 | `masks_token`               | The `Masks::Server::AccessToken` that passed a `with: :token` route mask, or `nil`. |
 | `masks_scope?("orders")`    | Whether the token that passed covers the scope, or the signed-in actor holds it when no token passed. |
@@ -68,6 +69,10 @@ end
 A route mask runs ahead of the file server and the router, so it also covers a mounted engine and
 files under `public/`. A mask over the path masks is mounted at, or over its assets, is ignored,
 so the sign-in page stays reachable.
+
+A path that holds `..`, written out or percent-encoded, needs every mask that covers it as the router
+reads it and as the file server reads it. When one of those wants a session and the other a token, the
+answer is 400.
 
 Masks stack:
 

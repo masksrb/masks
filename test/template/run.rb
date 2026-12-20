@@ -26,8 +26,9 @@ RUBY
 DATABASES = { "PGHOST" => "127.0.0.1", "PGPORT" => "5435", "PGUSER" => "masks", "PGPASSWORD" => "masks", "DB_HOST" => "127.0.0.1" }.freeze
 UNBUNDLED = { "BUNDLE_GEMFILE" => nil, "BUNDLE_BIN_PATH" => nil, "BUNDLER_SETUP" => nil, "RUBYOPT" => nil, "RUBYLIB" => nil }.freeze
 KEEP = ARGV.include?("--keep")
+API = ARGV.include?("--api")
 DATABASE =
-  if ARGV.include?("--sqlite") then "sqlite3"
+  if ARGV.include?("--sqlite") || API then "sqlite3"
   elsif ARGV.include?("--mysql") then "trilogy"
   else "postgresql"
   end
@@ -210,7 +211,7 @@ ensure
 end
 
 def deploy!(app)
-  run!("bin/rails", "assets:precompile", chdir: app, env: { "RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1" })
+  run!("bin/rails", "assets:precompile", chdir: app, env: { "RAILS_ENV" => "production", "SECRET_KEY_BASE_DUMMY" => "1" }) unless API
   return unless DATABASE == "sqlite3"
 
   production = { "RAILS_ENV" => "production", "SECRET_KEY_BASE" => "0" * 128, "MASKS_PUBLIC_ORIGIN_TEMPLATE" => "https://app.example.com/auth" }
@@ -228,7 +229,7 @@ app = File.join(dir, "app")
 started = clock
 
 begin
-  output = run!("rails", "new", "app", "-d", DATABASE, "-m", TEMPLATE, "--skip-git", chdir: dir,
+  output = run!("rails", "new", "app", "-d", DATABASE, "-m", TEMPLATE, "--skip-git", *("--api" if API), chdir: dir,
                                                                                           env: { "MASKS_TEMPLATE_GEM_PATH" => File.join(ROOT, "engine") })
   generated = clock
 
@@ -245,11 +246,13 @@ begin
     signed_in = clock
   end
 
-  add_page(app)
-  test!(app)
+  unless API
+    add_page(app)
+    test!(app)
+  end
   tested = clock
 
-  run!("bin/rails", "db:reset", chdir: app)
+  run!("bin/rails", "db:reset", chdir: app) unless API
   deploy!(app)
   deployed = clock
 

@@ -9,7 +9,7 @@ module Masks
 
     class_methods do
       def mask(*actions, except: nil)
-        before_action :require_masks_actor!, **{ only: actions.flatten.presence, except: except }.compact
+        before_action(-> { require_masks_actor! }, **{ only: actions.flatten.presence, except: except }.compact)
       end
     end
 

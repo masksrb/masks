@@ -18,6 +18,12 @@ Rails.application.routes.draw do
   mask "/staff/billing", scope: "billing"
   mask "/private/api", with: :token, scope: "read"
 
+  get "/private/orders/:id", to: "stacked#open"
+  get "/private/files/*name", to: "stacked#open"
+  get "/staff/orders/:id", to: "stacked#open"
+  get "/api/orders/:id", to: "stacked#open"
+  %w[stacked stacked_child].each { |name| %w[first second open].each { |action| get "/#{name}/#{action}", to: "#{name}##{action}" } }
+
   get "/dashboard", to: "dashboard#show"
   get "/private", to: "dashboard#show"
   get "/private/deeper", to: "dashboard#show"

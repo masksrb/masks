@@ -458,6 +458,57 @@ end
     end
   end
 
+  test "a path that climbs out of a mask with .. still passes the mask the router is under" do
+    up = "%2F%2E%2E"
+
+    [ "/private/orders/1#{up * 4}", "/private/orders/1#{up * 3}%2Fauth%2Flogin", "/private/orders/1#{up * 3}%2Fmasks-assets%2Fx",
+      "/private/files/a/../../../x", "/staff/orders/1#{up * 4}" ].each do |path|
+      get path
+
+      assert_response :redirect, path
+      assert_match %r{\Ahttp://app\.test/auth/login\?}, response.location, path
+    end
+
+    get "/api/orders/7#{up * 4}"
+
+    assert_response :unauthorized
+    assert_match 'error="invalid_token"', response.headers["WWW-Authenticate"]
+  end
+
+  test "a path that reads as a session mask and as a token mask is refused" do
+    sign_in create_actor
+
+    get "/private/orders/1#{'%2F%2E%2E' * 3}%2Fapi%2Fthings"
+
+    assert_response :bad_request
+  end
+
+  test "every mask in a controller and its parents counts" do
+    %w[/stacked/first /stacked/second /stacked_child/first /stacked_child/second /stacked_child/open].each do |path|
+      get path
+
+      assert_redirected_to "http://app.test/auth/login?return_to=#{CGI.escape(path)}", path
+    end
+
+    get "/stacked/open"
+
+    assert_response :success
+
+    sign_in create_actor
+    get "/stacked_child/first"
+
+    assert_equal "first", response.body
+  end
+
+  test "the provider reads a form's _method itself, for a host that has no middleware for it" do
+    seen = nil
+    isolation = Masks::Server::Isolation.new(->(env) { seen = env["REQUEST_METHOD"]; [ 200, {}, [] ] })
+
+    isolation.call(Rack::MockRequest.env_for("/passkeys/1", method: "POST", params: { _method: "delete" }))
+
+    assert_equal "DELETE", seen
+  end
+
   test "a masked path under a relative URL root redirects within that root" do
     get "/private", env: { "SCRIPT_NAME" => "/shop" }
 
