@@ -14,12 +14,14 @@ public struct Issuer: Codable, Sendable, Equatable {
     public let authorizationResponseIssParameterSupported: Bool?
     public let codeChallengeMethodsSupported: [String]?
     public let scopesSupported: [String]?
+    public let dpopSigningAlgValuesSupported: [String]?
 
     public init(issuer: URL, authorizationEndpoint: URL, tokenEndpoint: URL, registrationEndpoint: URL? = nil,
                 revocationEndpoint: URL? = nil, endSessionEndpoint: URL? = nil, userinfoEndpoint: URL? = nil,
                 jwksUri: URL? = nil, authorizationResponseIssParameterSupported: Bool? = nil,
                 codeChallengeMethodsSupported: [String]? = nil, scopesSupported: [String]? = nil,
-                sessionTransferEndpoint: URL? = nil, approvalKeyEndpoint: URL? = nil) {
+                sessionTransferEndpoint: URL? = nil, approvalKeyEndpoint: URL? = nil,
+                dpopSigningAlgValuesSupported: [String]? = nil) {
         self.issuer = issuer
         self.authorizationEndpoint = authorizationEndpoint
         self.tokenEndpoint = tokenEndpoint
@@ -33,6 +35,11 @@ public struct Issuer: Codable, Sendable, Equatable {
         self.authorizationResponseIssParameterSupported = authorizationResponseIssParameterSupported
         self.codeChallengeMethodsSupported = codeChallengeMethodsSupported
         self.scopesSupported = scopesSupported
+        self.dpopSigningAlgValuesSupported = dpopSigningAlgValuesSupported
+    }
+
+    public var supportsDPoP: Bool {
+        dpopSigningAlgValuesSupported?.contains(Proof.algorithm) == true
     }
 }
 
@@ -40,11 +47,18 @@ public struct ResourceMetadata: Codable, Sendable, Equatable {
     public let resource: URL
     public let authorizationServers: [URL]
     public let scopesSupported: [String]?
+    public let dpopSigningAlgValuesSupported: [String]?
 
-    public init(resource: URL, authorizationServers: [URL], scopesSupported: [String]? = nil) {
+    public init(resource: URL, authorizationServers: [URL], scopesSupported: [String]? = nil,
+                dpopSigningAlgValuesSupported: [String]? = nil) {
         self.resource = resource
         self.authorizationServers = authorizationServers
         self.scopesSupported = scopesSupported
+        self.dpopSigningAlgValuesSupported = dpopSigningAlgValuesSupported
+    }
+
+    public var supportsDPoP: Bool {
+        dpopSigningAlgValuesSupported?.contains(Proof.algorithm) == true
     }
 }
 

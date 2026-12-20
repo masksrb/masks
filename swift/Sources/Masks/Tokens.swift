@@ -6,13 +6,20 @@ public struct Tokens: Codable, Sendable, Equatable {
     public var idToken: String?
     public var scope: String?
     public var expiresAt: Date
+    public var tokenType: String?
 
-    public init(accessToken: String, refreshToken: String? = nil, idToken: String? = nil, scope: String? = nil, expiresAt: Date) {
+    public init(accessToken: String, refreshToken: String? = nil, idToken: String? = nil, scope: String? = nil, expiresAt: Date,
+                tokenType: String? = nil) {
         self.accessToken = accessToken
         self.refreshToken = refreshToken
         self.idToken = idToken
         self.scope = scope
         self.expiresAt = expiresAt
+        self.tokenType = tokenType
+    }
+
+    public var isDPoP: Bool {
+        tokenType?.caseInsensitiveCompare(Proof.scheme) == .orderedSame
     }
 
     public func expires(within interval: TimeInterval, now: Date = .now) -> Bool {
@@ -30,6 +37,7 @@ struct TokenResponse: Decodable {
     let idToken: String?
     let scope: String?
     let expiresIn: Double?
+    let tokenType: String?
 
     func tokens(issuedAt now: Date = .now, keeping previous: Tokens? = nil) -> Tokens {
         Tokens(
@@ -37,7 +45,8 @@ struct TokenResponse: Decodable {
             refreshToken: refreshToken ?? previous?.refreshToken,
             idToken: idToken ?? previous?.idToken,
             scope: scope ?? previous?.scope,
-            expiresAt: Date(timeIntervalSince1970: (now.timeIntervalSince1970 + (expiresIn ?? 3600)).rounded(.down))
+            expiresAt: Date(timeIntervalSince1970: (now.timeIntervalSince1970 + (expiresIn ?? 3600)).rounded(.down)),
+            tokenType: tokenType
         )
     }
 }

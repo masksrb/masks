@@ -13,6 +13,7 @@ public struct Authorization: Sendable {
         public let maxAge: TimeInterval?
         public let url: URL
         public let keepsClient: Bool
+        public let key: DeviceKey?
     }
 
     let transport: Transport
@@ -24,21 +25,22 @@ public struct Authorization: Sendable {
     }
 
     public func connect(issuer url: URL, clientName: String, redirectURI: URL, scopes: [String], resource: URL? = nil,
-                        maxAge: TimeInterval? = nil, loginHint: String? = nil, approvals: Bool = false) async throws -> Pending {
+                        maxAge: TimeInterval? = nil, loginHint: String? = nil, approvals: Bool = false, dpop: Bool = false) async throws -> Pending {
         let issuer = try await Discovery(transport: transport).issuer(url)
         let approves = approvals && issuer.approvalKeyEndpoint != nil
+        let key = dpop && issuer.supportsDPoP ? try DeviceKey.make() : nil
         let client = try await Registration(transport: transport).register(
             with: issuer, name: clientName, redirectURI: redirectURI, scopes: scopes + (approves ? [ApprovalAssertion.scope] : []),
-            grantTypes: Registration.grantTypes + (approves ? [ApprovalAssertion.grantType] : []))
+            grantTypes: Registration.grantTypes + (approves ? [ApprovalAssertion.grantType] : []), dpop: key != nil)
         let allowed = approves ? Registered(scope: client.scope).allowed(of: [ApprovalAssertion.scope]) : []
 
-        return begin(issuer: issuer, client: client, redirectURI: redirectURI, scopes: scopes + allowed, resource: resource, maxAge: maxAge,
-                     loginHint: loginHint)
+        return try begin(issuer: issuer, client: client, redirectURI: redirectURI, scopes: scopes + allowed, resource: resource, maxAge: maxAge,
+                         loginHint: loginHint, key: key)
     }
 
     public func begin(issuer: Issuer, client: Client, redirectURI: URL, scopes: [String], resource: URL? = nil,
                       maxAge: TimeInterval? = nil, loginHint: String? = nil, sessionTransferToken: String? = nil,
-                      keepsClient: Bool = false) -> Pending {
+                      keepsClient: Bool = false, key: DeviceKey? = nil) throws -> Pending {
         let pkce = PKCE()
         let state = Random.base64url(bytes: 16)
         let nonce = Random.base64url(bytes: 16)
@@ -58,10 +60,11 @@ public struct Authorization: Sendable {
         if let maxAge { items.append(URLQueryItem(name: "max_age", value: String(Int(maxAge)))) }
         if let loginHint, !loginHint.isEmpty { items.append(URLQueryItem(name: "login_hint", value: loginHint)) }
         if let sessionTransferToken { items.append(URLQueryItem(name: "session_transfer_token", value: sessionTransferToken)) }
+        if let key { items.append(URLQueryItem(name: "dpop_jkt", value: try key.thumbprint)) }
         components.queryItems = items
 
         return Pending(issuer: issuer, client: client, scopes: scopes, resource: resource, redirectURI: redirectURI,
-                       pkce: pkce, state: state, nonce: nonce, maxAge: maxAge, url: components.url!, keepsClient: keepsClient)
+                       pkce: pkce, state: state, nonce: nonce, maxAge: maxAge, url: components.url!, keepsClient: keepsClient, key: key)
     }
 
     public func finish(_ pending: Pending, callback: URL) async throws -> Account {
@@ -101,22 +104,31 @@ public struct Authorization: Sendable {
         ]
         if let resource = pending.resource { fields.append(("resource", resource.absoluteString)) }
 
+        let hints = ProofHints()
         let issued: TokenResponse
         do {
-            issued = try await transport.json(.form(pending.issuer.tokenEndpoint, fields: fields))
+            issued = try await ProvingTransport(transport: transport, key: pending.key, hints: hints).json(.form(pending.issuer.tokenEndpoint, fields: fields))
         } catch MasksError.unexpectedStatus(_, let why) {
             await abandon(pending)
             throw MasksError.tokenRefused(why)
+        } catch {
+            await abandon(pending)
+            throw error
         }
 
         let tokens = issued.tokens()
+        guard pending.key == nil || tokens.isDPoP else {
+            await abandon(pending)
+            throw MasksError.tokenRefused("It did not tie the sign-in to this device.")
+        }
         var person: Person?
 
         if let idToken = tokens.idToken {
             do {
                 let verified = try await Keys(issuer: pending.issuer, transport: transport).verify(
                     idToken, audience: pending.client.clientId, nonce: pending.nonce, accessToken: tokens.accessToken, maxAge: pending.maxAge)
-                person = await Userinfo.filled(verified, issuer: pending.issuer, accessToken: tokens.accessToken, transport: transport)
+                person = await Userinfo.filled(verified, issuer: pending.issuer, transport: ProvingTransport(
+                    transport: transport, key: pending.key, hints: hints, accessToken: tokens.accessToken))
             } catch {
                 await abandon(pending)
                 throw error
@@ -127,7 +139,7 @@ public struct Authorization: Sendable {
         }
 
         return Account(issuer: pending.issuer, client: pending.client, scopes: pending.scopes, resource: pending.resource,
-                       tokens: tokens, person: person)
+                       tokens: tokens, person: person, key: pending.key)
     }
 
     public func abandon(_ pending: Pending) async {

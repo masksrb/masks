@@ -313,6 +313,22 @@ module Masks
         assert_equal dpop_jkt, claims_in(held["access_token"]).dig("cnf", "jkt")
       end
 
+      test "a sign-in that was a bearer moves to a key when its refresh token is spent with a proof" do
+        code = authorized_code(actor: @actor, registration: @registration, scope: "openid offline_access")
+        bearer = redeem(code, {})
+        assert_equal "Bearer", bearer["token_type"]
+
+        moved = refresh(bearer["refresh_token"])
+
+        assert_equal "DPoP", moved["token_type"]
+        assert_equal dpop_jkt, claims_in(moved["access_token"]).dig("cnf", "jkt")
+
+        stolen = token(grant_type: "refresh_token", refresh_token: moved["refresh_token"],
+                       client_id: @registration["client_id"], client_secret: @registration["client_secret"])
+
+        assert_equal "invalid_dpop_proof", stolen["error"]
+      end
+
       test "a proof signed by a short RSA key is refused" do
         short = OpenSSL::PKey::RSA.generate(1024)
         encoded = ->(value) { Base64.urlsafe_encode64(JSON.generate(value), padding: false) }

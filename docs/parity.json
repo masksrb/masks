@@ -397,7 +397,11 @@
           "file": "go/masks_test.go",
           "test": "TestATransportSignsEachRequestForItsResource"
         },
-        "swift": "no"
+        "swift": {
+          "file": "swift/Tests/MasksTests/ProofTests.swift",
+          "test": "aRequestCarriesAProofForItsMethodItsAddressAndItsToken",
+          "note": "Yes, with `dpop: true`"
+        }
       }
     },
     {

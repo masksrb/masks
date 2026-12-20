@@ -35,12 +35,12 @@ public struct Registration: Sendable {
     public static let grantTypes = ["authorization_code", "refresh_token"]
 
     public func register(with issuer: Issuer, name: String, redirectURI: URL, scopes: [String],
-                         grantTypes: [String] = Registration.grantTypes) async throws -> Client {
+                         grantTypes: [String] = Registration.grantTypes, dpop: Bool = false) async throws -> Client {
         guard let endpoint = issuer.registrationEndpoint else {
             throw MasksError.registrationRefused("Dynamic registration is off in masks. A manager turns it on under Settings, then General.")
         }
 
-        let metadata: [String: Any] = [
+        var metadata: [String: Any] = [
             "client_name": name,
             "redirect_uris": [redirectURI.absoluteString],
             "token_endpoint_auth_method": "none",
@@ -49,6 +49,7 @@ public struct Registration: Sendable {
             "application_type": "native",
             "scope": scopes.joined(separator: " "),
         ]
+        if dpop { metadata["dpop_bound_access_tokens"] = true }
         let body = try JSONSerialization.data(withJSONObject: metadata, options: [.sortedKeys])
 
         do {

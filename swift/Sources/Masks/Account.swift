@@ -7,14 +7,17 @@ public struct Account: Codable, Sendable, Equatable {
     public var resource: URL?
     public var tokens: Tokens
     public var person: Person?
+    public var key: DeviceKey?
 
-    public init(issuer: Issuer, client: Client, scopes: [String], resource: URL? = nil, tokens: Tokens, person: Person? = nil) {
+    public init(issuer: Issuer, client: Client, scopes: [String], resource: URL? = nil, tokens: Tokens, person: Person? = nil,
+                key: DeviceKey? = nil) {
         self.issuer = issuer
         self.client = client
         self.scopes = scopes
         self.resource = resource
         self.tokens = tokens
         self.person = person
+        self.key = key
     }
 
     public static func stored(in vault: Vault) throws -> Account? {

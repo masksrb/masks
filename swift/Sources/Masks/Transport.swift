@@ -12,11 +12,26 @@ public struct URLSessionTransport: Transport {
     }
 
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await session.data(for: request, delegate: CarefulRedirects())
 
         guard let http = response as? HTTPURLResponse else { throw MasksError.notHTTP }
 
         return (data, http)
+    }
+}
+
+final class CarefulRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? {
+        Self.follows(task.originalRequest, to: request) ? request : nil
+    }
+
+    static func follows(_ original: URLRequest?, to next: URLRequest) -> Bool {
+        guard let original, let from = original.url, let to = next.url else { return false }
+        let secret = original.value(forHTTPHeaderField: "Authorization") != nil || original.value(forHTTPHeaderField: "DPoP") != nil
+            || (original.httpMethod ?? "GET") != "GET"
+
+        return !secret || (from.scheme == to.scheme && from.host == to.host && from.port == to.port)
     }
 }
 

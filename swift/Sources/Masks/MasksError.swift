@@ -18,6 +18,8 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
     case scopesRefused([String])
     case approvalCancelled
     case approvalUnavailable
+    case deviceKeyUnavailable
+    case proofRefused(String)
     case decoding(String)
     case keychain(Int32)
 
@@ -57,6 +59,10 @@ public enum MasksError: Error, LocalizedError, Equatable, Sendable {
             return "Nothing was approved."
         case .approvalUnavailable:
             return "This device cannot approve with Face ID or Touch ID."
+        case .deviceKeyUnavailable:
+            return "This device could not use the key that protects your sign-in. Sign out, then sign in again."
+        case .proofRefused(let why):
+            return "The server did not accept this device's proof. Check that the date and time are right in Settings. \(why)"
         case .decoding(let what):
             return "The server's answer could not be read. \(what)"
         case .keychain(let status):

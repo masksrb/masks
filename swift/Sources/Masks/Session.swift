@@ -11,6 +11,9 @@ public actor Session {
     let approver: Approver
     private var refreshing: Task<Tokens, Error>?
     private var held: Keys?
+    private let hints = ProofHints()
+    private var told: (@Sendable () -> Void)?
+    private var adopting = false
 
     private var keys: Keys {
         if let held, held.issuer == account.issuer { return held }
@@ -35,12 +38,41 @@ public actor Session {
         return Session(account: account, transport: transport, vault: vault, approver: approver)
     }
 
+    public func onSignedOut(_ tell: @escaping @Sendable () -> Void) {
+        told = tell
+    }
+
     public func accessToken() async throws -> String {
         if account.tokens.expires(within: Self.refreshMargin) {
             return try await refresh().accessToken
         }
 
         return account.tokens.accessToken
+    }
+
+    public var isDPoP: Bool { account.tokens.isDPoP }
+
+    public func signed(_ request: URLRequest) async throws -> URLRequest {
+        let token = try await accessToken()
+        if let key = resourceKey { return try Proof(key: key, hints: hints).signed(request, accessToken: token) }
+
+        var sent = request
+        sent.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        return sent
+    }
+
+    private var resourceKey: DeviceKey? { account.tokens.isDPoP ? account.key : nil }
+
+    private func proving(_ key: DeviceKey?, accessToken: String? = nil) -> ProvingTransport {
+        ProvingTransport(transport: transport, key: key, hints: hints, accessToken: accessToken)
+    }
+
+    public func adoptDPoP() async throws {
+        guard account.key == nil, account.tokens.refreshToken != nil,
+              try await Discovery(transport: transport).issuer(account.issuer.issuer).supportsDPoP
+        else { return }
+
+        adopting = true
     }
 
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -61,7 +93,7 @@ public actor Session {
     public func introduce() async -> Person? {
         guard let known = account.person, known.bare, let token = try? await accessToken() else { return account.person }
 
-        let person = await Userinfo.filled(known, issuer: account.issuer, accessToken: token, transport: transport)
+        let person = await Userinfo.filled(known, issuer: account.issuer, transport: proving(resourceKey, accessToken: token))
         if person != known {
             account.person = person
             try? account.store(in: vault)
@@ -80,7 +112,7 @@ public actor Session {
         ])
 
         do {
-            let transfer: SessionTransfer = try await transport.json(request)
+            let transfer: SessionTransfer = try await proving(account.key).json(request)
             return transfer.sessionTransferToken
         } catch MasksError.unexpectedStatus(_, let why) {
             throw MasksError.tokenRefused(why)
@@ -97,9 +129,10 @@ public actor Session {
         let wanted = try await widened(to: scopes + (approves ? [ApprovalAssertion.scope] : []))
 
         let transfer = try? await transferSession()
-        let pending = Authorization(transport: transport, vault: vault).begin(
+        let pending = try Authorization(transport: transport, vault: vault).begin(
             issuer: issuer, client: account.client, redirectURI: redirectURI, scopes: wanted, resource: account.resource,
-            maxAge: maxAge, loginHint: account.person?.nickname ?? account.person?.email, sessionTransferToken: transfer, keepsClient: true)
+            maxAge: maxAge, loginHint: account.person?.nickname ?? account.person?.email, sessionTransferToken: transfer, keepsClient: true,
+            key: account.key)
 
         return Upgrade(pending: pending, carriesSession: transfer != nil)
     }
@@ -139,7 +172,7 @@ public actor Session {
         do {
             let assertion = try await ApprovalAssertion(account: account, refreshToken: refreshToken, scopes: [ApprovalAssertion.scope],
                                                         publicKey: approver.make(), introducesKey: true).signed(by: approver, reason: reason)
-            let (data, response) = try await transport.send(.form(endpoint, fields: [
+            let (data, response) = try await proving(account.key).send(.form(endpoint, fields: [
                 ("refresh_token", refreshToken),
                 ("client_id", account.client.clientId),
                 ("assertion", assertion),
@@ -172,7 +205,7 @@ public actor Session {
             defer { refreshing = nil }
 
             do {
-                let issued: TokenResponse = try await transport.json(.form(account.issuer.tokenEndpoint, fields: [
+                let issued: TokenResponse = try await proving(account.key).json(.form(account.issuer.tokenEndpoint, fields: [
                     ("grant_type", ApprovalAssertion.grantType),
                     ("refresh_token", refreshToken),
                     ("client_id", account.client.clientId),
@@ -194,6 +227,26 @@ public actor Session {
         _ = try await task.value
 
         return account
+    }
+
+    public func gain(_ scopes: [String], reason: String, redirectURI: URL, approvals: Bool = BiometricApprover.available,
+                     present: @Sendable (Upgrade) async throws -> URL) async throws {
+        if holds(scopes) { return }
+
+        if canApprove {
+            do {
+                try await approve(scopes, reason: reason)
+                return
+            } catch MasksError.tokenRefused {
+            } catch MasksError.approvalUnavailable {
+            }
+        }
+
+        let upgrade = try await beginUpgrade(to: scopes, redirectURI: redirectURI, maxAge: approvals ? 600 : nil, approvals: approvals)
+        try await finishUpgrade(upgrade, callback: try await present(upgrade))
+
+        guard holds(scopes) else { throw MasksError.scopesRefused(scopes) }
+        if approvals { try? await enrollApproval(reason: reason) }
     }
 
     @discardableResult
@@ -247,10 +300,9 @@ public actor Session {
     }
 
     private func authorized(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        var sent = request
-        sent.setValue("Bearer \(try await accessToken())", forHTTPHeaderField: "Authorization")
+        let token = try await accessToken()
 
-        return try await transport.send(sent)
+        return try await proving(resourceKey, accessToken: token).send(request)
     }
 
     private func refreshedElsewhere() -> Account? {
@@ -277,7 +329,7 @@ public actor Session {
         if let known = account.person, known.subject != person.subject { throw signedOut() }
 
         if let known = account.person { person = person.filled(from: known) }
-        person = await Userinfo.filled(person, issuer: account.issuer, accessToken: accessToken, transport: transport)
+        person = await Userinfo.filled(person, issuer: account.issuer, transport: proving(resourceKey, accessToken: accessToken))
 
         if account.person != person {
             account.person = person
@@ -289,6 +341,7 @@ public actor Session {
         try? vault.erase()
         approver.forget()
         account.tokens = Tokens(accessToken: "", expiresAt: .distantPast)
+        told?()
         return .signedOut
     }
 
@@ -302,6 +355,7 @@ public actor Session {
                 account = fresher
                 return fresher.tokens
             }
+            adoptRotated()
 
             guard let refreshToken = account.tokens.refreshToken else {
                 throw signedOut()
@@ -314,12 +368,15 @@ public actor Session {
             ]
             if let resource = account.resource { fields.append(("resource", resource.absoluteString)) }
 
+            let key = account.key ?? (adopting ? try? DeviceKey.make() : nil)
+
             do {
-                let issued: TokenResponse = try await transport.json(.form(account.issuer.tokenEndpoint, fields: fields))
+                let issued: TokenResponse = try await proving(key).json(.form(account.issuer.tokenEndpoint, fields: fields))
                 guard account.tokens.refreshToken == refreshToken else { return account.tokens }
 
                 let tokens = issued.tokens(keeping: account.tokens)
                 account.tokens = tokens
+                if tokens.isDPoP { account.key = key }
                 try account.store(in: vault)
 
                 if let idToken = issued.idToken {

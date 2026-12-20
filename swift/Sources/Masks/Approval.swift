@@ -94,7 +94,7 @@ struct ApprovalAssertion {
 
     func signed(by approver: Approver, reason: String) async throws -> String {
         var header: [String: Any] = ["alg": "ES256", "typ": "masks-approval+jwt"]
-        if introducesKey { header["jwk"] = jwk }
+        if introducesKey { header["jwk"] = try P256.Signing.PublicKey(x963Representation: publicKey).jwk }
 
         let claims: [String: Any] = [
             "iss": account.client.clientId,
@@ -108,9 +108,5 @@ struct ApprovalAssertion {
         let message = parts.joined(separator: ".")
 
         return "\(message).\(try await approver.sign(Data(message.utf8), reason: reason).base64url)"
-    }
-
-    private var jwk: [String: String] {
-        ["kty": "EC", "crv": "P-256", "x": publicKey.dropFirst().prefix(32).base64url, "y": publicKey.dropFirst(33).base64url]
     }
 }
