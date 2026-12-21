@@ -96,10 +96,15 @@ module Masks
             held = URI.parse(registered)
             asked = URI.parse(candidate)
 
-            [ held, asked ].all? { |uri| uri.instance_of?(URI::HTTP) && LOOPBACK_LITERALS.include?(uri.hostname) && uri.userinfo.nil? && uri.fragment.nil? } &&
+            [ held, asked ].all? { |uri| uri.instance_of?(URI::HTTP) && uri.userinfo.nil? && uri.fragment.nil? } &&
+              (LOOPBACK_LITERALS.include?(held.hostname) || any_port_localhost?(registered, held)) &&
               held.hostname == asked.hostname && held.path == asked.path && held.query == asked.query
           rescue URI::InvalidURIError
             false
+          end
+
+          def any_port_localhost?(registered, held)
+            held.hostname == "localhost" && !registered.match?(%r{\A[a-z]+://[^/?#]*:\d}i)
           end
 
           def web_uri_refusal(value, fetched: false)
