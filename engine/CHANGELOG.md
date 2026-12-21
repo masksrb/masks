@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.3](https://github.com/masksrb/masks/compare/masks-server-v0.29.2...masks-server-v0.29.3) (2026-12-21)
+
+
+### Fixes
+
+* **engine:** a localhost redirect_uri registered without a port matches any port, so Claude Code can sign in ([90c08b6](https://github.com/masksrb/masks/commit/90c08b69409930709cd67c1af1042b88a923deac))
+
 ## [0.29.2](https://github.com/masksrb/masks/compare/masks-server-v0.29.1...masks-server-v0.29.2) (2026-12-20)
 
 

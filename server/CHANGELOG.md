@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.3](https://github.com/masksrb/masks/compare/server-v0.29.2...server-v0.29.3) (2026-12-21)
+
+
+### chore
+
+* **server:** Synchronize server versions
+
 ## [0.29.2](https://github.com/masksrb/masks/compare/server-v0.29.1...server-v0.29.2) (2026-12-20)
 
 
