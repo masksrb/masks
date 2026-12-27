@@ -55,6 +55,7 @@ en:
         create: "Add"
         save: "Save"
         cancel: "Cancel"
+        more: "More rules"
         signup:
           legend: "Signup"
           open: "Open"

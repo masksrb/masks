@@ -147,7 +147,21 @@
   let data = $state(null);
   let loading = $state(true);
   let busy = $state(false);
+  const ADVANCED = [
+    "refuseCompromisedPasskeys",
+    "passkeyAttestation",
+    "passkeyModels",
+    "captcha",
+    "riskStepUpAt",
+    "riskRefuseAt",
+    "refuseBreachedPasswords",
+    "sessionLifetime",
+    "sessionIdleTimeout",
+    "accepts",
+  ];
+
   let editing = $state(null);
+  let advanced = $state(false);
   let draft = $state({ ...BLANK });
 
   async function load() {
@@ -166,6 +180,7 @@
     editing = "";
     keyTouched = false;
     draft = structuredClone(BLANK);
+    advanced = false;
     feedback.clear();
   }
 
@@ -175,6 +190,7 @@
       ...structuredClone($state.snapshot(policy)),
       emailDomains: policy.emailDomains.join(" "),
     };
+    advanced = ADVANCED.some((key) => JSON.stringify(draft[key]) !== JSON.stringify(BLANK[key]));
     feedback.clear();
   }
 
@@ -439,11 +455,11 @@
           <div class="policy-row">
             <span class="legend">{t("policies.form.account.legend")}</span>
             <div class="policy-controls">
-              <div class="grid gap-3 sm:grid-cols-3">
+              <div class="policy-lines">
                 {#each ACCOUNT_FIELDS as [field, label] (field)}
-                  <label class="flex flex-col gap-1.5">
-                    <span class="field-label">{label}</span>
-                    <select class="select select-sm w-full" bind:value={draft[field]}>
+                  <label class="policy-line">
+                    <span>{label}</span>
+                    <select class="select select-sm w-auto" bind:value={draft[field]}>
                       {#each PRESENCE as [value, text] (value)}
                         <option {value}>{text}</option>
                       {/each}
@@ -519,6 +535,9 @@
             </div>
           </div>
 
+          <details class="more policy-more" bind:open={advanced}>
+            <summary>{t("policies.form.more")}</summary>
+            <div class="policy-rows">
           <div class="policy-row">
             <span class="legend">{t("policies.form.passkeys.legend")}</span>
             <div class="policy-controls">
@@ -664,6 +683,8 @@
               />
             </div>
           </div>
+            </div>
+          </details>
         </div>
 
         <div class="flex gap-2">

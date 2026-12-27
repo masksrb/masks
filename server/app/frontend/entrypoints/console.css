@@ -1113,6 +1113,31 @@ a.tally-cell:active {
   font-size: 0.875rem;
 }
 
+.policy-line > select,
+.policy-line > input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+@media (max-width: 39.99rem) {
+  .policy-line {
+    grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+  }
+}
+
+.policy-more {
+  padding-block: 1rem;
+  border-top: 1px solid var(--edge);
+}
+
+.policy-more[open] {
+  padding-bottom: 0;
+}
+
+.policy-more > .policy-rows {
+  margin-top: 1rem;
+}
+
 .picks {
   display: flex;
   flex-wrap: wrap;

@@ -55,6 +55,7 @@ fr:
         create: "Ajouter"
         save: "Enregistrer"
         cancel: "Annuler"
+        more: "Plus de règles"
         signup:
           legend: "Inscription"
           open: "Ouverte"
