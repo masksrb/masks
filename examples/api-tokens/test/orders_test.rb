@@ -2,6 +2,7 @@ require "test_helper"
 
 class OrdersTest < ActionDispatch::IntegrationTest
   setup do
+    Rails.application.load_seed
     @ada = actor "ada"
     @order = Order.create!(customer: @ada, item: "Tea")
     @other = Order.create!(customer: actor("grace"), item: "Coffee")

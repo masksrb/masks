@@ -246,6 +246,7 @@ These sit at the top of a `MASKS_CONFIG` file. Every other key belongs to a tena
 | `passkey_attestation` | A passkey proves its model with attestation. See [which passkeys are accepted](/build/features/#accepted-passkeys). |
 | `passkey_models` | The AAGUIDs of the passkey models accepted. Without it, every model is. A list also needs `passkey_attestation`. |
 | `refuse_compromised_passkeys` | Refuses a passkey whose model is reported as compromised. |
+| `accepts` | What a path takes when a `mask` in a Rails app's routes names this policy: `session`, `token`, or both. Without it, a session. |
 
 ## App keys
 

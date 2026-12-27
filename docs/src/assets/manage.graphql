@@ -1272,6 +1272,11 @@ type Mutation {
   ): CreateSamlApplicationPayload
   createSender(config: JSON, key: ID!, name: String!, primary: Boolean, service: String!): CreateSenderPayload
   createSignInPolicy(
+    """
+    What a path under a mask that names this policy takes: session, token, or
+    both. A token is an access token in the Authorization header.
+    """
+    accepts: [String!]
     appsRequireSecondFactor: Boolean
 
     """
@@ -1841,6 +1846,11 @@ type Mutation {
   ): UpdateProviderPayload
   updateSender(config: JSON, key: ID!, name: String, primary: Boolean): UpdateSenderPayload
   updateSignInPolicy(
+    """
+    What a path under a mask that names this policy takes: session, token, or
+    both. A token is an access token in the Authorization header.
+    """
+    accepts: [String!]
     appsRequireSecondFactor: Boolean
 
     """
@@ -2721,6 +2731,10 @@ type SetProviderOrganizationPayload {
 }
 
 type SignInPolicy {
+  """
+  What a path under a mask that names this policy takes: session, token, or both.
+  """
+  accepts: [String!]!
   appsRequireSecondFactor: Boolean!
   archivedAt: ISO8601DateTime
 

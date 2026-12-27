@@ -82,8 +82,8 @@ creates the tenant too when the test database has none. So a test needs no seed 
 gets one of its own.
 
 It works the same in a controller, integration, or system test, and for `mask` in a controller and
-in routes alike. A mask with `with: :token` lets a signed-in actor through when they hold its
-scopes, and leaves `masks_token` as `nil`. `with_token scopes: "orders"` sends a real access token
+in routes alike. A mask whose policy accepts a token lets a signed-in actor through when they hold
+its scopes, and leaves `masks_token` as `nil`. `with_token scopes: "orders"` sends a real access token
 instead, issued by the masks mounted in the app, so the route reads it as a client's token would be
 read. An app that accepts tokens from another masks tests that with the
 [Ruby SDK's fake issuer](/reference/ruby/client/#masksclientfake).

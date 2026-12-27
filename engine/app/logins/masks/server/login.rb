@@ -64,8 +64,9 @@ module Masks
       attr_reader :store, :updates, :event, :prompt, :warnings, :request, :session, :device, :refusal, :rid
       attr_accessor :redirect_to
 
-      def initialize(store:, request: nil, session: nil, device: nil, rid: nil, event: nil, updates: {})
+      def initialize(store:, request: nil, session: nil, device: nil, rid: nil, event: nil, updates: {}, route_policy: nil)
         @store = store
+        @route_policy = route_policy
         @request = request
         @session = session
         @device = device
@@ -88,7 +89,13 @@ module Masks
         return SignInPolicy.first_run if first_run?
 
         @policies ||= {}
-        @policies[organization&.id] ||= SignInPolicy.for(client: client, tenant: tenant, organization: organization)
+        @policies[organization&.id] ||= governing_policy
+      end
+
+      def governing_policy
+        held = SignInPolicy.for(client: client, tenant: tenant, organization: organization)
+
+        @route_policy ? held.tightened_by(@route_policy) : held
       end
 
       def organization

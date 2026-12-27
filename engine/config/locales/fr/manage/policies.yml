@@ -135,6 +135,11 @@ fr:
           end_after: "Fin après"
           idle: "d’inactivité"
           hint: "Les clients couverts par cette politique redemandent la connexion dès qu’une session est plus ancienne ou inactive depuis plus longtemps, même si elle a commencé sous une autre politique. Une session plus courte met aussi fin aux jetons d’actualisation émis pendant celle-ci."
+        paths:
+          legend: "Chemins de votre application"
+          session: "Une session"
+          token: "Un jeton d’accès"
+          hint: "Ce qu’un chemin accepte quand un masque dans les routes de l’application Rails nomme cette politique. Une session qui ne satisfait pas les facteurs ou les limites de session de cette politique est renvoyée vers la connexion. Un jeton d’accès est lu dans l’en-tête Authorization."
       list:
         empty: "Aucune pour l’instant. Les clients utilisent la politique par défaut intégrée."
         default: "Par défaut"

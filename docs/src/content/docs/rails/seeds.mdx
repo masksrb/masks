@@ -116,6 +116,7 @@ client with no `sign_in_policy` follows the tenant's.
 | `passkey_models`             | The AAGUIDs of the passkey models accepted, or none for all of them. A list also needs attestation. |
 | `refuse_compromised_passkeys` | Refuses a passkey whose model is reported as compromised.                           |
 | `signup_scopes`              | The scopes an account made under this policy starts with.                            |
+| `accepts`                    | What a path takes when a `mask` in routes names this policy: `session`, `token`, or both. See [a policy on a path](/rails/backend/#a-policy-on-a-path). |
 
 An organization's policy comes before a client's, and a client's before the tenant's.
 [Sign-in policies](/build/features/#sign-in-policies) describes each field.

@@ -3,7 +3,7 @@ import { t } from "./copy.js";
 export const POLICY_FIELDS = `
   key name signup nickname email emailVerified phone phoneVerified
   passwordMinimum refuseCommonPasswords passwordRequired firstFactors secondFactors secondFactorRequired appsRequireSecondFactor sessionLifetime sessionIdleTimeout refuseBreachedPasswords riskStepUpAt riskRefuseAt proofOfWork captcha
-  emailDomains providers confirmation hidden signupScopes passkeyAttestation passkeyModels refuseCompromisedPasskeys archivedAt
+  emailDomains providers confirmation hidden signupScopes passkeyAttestation passkeyModels refuseCompromisedPasskeys accepts archivedAt
 `;
 
 const FACTORS = [

@@ -21,7 +21,7 @@
     key name signup nickname email emailVerified phone phoneVerified
     passwordMinimum refuseCommonPasswords passwordRequired firstFactors secondFactors secondFactorRequired appsRequireSecondFactor
     sessionLifetime sessionIdleTimeout refuseBreachedPasswords riskStepUpAt riskRefuseAt proofOfWork captcha
-    emailDomains providers confirmation hidden signupScopes passkeyAttestation passkeyModels refuseCompromisedPasskeys default archivedAt
+    emailDomains providers confirmation hidden signupScopes passkeyAttestation passkeyModels refuseCompromisedPasskeys accepts default archivedAt
     clients { clientId name }
   `;
 
@@ -44,7 +44,8 @@
     $sessionLifetime: Int, $sessionIdleTimeout: Int,
     $refuseBreachedPasswords: Boolean, $riskStepUpAt: Int, $riskRefuseAt: Int, $proofOfWork: Int, $captcha: String, $emailDomains: [String!], $providers: [String!],
     $everyProvider: Boolean, $confirmation: String, $hidden: Boolean, $signupScopes: [String!],
-    $passkeyAttestation: Boolean, $passkeyModels: [String!], $refuseCompromisedPasskeys: Boolean
+    $passkeyAttestation: Boolean, $passkeyModels: [String!], $refuseCompromisedPasskeys: Boolean,
+    $accepts: [String!]
   `;
 
   const PASS = `
@@ -57,7 +58,8 @@
     refuseBreachedPasswords: $refuseBreachedPasswords, riskStepUpAt: $riskStepUpAt, riskRefuseAt: $riskRefuseAt, proofOfWork: $proofOfWork, captcha: $captcha, emailDomains: $emailDomains,
     providers: $providers, everyProvider: $everyProvider, confirmation: $confirmation,
     hidden: $hidden, signupScopes: $signupScopes, passkeyAttestation: $passkeyAttestation,
-    passkeyModels: $passkeyModels, refuseCompromisedPasskeys: $refuseCompromisedPasskeys
+    passkeyModels: $passkeyModels, refuseCompromisedPasskeys: $refuseCompromisedPasskeys,
+    accepts: $accepts
   `;
 
   const HOUR = 3600;
@@ -135,6 +137,7 @@
     passkeyAttestation: false,
     passkeyModels: [],
     refuseCompromisedPasskeys: false,
+    accepts: ["session"],
   };
 
   const feedback = createFeedback();
@@ -225,6 +228,7 @@
       confirmation: draft.confirmation,
       hidden: draft.hidden,
       signupScopes: draft.signupScopes,
+      accepts: draft.accepts,
       ...passkeyRules(),
     };
   }
@@ -652,6 +656,25 @@
               </div>
               <p class="hint">
                 {t("policies.form.sessions.hint")}
+              </p>
+            </div>
+          </div>
+
+          <div class="policy-row">
+            <span class="legend">{t("policies.form.paths.legend")}</span>
+            <div class="policy-controls">
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                {#each ["session", "token"] as credential (credential)}
+                  <Switch
+                    label={t(`policies.form.paths.${credential}`)}
+                    checked={draft.accepts.includes(credential)}
+                    disabled={draft.accepts.length === 1 && draft.accepts.includes(credential)}
+                    onchange={(on) => (draft.accepts = toggle(draft.accepts, credential, on))}
+                  />
+                {/each}
+              </div>
+              <p class="hint">
+                {t("policies.form.paths.hint")}
               </p>
             </div>
           </div>

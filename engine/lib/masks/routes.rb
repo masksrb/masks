@@ -2,10 +2,12 @@ module Masks
   module Routes
     ACTOR = "masks.actor".freeze
     TOKEN = "masks.token".freeze
-    WITH = %i[session token].freeze
+    SCRIPT_NAME = "masks.script_name".freeze
     ASSETS = %w[/masks-assets /masks-public].freeze
     SIGN_IN_FIRST = "Sign in first.".freeze
     UNCLEAR_PATH = "This path can be read as two addresses. Remove the .. from it.".freeze
+    NO_POLICY = "Forbidden.".freeze
+    POLICY_KEY = /\A[a-z0-9][a-z0-9-]*\z/
 
     class Ambiguous < StandardError; end
 
@@ -27,19 +29,21 @@ module Masks
       end
     end
 
-    Rule = Data.define(:patterns, :with, :scope) do
-      def self.build(patterns, with:, scope:)
+    Rule = Data.define(:patterns, :policy, :scope) do
+      def self.build(patterns, policy:, scope:)
         raise ArgumentError, "mask needs at least one path" if patterns.empty?
-        raise ArgumentError, "mask with: must be one of #{WITH.join(', ')}" unless WITH.include?(with)
 
-        new(patterns: patterns.map { |pattern| Pattern.compile(pattern) }, with: with, scope: Server::Scopes.list(scope))
+        key = policy&.to_s
+        raise ArgumentError, "mask policy: is the key of a sign-in policy, such as \"staff\", and #{policy.inspect} is not one" if key && !POLICY_KEY.match?(key)
+
+        new(patterns: patterns.map { |pattern| Pattern.compile(pattern) }, policy: key, scope: Server::Scopes.list(scope))
       end
 
       def self.across(stacks)
         return nil if stacks.empty?
-        raise Ambiguous if stacks.map(&:with).uniq.many?
+        raise Ambiguous if stacks.map(&:policy).uniq.many?
 
-        new(patterns: stacks.first.patterns, with: stacks.first.with, scope: stacks.flat_map(&:scope).uniq)
+        new(patterns: stacks.first.patterns, policy: stacks.first.policy, scope: stacks.flat_map(&:scope).uniq)
       end
 
       def self.stack(rules, path)
@@ -49,7 +53,7 @@ module Masks
         deepest = matching.map { |rule| rule.depth(path) }.max
         decisive = matching.find { |rule| rule.depth(path) == deepest }
 
-        new(patterns: decisive.patterns, with: decisive.with, scope: matching.flat_map(&:scope).uniq)
+        new(patterns: decisive.patterns, policy: decisive.policy, scope: matching.flat_map(&:scope).uniq)
       end
 
       def matches?(path)
@@ -62,8 +66,8 @@ module Masks
     end
 
     module Mapper
-      def mask(*paths, with: :session, scope: nil)
-        @set.masks << Rule.build(paths.flatten, with: with, scope: scope)
+      def mask(*paths, policy: nil, scope: nil)
+        @set.masks << Rule.build(paths.flatten, policy: policy, scope: scope)
       end
     end
 
@@ -113,6 +117,22 @@ module Masks
 
         mount && "#{app_origin(request)}#{mount}"
       end
+
+      def policy_key_for(request, path)
+        root = request.env[SCRIPT_NAME].to_s
+        held = path.to_s.split(/[?#]/, 2).first.to_s
+        return nil unless root.empty? || held == root || held.start_with?("#{root}/")
+
+        Middleware.readings(held.delete_prefix(root).presence || "/").filter_map do |reading|
+          Rule.stack(::Rails.application.routes.tap(&:routes).masks, reading)&.policy
+        end.first
+      end
+
+      def policy_for(request, path)
+        key = policy_key_for(request, path)
+
+        key && Server::SignInPolicy.find_by(key: key, archived_at: nil)
+      end
     end
 
     class Middleware
@@ -120,8 +140,17 @@ module Masks
         @app = app
       end
 
+      def self.readings(path_info)
+        routed = ActionDispatch::Journey::Router::Utils.normalize_path(path_info)
+        unescaped = Rack::Utils.unescape_path(path_info)
+        return [ routed ] unless Rack::Utils.valid_path?(unescaped)
+
+        [ routed, unescaped.squeeze("/"), Rack::Utils.clean_path_info(unescaped) ].uniq
+      end
+
       def call(env)
         request = ActionDispatch::Request.new(env)
+        env[SCRIPT_NAME] = request.script_name
         begin
           rule = rule_for(request)
         rescue Ambiguous
@@ -130,9 +159,7 @@ module Masks
 
         return @app.call(env) if rule.nil?
 
-        refused = ::Rails.application.executor.wrap do
-          rule.with == :token ? admit_token(request, rule) : admit_session(request, rule)
-        end
+        refused = ::Rails.application.executor.wrap { admit(request, rule) }
 
         refused || @app.call(env)
       end
@@ -154,11 +181,7 @@ module Masks
         end
 
         def readings(path_info)
-          routed = ActionDispatch::Journey::Router::Utils.normalize_path(path_info)
-          unescaped = Rack::Utils.unescape_path(path_info)
-          return [ routed ] unless Rack::Utils.valid_path?(unescaped)
-
-          [ routed, unescaped.squeeze("/"), Rack::Utils.clean_path_info(unescaped) ].uniq
+          self.class.readings(path_info)
         end
 
         def under?(path, prefix)
@@ -169,11 +192,37 @@ module Masks
           Routes.mounts_for(request)
         end
 
-        def admit_session(request, rule)
-          actor = request.env[ACTOR] || Server.actor_for(request)
+        def admit(request, rule)
+          tenant = Server::Tenant.resolve(request.host)
+          policy = rule.policy && tenant && Server::Tenancy.switch(tenant) { Server::SignInPolicy.find_by(key: rule.policy, archived_at: nil) }
 
-          if actor
-            request.env[ACTOR] = actor
+          return refuse_without(request, rule) if rule.policy && policy.nil?
+          return admit_actor(request, rule) if request.env[ACTOR]
+          return admit_session(request, rule, nil) if policy.nil?
+
+          if policy.accepts?(Server::SignInPolicy::TOKEN) && (bearer?(request) || !policy.accepts?(Server::SignInPolicy::SESSION))
+            admit_token(request, rule, tenant)
+          else
+            admit_session(request, rule, policy)
+          end
+        end
+
+        def refuse_without(request, rule)
+          ::Rails.logger&.warn("masks refused #{request.path}: its mask names the sign-in policy #{rule.policy.inspect}, " \
+                               "and #{request.host} has no policy with that key. Add it in db/seeds.rb or in /manage.")
+
+          [ 403, { "content-type" => "text/plain" }, [ NO_POLICY ] ]
+        end
+
+        def bearer?(request)
+          request.authorization.to_s.split(" ", 2).first.to_s.casecmp?("Bearer")
+        end
+
+        def admit_session(request, rule, policy)
+          session = Server.session_for(request)
+
+          if session && (policy.nil? || policy.session_shortfall(session).nil?)
+            request.env[ACTOR] = session.actor
             return admit_actor(request, rule)
           end
 
@@ -182,11 +231,8 @@ module Masks
           [ 302, { "location" => login_url(request), "content-type" => "text/plain" }, [ "" ] ]
         end
 
-        def admit_token(request, rule)
-          return admit_actor(request, rule) if request.env[ACTOR]
-
-          tenant = Server::Tenant.resolve(request.host)
-          token = tenant && presented_token(request, tenant)
+        def admit_token(request, rule, tenant)
+          token = presented_token(request, tenant)
 
           return refuse_token(request, "invalid_token") if token.nil?
 

@@ -59,18 +59,18 @@ class DashboardController < ApplicationController
 end
 ```
 
-    <p>In <code>config/routes.rb</code>, <code>mask</code> covers a path and everything under it, ahead of the file server and the router. <code>with: :token</code> wants an access token in the <code>Authorization</code> header.</p>
+    <p>In <code>config/routes.rb</code>, <code>mask</code> covers a path and everything under it, ahead of the file server and the router. <code>policy:</code> names a sign-in policy, and one that accepts a token wants an access token in the <code>Authorization</code> header.</p>
 
 ```ruby
 Rails.application.routes.draw do
   mount Masks::Server::Engine, at: "/auth"
 
   mask "/admin"
-  mask "/api", with: :token
+  mask "/api", policy: "api"
 end
 ```
 
-    <p>Masks stack. With <code>mask "/api", with: :token</code> in routes, a controller in the <code>api</code> namespace that adds <code>mask</code> or a <code>before_action</code> of its own runs after the token check. The token is required, and so is whatever the controller adds.</p>
+    <p>Masks stack. With <code>mask "/api", policy: "api"</code> in routes, a controller in the <code>api</code> namespace that adds <code>mask</code> or a <code>before_action</code> of its own runs after the token check. The token is required, and so is whatever the controller adds.</p>
   </section>
 
   <section class="further not-content" aria-labelledby="going-further">

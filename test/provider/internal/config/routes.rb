@@ -12,11 +12,14 @@ Rails.application.routes.draw do
   end
 
   mask "/private", "/reports/*/edit", "/masked"
-  mask "/api", with: :token, scope: "read"
+  mask "/api", policy: "api", scope: "read"
   mask "/staff", scope: "reports"
   mask "/auth"
   mask "/staff/billing", scope: "billing"
-  mask "/private/api", with: :token, scope: "read"
+  mask "/private/api", policy: "api", scope: "read"
+  mask "/vault", policy: "vault"
+  mask "/either", policy: "either"
+  mask "/nowhere", policy: "nowhere"
 
   get "/private/orders/:id", to: "stacked#open"
   get "/private/files/*name", to: "stacked#open"
@@ -31,6 +34,9 @@ Rails.application.routes.draw do
   get "/staff/billing", to: "dashboard#show"
   get "/private/api", to: "dashboard#api"
   get "/api", to: "dashboard#api"
+  get "/either", to: "dashboard#api"
+  get "/vault", to: "dashboard#show"
+  get "/nowhere", to: "dashboard#show"
   post "/dashboard", to: "dashboard#show"
   get "/privateer", to: "dashboard#read_note"
   get "/reports/:id/edit", to: "dashboard#show"

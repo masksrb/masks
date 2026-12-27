@@ -31,6 +31,7 @@ module Masks
 
       def show
         hold_return_to
+        ask_for_route_policy
         @login = run
         return redirect_to after_login_path if current_actor && pending.nil? && !@login.stepping_up? && !@login.reauthenticating?
 
@@ -137,8 +138,27 @@ module Masks
             device: current_device,
             rid: resolved_rid,
             event: event,
-            updates: updates
+            updates: updates,
+            route_policy: route_policy
           ).update
+        end
+
+        def route_policy
+          return @route_policy if defined?(@route_policy)
+
+          @route_policy = pending.nil? && session[RETURN_TO].present? ? Masks::Routes.policy_for(request, session[RETURN_TO]) : nil
+        end
+
+        def ask_for_route_policy
+          return if route_policy.nil? || current_session.nil?
+
+          asking = Login.new(store: login_store, session: current_session, device: current_device)
+
+          case route_policy.session_shortfall(current_session)
+          when nil then nil
+          when :second_factor then asking.asked?(Login::STEP_UP) || asking.step_up!
+          else asking.asked?(Login::REAUTHENTICATE) || asking.reauthenticate!
+          end
         end
 
         def update_params

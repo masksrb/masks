@@ -36,6 +36,8 @@ module Masks
           argument :confirmation, String, required: false
           argument :hidden, Boolean, required: false
           argument :signup_scopes, [ String ], required: false
+          argument :accepts, [ String ], required: false,
+                                         description: "What a path under a mask that names this policy takes: session, token, or both. A token is an access token in the Authorization header."
           argument :passkey_attestation, Boolean, required: false,
                                                   description: "A passkey must prove its model with attestation that the stored FIDO metadata verifies, when it is added and at each sign-in."
           argument :passkey_models, [ String ], required: false,

@@ -26,6 +26,10 @@ module Masks
       ALWAYS = "always".freeze
       CAPTCHAS = [ OFF, SIGNUP, ALWAYS ].freeze
 
+      SESSION = "session".freeze
+      TOKEN = "token".freeze
+      CREDENTIALS = [ SESSION, TOKEN ].freeze
+
       SHORTEST_SESSION = 5.minutes
       LONGEST_SESSION = 400.days
 
@@ -54,6 +58,9 @@ module Masks
       validate :signup_scopes_stay_ordinary
       validate :a_default_keeps_a_local_way_in
       validate :a_required_password_is_offered
+      validate :accepts_a_known_credential
+
+      normalizes :accepts, with: ->(held) { Array(held).map { |one| one.to_s.strip.downcase }.reject(&:empty?).uniq }
 
       normalizes :email_domains, with: ->(held) {
         Array(held).map { |one| one.to_s.strip.downcase.delete_prefix("@") }.reject(&:empty?).uniq
@@ -72,6 +79,30 @@ module Masks
         def for(client: nil, tenant: Current.tenant, organization: nil)
           [ organization&.sign_in_policy, client&.sign_in_policy, tenant&.sign_in_policy ]
             .compact.find { |policy| !policy.archived? } || default
+        end
+      end
+
+      def accepts?(credential)
+        accepts.include?(credential.to_s)
+      end
+
+      def session_shortfall(session, now = Time.current)
+        return :first_factor unless first_factor?(session.first_factor)
+        return :age if session_lifetime && session.authenticated_at < now - session_lifetime.seconds
+        return :idle if session_idle_timeout && session.idle_for(now) > session_idle_timeout
+        return :second_factor if second_factor_required && !Array(session.amr).include?(Issuer::MULTI_FACTOR)
+
+        nil
+      end
+
+      def tightened_by(other)
+        shared = first_factors & other.first_factors
+
+        dup.tap do |held|
+          held.first_factors = shared.presence || other.first_factors
+          held.second_factor_required ||= other.second_factor_required
+          held.session_lifetime = [ session_lifetime, other.session_lifetime ].compact.min
+          held.session_idle_timeout = [ session_idle_timeout, other.session_idle_timeout ].compact.min
         end
       end
 
@@ -226,6 +257,13 @@ module Masks
           return unless password_required && !first_factor?(:password)
 
           errors.add(:password_required, "needs passwords among the ways to sign in")
+        end
+
+        def accepts_a_known_credential
+          errors.add(:accepts, "must include a session or a token") if accepts.blank?
+
+          unknown = Array(accepts) - CREDENTIALS
+          errors.add(:accepts, "does not know #{unknown.join(', ')}") if unknown.any?
         end
 
         def signup_scopes_stay_ordinary

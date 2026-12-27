@@ -68,11 +68,17 @@ mounted dashboard such as Mission Control or Sidekiq is open to managers alone.
 Rails.application.routes.draw do
   mount Masks::Server::Engine, at: "/auth"
 
-  mask "/api", with: :token, scope: "orders"
+  mask "/api", policy: "api", scope: "orders"
 
   namespace :api do
     resources :orders, only: %i[index destroy]
   end
+end
+```
+
+```ruby
+Masks.seed do
+  policy "api", accepts: %w[token]
 end
 ```
 
@@ -95,6 +101,7 @@ class Api::OrdersController < Api::BaseController
 end
 ```
 
+The `api` policy in `db/seeds.rb` accepts a token, so the path takes one in place of a session.
 The client sends `Authorization: Bearer` with an access token your masks issued. `masks_actor` is
 the person the token was issued to, and the token must carry the `orders` scope. `masks_token` is
 the token, and `masks_scope?` asks it for a scope the route did not.

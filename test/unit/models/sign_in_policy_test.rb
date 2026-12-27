@@ -88,6 +88,60 @@ module Masks
         assert policy.admits?("anyone@anywhere.test")
       end
 
+      test "a policy accepts a session unless it says otherwise, and only a session or a token" do
+        assert_equal [ "session" ], policy.accepts
+        assert policy.accepts?(:session)
+        refute policy.accepts?(:token)
+
+        held = policy(accepts: [ " Token ", "token", "session" ])
+
+        assert_equal %w[token session], held.accepts
+        assert valid?(held)
+        refute valid?(policy(accepts: []))
+        refute valid?(policy(accepts: %w[cookie]))
+      end
+
+      test "a policy names the first thing a session falls short on" do
+        now = Time.current
+        session = Session.new(first_factor: "password", amr: %w[pwd], authenticated_at: now - 2.hours, last_seen_at: now - 20.minutes)
+
+        assert_nil policy.session_shortfall(session, now)
+        assert_equal :first_factor, policy(first_factors: %w[passkey]).session_shortfall(session, now)
+        assert_equal :age, policy(session_lifetime: 3600).session_shortfall(session, now)
+        assert_nil policy(session_lifetime: 3 * 3600).session_shortfall(session, now)
+        assert_equal :idle, policy(session_idle_timeout: 600).session_shortfall(session, now)
+        assert_nil policy(session_idle_timeout: 1800).session_shortfall(session, now)
+        assert_equal :second_factor, policy(second_factor_required: true).session_shortfall(session, now)
+
+        session.amr = %w[pwd otp mfa]
+
+        assert_nil policy(second_factor_required: true).session_shortfall(session, now)
+      end
+
+      test "a policy tightened by another keeps its own rules and takes the stricter session ones" do
+        base = policy(signup: true, first_factors: %w[password passkey email_code], session_lifetime: 7200)
+        path = policy(key: "staff", name: "Staff", first_factors: %w[passkey provider], second_factor_required: true,
+                      session_lifetime: 3600, session_idle_timeout: 600)
+        held = base.tightened_by(path)
+
+        assert held.signup
+        assert_equal %w[passkey], held.first_factors
+        assert held.second_factor_required
+        assert_equal 3600, held.session_lifetime
+        assert_equal 600, held.session_idle_timeout
+        assert_equal %w[password passkey email_code], base.first_factors
+
+        assert_equal 7200, base.tightened_by(policy(session_lifetime: 86_400)).session_lifetime
+        assert_equal %w[provider], policy(first_factors: %w[password]).tightened_by(policy(first_factors: %w[provider])).first_factors
+        refute base.tightened_by(policy).second_factor_required
+      end
+
+      test "a session that does not record its first factor falls short" do
+        session = Session.new(amr: [], authenticated_at: Time.current, last_seen_at: Time.current)
+
+        assert_equal :first_factor, policy.session_shortfall(session)
+      end
+
       test "policies are kept per tenant" do
         within { policy.save! }
 

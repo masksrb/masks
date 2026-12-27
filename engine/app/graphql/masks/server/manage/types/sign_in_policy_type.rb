@@ -33,6 +33,8 @@ module Masks
           field :confirmation, String, null: false
           field :hidden, Boolean, null: false
           field :signup_scopes, [ String ], null: false
+          field :accepts, [ String ], null: false,
+                                      description: "What a path under a mask that names this policy takes: session, token, or both."
           field :passkey_attestation, Boolean, null: false,
                                                description: "A passkey must prove its model with attestation that the stored FIDO metadata verifies."
           field :passkey_models, [ String ], null: false,

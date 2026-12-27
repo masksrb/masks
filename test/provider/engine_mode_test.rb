@@ -308,15 +308,15 @@ end
 
   test "the deepest mask says what a path wants, and a named segment goes before a star" do
     wants = lambda do |path, *masks|
-      rules = masks.map { |pattern, with| Masks::Routes::Rule.build([ pattern ], with: with, scope: nil) }
-      Masks::Routes::Rule.stack(rules, path)&.with
+      rules = masks.map { |pattern, policy| Masks::Routes::Rule.build([ pattern ], policy: policy, scope: nil) }
+      Masks::Routes::Rule.stack(rules, path)&.policy
     end
 
-    assert_equal :token, wants.call("/api/things", [ "/", :session ], [ "/api", :token ])
-    assert_equal :token, wants.call("/api/things", [ "/api", :token ], [ "/", :session ])
-    assert_equal :session, wants.call("/api/docs", [ "/api/*", :token ], [ "/api/docs", :session ])
-    assert_equal :token, wants.call("/api", [ "/api", :token ], [ "/api", :session ])
-    assert_nil wants.call("/elsewhere", [ "/api", :token ])
+    assert_equal "api", wants.call("/api/things", [ "/", nil ], [ "/api", "api" ])
+    assert_equal "api", wants.call("/api/things", [ "/api", "api" ], [ "/", nil ])
+    assert_nil wants.call("/api/docs", [ "/api/*", "api" ], [ "/api/docs", nil ])
+    assert_equal "api", wants.call("/api", [ "/api", "api" ], [ "/api", nil ])
+    assert_nil wants.call("/elsewhere", [ "/api", "api" ])
   end
 
   test "a masked path covers the same path with a format" do
@@ -517,7 +517,7 @@ end
   end
 
   test "mask / covers every path" do
-    rule = Masks::Routes::Rule.build([ "/" ], with: :session, scope: nil)
+    rule = Masks::Routes::Rule.build([ "/" ], policy: nil, scope: nil)
 
     assert rule.matches?("/")
     assert rule.matches?("/anything/at/all")
@@ -544,6 +544,130 @@ end
     get "/api/things", headers: { "Authorization" => "Bearer #{token.jwt}" }
 
     assert_response :unauthorized
+  end
+
+  test "a mask that names a policy the tenant does not have refuses everyone, and the log says which" do
+    log = StringIO.new
+    Rails.logger.broadcast_to(written = ActiveSupport::Logger.new(log))
+    sign_in create_actor
+
+    get "/nowhere"
+
+    assert_response :forbidden
+    assert_match 'names the sign-in policy "nowhere"', log.string
+
+    get "/nowhere", headers: { "Authorization" => "Bearer #{mint(create_actor, scopes: 'openid').jwt}" }
+
+    assert_response :forbidden
+  ensure
+    Rails.logger.stop_broadcasting_to(written)
+  end
+
+  test "an archived policy refuses like a missing one" do
+    Masks::Server::Tenancy.switch(tenant) { Masks::Server::SignInPolicy.find_by!(key: "either").update!(archived_at: Time.current) }
+    sign_in create_actor
+
+    get "/either"
+
+    assert_response :forbidden
+  ensure
+    Masks::Server::Tenancy.switch(tenant) { Masks::Server::SignInPolicy.find_by!(key: "either").update!(archived_at: nil) }
+  end
+
+  test "a policy that accepts both takes a token when one is presented, and a session otherwise" do
+    actor = create_actor
+
+    get "/either", headers: { "Accept" => "application/json" }
+    assert_response :unauthorized
+
+    get "/either", headers: { "Authorization" => "Bearer #{mint(actor, scopes: 'openid').jwt}" }
+    assert_response :success
+    assert_equal "openid", response.parsed_body["scopes"]
+
+    get "/either", headers: { "Authorization" => "Bearer not-a-token" }
+    assert_response :unauthorized
+
+    sign_in(actor)
+
+    get "/either"
+    assert_response :success
+    assert_equal({ "actor" => actor.nickname, "scopes" => nil }, response.parsed_body)
+  end
+
+  test "a policy that accepts sessions only does not read a token" do
+    get "/vault", headers: { "Authorization" => "Bearer #{mint(create_actor, scopes: 'openid').jwt}", "Accept" => "application/json" }
+
+    assert_response :unauthorized
+    assert_nil response.headers["WWW-Authenticate"]
+  end
+
+  test "a session that falls short of a mask's policy is sent to sign in, and the sign-in asks for what is missing" do
+    actor = create_actor
+    sign_in(actor)
+
+    get "/private"
+    assert_response :success
+
+    get "/vault"
+    assert_redirected_to "http://app.test/auth/login?return_to=%2Fvault"
+
+    get "/vault", headers: { "Accept" => "application/json" }
+    assert_response :unauthorized
+
+    get "/auth/login?return_to=%2Fvault"
+    assert_response :success
+  end
+
+  test "a session with a second factor passes a mask whose policy requires one, until it outlives the policy" do
+    barbara = Masks::Server::Tenancy.switch(tenant) { Masks::Server::Actor.find_by!(nickname: "barbara") }
+
+    post "/auth/login", params: { event: "identify", identifier: "barbara" }, as: :json
+    post "/auth/login", params: { event: "password", password: "shop-development" }, as: :json
+    post "/auth/login", params: { event: "otp", code: ROTP::TOTP.new("JBSWY3DPEHPK3PXP").now }, as: :json
+    assert_equal "settled", response.parsed_body["prompt"]
+
+    get "/vault"
+    assert_response :success
+    assert_equal "barbara", response.body
+
+    Masks::Server::Tenancy.switch(tenant) { barbara.sessions.update_all(authenticated_at: 2.hours.ago) }
+
+    get "/vault"
+    assert_redirected_to "http://app.test/auth/login?return_to=%2Fvault"
+
+    get "/auth/login?return_to=%2Fvault"
+    assert_response :success
+
+    post "/auth/login", params: { event: "password", password: "shop-development" }, as: :json
+    assert_not_equal "second-factor", response.parsed_body["prompt"], response.body
+
+    travel 31.seconds do
+      post "/auth/login", params: { event: "otp", code: ROTP::TOTP.new("JBSWY3DPEHPK3PXP").now }, as: :json if response.parsed_body["prompt"] != "settled"
+      assert_equal "settled", response.parsed_body["prompt"], response.body
+      assert_equal "/vault", response.parsed_body["redirectTo"]
+
+      get "/vault"
+      assert_response :success
+    end
+  end
+
+  test "a sign-in started from a masked path follows that path's policy" do
+    get "/vault"
+    get response.location
+
+    post "/auth/login", params: { event: "identify", identifier: "barbara" }, as: :json
+    post "/auth/login", params: { event: "password", password: "shop-development" }, as: :json
+    post "/auth/login", params: { event: "otp", code: ROTP::TOTP.new("JBSWY3DPEHPK3PXP").now }, as: :json
+    assert_equal "settled", response.parsed_body["prompt"], response.body
+
+    held = Masks::Server::Tenancy.switch(tenant) { Masks::Server::Session.order(:id).last }
+
+    assert_in_delta 1.hour.from_now.to_f, held.expires_at.to_f, 60
+  end
+
+  test "mask refuses a policy that is not a key" do
+    assert_raises(ArgumentError) { Masks::Routes::Rule.build([ "/" ], policy: "Staff Only", scope: nil) }
+    assert_raises(ArgumentError) { ActionDispatch::Routing::RouteSet.new.draw { mask "/x", with: :token } }
   end
 
   private

@@ -8,7 +8,7 @@ Take a look at the [Ruby/Rails API docs](/api/ruby/) for the complete feature se
 | In a       | Use                                                              |
 | ---------- | ---------------------------------------------------------------- |
 | Controller | `mask`, then `masks_actor`, `masks_token`, and `masks_scope?`.   |
-| Route      | `mask "/admin"`, or `with: :token` for an API.                   |
+| Route      | `mask "/admin"`, or `policy: "api"` for an API.                  |
 | View       | `masks_actor.display_name` and `masks_server.login_path`.        |
 | API        | `request.env["masks.token"]`, the token that passed.             |
 | Model      | `belongs_to :author, class_name: "Masks::Server::Actor"`.        |
@@ -30,7 +30,7 @@ action and view.
 | `mask except: :index`       | Every action but those.                                                           |
 | `mask :edit`, a second time | Adds to the masks above it and in a parent controller. None of them is replaced.  |
 | `masks_actor`               | The actor who signed in, a `Masks::Server::Actor`, or `nil`.                      |
-| `masks_token`               | The `Masks::Server::AccessToken` that passed a `with: :token` route mask, or `nil`. |
+| `masks_token`               | The `Masks::Server::AccessToken` that passed a route mask, or `nil`. |
 | `masks_scope?("orders")`    | Whether the token that passed covers the scope, or the signed-in actor holds it when no token passed. |
 | `masks_server`              | The engine's route helpers.                                                       |
 | `Masks::Server::Current.actor` | The same actor from a model, a mailer, or a view, for the rest of the request. |
@@ -53,7 +53,8 @@ Rails.application.routes.draw do
 
   mask "/dashboard", "/admin"
   mask "/reports/*/edit"
-  mask "/api", with: :token, scope: "orders"
+  mask "/vault", policy: "staff"
+  mask "/api", policy: "api", scope: "orders"
   mask "/jobs", scope: "masks:manage"
 end
 ```
@@ -62,8 +63,8 @@ end
 | ---------------- | --------------------------------------------------------------------------------- |
 | A path           | Covers itself and everything under it, by whole segments, with any format. `/admin` covers `/admin/users` and `/admin.json`, and leaves `/administrators` alone. |
 | `*` in a path    | One segment.                                                                      |
-| `with: :session` | The default. A page request goes to the sign-in page and comes back. Any other request gets 401. |
-| `with: :token`   | Wants a live access token in the `Authorization` header.                          |
+| No `policy:`     | Takes a session. A page request goes to the sign-in page and comes back. Any other request gets 401. |
+| `policy:`        | The key of a [sign-in policy](#a-policy-on-a-path). The policy says whether the path takes a session, an access token, or both, and what a session needs. |
 | `scope:`         | One scope or a space-separated list the person or the token must hold. A signed-in person who does not hold it gets 403. |
 
 A route mask runs ahead of the file server and the router, so it also covers a mounted engine and
@@ -71,17 +72,49 @@ files under `public/`. A mask over the path masks is mounted at, or over its ass
 so the sign-in page stays reachable.
 
 A path that holds `..`, written out or percent-encoded, needs every mask that covers it as the router
-reads it and as the file server reads it. When one of those wants a session and the other a token, the
+reads it and as the file server reads it. When those two readings name different policies, the
 answer is 400.
 
 Masks stack:
 
 - A path under two route masks needs the scopes of both, in whichever order they are written.
-- The mask with the longest path decides between a session and a token. With `mask "/"` and
-  `mask "/api", with: :token`, a path under `/api` takes a token. A named segment goes before a `*`,
-  and the first of two masks on the same path decides.
+- The mask with the longest path decides the policy. With `mask "/"` and
+  `mask "/api", policy: "api"`, a path under `/api` follows the `api` policy. A named segment goes
+  before a `*`, and the first of two masks on the same path decides.
 - A controller under a masked path that adds `mask` or a `before_action` of its own runs after the
   route's check.
+
+### A policy on a path
+
+```ruby
+Masks.seed do
+  policy "staff", second_factor_required: true, session_lifetime: 8.hours.to_i
+  policy "api", accepts: %w[token]
+end
+```
+
+`policy:` names a policy by its key. Declare it in [seeds](/rails/seeds/#policies) or add it in
+`/manage`.
+
+| Field                    | What the path needs                                                      |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `accepts`                | `session`, `token`, or both. The default is `session`. With both, a request with an `Authorization: Bearer` header is read as a token, and any other request as a session. |
+| `second_factor_required` | A session that used a second factor.                                     |
+| `first_factors`          | A session whose first factor is one of them.                             |
+| `session_lifetime`       | A sign-in no older than this many seconds.                               |
+| `session_idle_timeout`   | A session used within this many seconds.                                 |
+
+- A session that falls short goes to the sign-in page, which asks for what is missing: a second
+  factor, or the sign-in again. Any other request gets 401.
+- A sign-in that starts from the path follows the tenant's policy with these four fields tightened
+  to the path's: the first factors both policies list, a second factor when either requires one,
+  and the shorter of each session limit. A path's policy never loosens a sign-in.
+- A token is checked against `accepts` and `scope:`. The four session fields do not apply to it.
+- A path whose policy the tenant does not have, or has archived, answers 403 to everyone, and the
+  log names the key.
+- A mask with no `policy:` takes any live session and checks none of these fields.
+
+A manager who changes `accepts` in `/manage` changes what the path takes, with no deploy.
 
 ## The request environment
 
@@ -151,7 +184,7 @@ set `MASKS_ISSUER` to that subdomain.
 
 ## Tokens
 
-An API under `with: :token` accepts the access tokens your masks issues to the
+An API under a mask whose policy accepts a token takes the access tokens your masks issues to the
 [clients](/rails/seeds/#clients) you registered.
 
 | Answer                                | When                                                                    |
@@ -236,9 +269,11 @@ and system specs. Each method works in a controller, integration, or system test
 | `assert_event "session.started"`         | Passes when the tenant's audit log holds the event. `actor:` and any detail narrow it. |
 | `assert_no_event "login.refused"`        | Passes when it does not.                                                     |
 
-A signed-in actor passes `mask` in a controller, `mask` in routes, and `with: :token` when they
-hold its scopes. With `with_token`, requests carry the token in place of the session, so a
-`with: :token` route reads it as `masks_token`, and a page under `mask` sends them to sign in.
+A signed-in actor passes `mask` in a controller and `mask` in routes, with or without a policy, when
+they hold its scopes. With `with_token`, requests carry the token in place of the session, so a
+route whose policy accepts a token reads it as `masks_token`, and a page under `mask` sends them to
+sign in. A mask's policy must exist in the test database, so load your seeds in `test_helper.rb`
+with `Rails.application.load_seed`.
 With tests run in threads, one actor is signed in per process.
 [Developers](/rails/developers/#automated-testing) shows a test.
 

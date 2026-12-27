@@ -1412,7 +1412,8 @@ CREATE TABLE public.sign_in_policies (
     captcha character varying DEFAULT 'off'::character varying NOT NULL,
     passkey_attestation boolean DEFAULT false NOT NULL,
     passkey_models jsonb DEFAULT '[]'::jsonb NOT NULL,
-    refuse_compromised_passkeys boolean DEFAULT false NOT NULL
+    refuse_compromised_passkeys boolean DEFAULT false NOT NULL,
+    accepts jsonb DEFAULT '["session"]'::jsonb NOT NULL
 );
 
 ALTER TABLE ONLY public.sign_in_policies FORCE ROW LEVEL SECURITY;
@@ -5545,6 +5546,7 @@ ALTER TABLE public.tokens ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227100000'),
 ('20261219100000'),
 ('20261218060000'),
 ('20261218052000'),
