@@ -99,7 +99,7 @@ module Masks
         shared = first_factors & other.first_factors
 
         dup.tap do |held|
-          held.first_factors = shared.presence || other.first_factors
+          held.first_factors = shared if shared.any?
           held.second_factor_required ||= other.second_factor_required
           held.session_lifetime = [ session_lifetime, other.session_lifetime ].compact.min
           held.session_idle_timeout = [ session_idle_timeout, other.session_idle_timeout ].compact.min

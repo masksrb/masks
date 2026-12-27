@@ -132,7 +132,7 @@ module Masks
         assert_equal %w[password passkey email_code], base.first_factors
 
         assert_equal 7200, base.tightened_by(policy(session_lifetime: 86_400)).session_lifetime
-        assert_equal %w[provider], policy(first_factors: %w[password]).tightened_by(policy(first_factors: %w[provider])).first_factors
+        assert_equal %w[password], policy(first_factors: %w[password]).tightened_by(policy(first_factors: %w[provider])).first_factors
         refute base.tightened_by(policy).second_factor_required
       end
 

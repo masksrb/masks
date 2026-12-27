@@ -102,13 +102,14 @@ end
 | `second_factor_required` | A session that used a second factor.                                     |
 | `first_factors`          | A session whose first factor is one of them.                             |
 | `session_lifetime`       | A sign-in no older than this many seconds.                               |
-| `session_idle_timeout`   | A session used within this many seconds.                                 |
+| `session_idle_timeout`   | A session used within this many seconds. A session idle for longer is ended. |
 
 - A session that falls short goes to the sign-in page, which asks for what is missing: a second
   factor, or the sign-in again. Any other request gets 401.
 - A sign-in that starts from the path follows the tenant's policy with these four fields tightened
   to the path's: the first factors both policies list, a second factor when either requires one,
-  and the shorter of each session limit. A path's policy never loosens a sign-in.
+  and the shorter of each session limit. A path's policy never loosens a sign-in. When the two
+  policies list no first factor in common, the sign-in keeps the tenant's and nobody passes the path.
 - A token is checked against `accepts` and `scope:`. The four session fields do not apply to it.
 - A path whose policy the tenant does not have, or has archived, answers 403 to everyone, and the
   log names the key.

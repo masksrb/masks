@@ -665,6 +665,77 @@ end
     assert_in_delta 1.hour.from_now.to_f, held.expires_at.to_f, 60
   end
 
+  test "a session idle past a mask's policy is ended, so the person signs in again" do
+    Masks::Server::Tenancy.switch(tenant) { Masks::Server::SignInPolicy.find_by!(key: "either").update!(session_idle_timeout: 600) }
+    actor = create_actor
+    sign_in(actor)
+
+    get "/either"
+    assert_response :success
+
+    Masks::Server::Tenancy.switch(tenant) { actor.sessions.update_all(last_seen_at: 20.minutes.ago) }
+
+    get "/either", headers: { "Accept" => "text/html" }
+    assert_redirected_to "http://app.test/auth/login?return_to=%2Feither"
+
+    get response.location
+    assert_response :success
+
+    get "/either", headers: { "Accept" => "text/html" }
+    assert_response :redirect
+
+    get "/private"
+    assert_response :redirect
+
+    get "/auth/login?return_to=%2Feither"
+    assert_equal "settled", sign_in(actor)["prompt"]
+
+    get "/either"
+    assert_response :success
+  ensure
+    Masks::Server::Tenancy.switch(tenant) { Masks::Server::SignInPolicy.find_by!(key: "either").update!(session_idle_timeout: nil) }
+  end
+
+  test "a session that does not record its first factor signs in again once, and then passes" do
+    actor = create_actor
+    sign_in(actor)
+    Masks::Server::Tenancy.switch(tenant) { actor.sessions.update_all(first_factor: nil) }
+
+    get "/either", headers: { "Accept" => "text/html" }
+    assert_response :redirect
+
+    get response.location
+    assert_response :success
+
+    post "/auth/login", params: { event: "password", password: PASSWORD }, as: :json
+    assert_equal "settled", response.parsed_body["prompt"], response.body
+
+    get "/either"
+    assert_response :success
+  end
+
+  test "a path's policy is forgotten when a sign-in opens without that path" do
+    get "/vault"
+    get response.location
+    assert_response :success
+
+    get "/auth/login?return_to=%2Fprivate"
+    actor = create_actor
+    sign_in(actor)
+
+    held = Masks::Server::Tenancy.switch(tenant) { actor.sessions.order(:id).last }
+
+    assert_operator held.expires_at, :>, 1.day.from_now
+  end
+
+  test "a return path that reads as two policies names none" do
+    request = ActionDispatch::Request.new("masks.script_name" => "")
+
+    assert_equal "vault", Masks::Routes.policy_key_for(request, "/vault/deeper?x=1")
+    assert_nil Masks::Routes.policy_key_for(request, "/private/x%2F..%2F..%2Fvault")
+    assert_nil Masks::Routes.policy_key_for(request, "/private")
+  end
+
   test "mask refuses a policy that is not a key" do
     assert_raises(ArgumentError) { Masks::Routes::Rule.build([ "/" ], policy: "Staff Only", scope: nil) }
     assert_raises(ArgumentError) { ActionDispatch::Routing::RouteSet.new.draw { mask "/x", with: :token } }

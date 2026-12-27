@@ -33,11 +33,11 @@ module Masks
         hold_return_to
         ask_for_route_policy
         @login = run
-        return redirect_to after_login_path if current_actor && pending.nil? && !@login.stepping_up? && !@login.reauthenticating?
+        return leave_login if current_actor && pending.nil? && !@login.stepping_up? && !@login.reauthenticating?
 
         @login.carry!(flash[:warnings]) if flash[:warnings].present?
 
-        redirect_to after_login_path if @login.settled?
+        leave_login if @login.settled?
       end
 
       def update
@@ -146,10 +146,12 @@ module Masks
         def route_policy
           return @route_policy if defined?(@route_policy)
 
-          @route_policy = pending.nil? && session[RETURN_TO].present? ? Masks::Routes.policy_for(request, session[RETURN_TO]) : nil
+          @route_policy = pending.nil? ? Masks::Routes.policy_named(login_store[Login::ROUTE_POLICY]) : nil
         end
 
         def ask_for_route_policy
+          hold_route_policy if params[:return_to].present?
+
           return if route_policy.nil? || current_session.nil?
 
           asking = Login.new(store: login_store, session: current_session, device: current_device)
@@ -159,6 +161,18 @@ module Masks
           when :second_factor then asking.asked?(Login::STEP_UP) || asking.step_up!
           else asking.asked?(Login::REAUTHENTICATE) || asking.reauthenticate!
           end
+        end
+
+        def leave_login
+          login_store.delete(Login::ROUTE_POLICY)
+
+          redirect_to after_login_path
+        end
+
+        def hold_route_policy
+          key = Masks::Routes.policy_key_for(request, local_path(params[:return_to]))
+
+          key ? login_store[Login::ROUTE_POLICY] = key : login_store.delete(Login::ROUTE_POLICY)
         end
 
         def update_params

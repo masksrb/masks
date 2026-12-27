@@ -34,6 +34,7 @@ module Masks
       RELAXED = "relaxed".freeze
       STEP_UP = "step_up".freeze
       REAUTHENTICATE = "reauthenticate".freeze
+      ROUTE_POLICY = "route_policy".freeze
       ASKED_FOR = 10.minutes
 
       def self.states

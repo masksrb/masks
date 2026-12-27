@@ -123,15 +123,15 @@ module Masks
         held = path.to_s.split(/[?#]/, 2).first.to_s
         return nil unless root.empty? || held == root || held.start_with?("#{root}/")
 
-        Middleware.readings(held.delete_prefix(root).presence || "/").filter_map do |reading|
+        keys = Middleware.readings(held.delete_prefix(root).presence || "/").map do |reading|
           Rule.stack(::Rails.application.routes.tap(&:routes).masks, reading)&.policy
-        end.first
+        end.uniq
+
+        keys.one? ? keys.first : nil
       end
 
-      def policy_for(request, path)
-        key = policy_key_for(request, path)
-
-        key && Server::SignInPolicy.find_by(key: key, archived_at: nil)
+      def policy_named(key)
+        key.presence && Server::SignInPolicy.find_by(key: key.to_s, archived_at: nil)
       end
     end
 
@@ -220,11 +220,14 @@ module Masks
 
         def admit_session(request, rule, policy)
           session = Server.session_for(request)
+          shortfall = session && policy&.session_shortfall(session)
 
-          if session && (policy.nil? || policy.session_shortfall(session).nil?)
+          if session && shortfall.nil?
             request.env[ACTOR] = session.actor
             return admit_actor(request, rule)
           end
+
+          Server::Tenancy.switch(Server::Tenant.resolve(request.host)) { session.expire! } if shortfall == :idle
 
           return [ 401, { "content-type" => "text/plain" }, [ SIGN_IN_FIRST ] ] unless Routes.page_request?(request) && Routes.sign_in_here?(request)
 
