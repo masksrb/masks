@@ -12,11 +12,11 @@ es:
         mail:
           title: "Correo"
           lede: "Invitaciones, restablecimientos, confirmaciones y códigos. El principal lo envía todo."
-          idle: "No se envía ningún correo desde un servicio propio de este inquilino. El correo recurre a lo que haya configurado el servidor, si hay algo."
+          idle: "Aún no hay servicio de correo. Se usa el del servidor, si tiene uno."
         sms:
           title: "SMS"
           lede: "Confirmaciones de teléfono y códigos de inicio de sesión. El principal lo envía todo."
-          idle: "No se pueden enviar SMS hasta que se añada un servicio."
+          idle: "Aún no hay servicio de SMS."
       form:
         add: "Añadir un servicio"
         edit: "Editar %{name}"

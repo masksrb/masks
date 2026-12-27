@@ -2,6 +2,7 @@ de:
   manage:
     settings:
       title: "Allgemein"
+      more: "Weitere Einstellungen"
       after_days: "Nach %{days} Tagen"
       counts:
         actors: "Akteure"
@@ -89,7 +90,6 @@ de:
         none: "Keiner"
         get_keys: "Websiteschlüssel und Geheimnis von %{service} holen"
         unchanged: "Unverändert"
-        policy_hint: "Jede Anmelderichtlinie legt unter Captcha fest, wann es abgefragt wird."
         save: "Captcha speichern"
         saved: "Captcha gespeichert."
         remove: "Captcha entfernen"

@@ -30,7 +30,7 @@ de:
       list:
         title: "Streams"
         lede: "Jedes Ereignis, das ein Mandant aufzeichnet, wird signiert an jeden Stream gesendet, der es haben will."
-        empty: "Nichts verlässt masks, bis ein Stream hinzugefügt ist."
+        empty: "Noch keine Streams."
         add: "Hinzufügen"
         added: "hinzugefügt %{day}"
         every_action: "Jede Aktion"

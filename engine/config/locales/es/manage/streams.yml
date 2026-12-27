@@ -30,7 +30,7 @@ es:
       list:
         title: "Flujos"
         lede: "Cada evento que registra un inquilino se publica, firmado, en todos los flujos que lo quieren."
-        empty: "Nada sale de masks hasta que se añade un flujo."
+        empty: "Aún no hay flujos."
         add: "Añadir"
         added: "añadido el %{day}"
         every_action: "Todas las acciones"

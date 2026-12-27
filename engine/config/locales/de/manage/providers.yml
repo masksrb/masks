@@ -114,7 +114,7 @@ de:
         saving: "Wird gespeichert..."
         add: "Hinzufügen"
         save: "Speichern"
-      empty: "Kein Anbieter eingerichtet. Fügen Sie einen hinzu, und Akteure können sich mit Google, GitHub, Okta, Entra ID oder allem anmelden, was OpenID Connect, OAuth 2.0 oder SAML spricht."
+      empty: "Noch keine Anbieter."
       register: "Erneut registrieren"
       archive: "Archivieren"
       facts:

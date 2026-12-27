@@ -241,6 +241,15 @@
         </div>
       </Section>
 
+      <GroupsSection {api} />
+
+      <ProfileFieldsSection {api} />
+
+      <DomainsSection {api} />
+
+      <details class="more settings-more">
+        <summary>{t("settings.more")}</summary>
+        <div class="grid gap-4">
       <Section
         row
         title={t("settings.retention.title")}
@@ -255,9 +264,10 @@
       </Section>
 
       <Section row title={t("links.title")} help={t("links.help")}>
-        <div class="grid gap-3 sm:grid-cols-2">
+        <div class="policy-lines">
           {#each LINKS as [field, key, usual, presets] (field)}
             <Select
+              line
               label={t(`links.${key}`)}
               value={String(data.tenant[field])}
               options={lifetimes(presets, usual, data.tenant[field])}
@@ -337,13 +347,9 @@
         </div>
       </Section>
 
-      <GroupsSection {api} />
-
-      <ProfileFieldsSection {api} />
-
-      <DomainsSection {api} />
-
       <TenantFileSection {api} onimported={load} />
+        </div>
+      </details>
     </div>
   </Page>
 {/if}

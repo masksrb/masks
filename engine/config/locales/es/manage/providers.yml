@@ -114,7 +114,7 @@ es:
         saving: "Guardando..."
         add: "Añadir"
         save: "Guardar"
-      empty: "No hay ningún proveedor configurado. Añade uno y los actores podrán iniciar sesión con Google, GitHub, Okta, Entra ID o cualquier cosa que hable OpenID Connect, OAuth 2.0 o SAML."
+      empty: "Aún no hay proveedores."
       register: "Volver a registrar"
       archive: "Archivar"
       facts:

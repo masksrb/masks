@@ -68,7 +68,7 @@
   }
 </script>
 
-<Page title={t("providers.title")} lede={t("providers.lede")}>
+<Page title={t("providers.title")} help={t("providers.lede")}>
   {#snippet actions()}
     <button type="button" class="btn btn-primary btn-sm" onclick={() => router.go("/providers/new")}>
       {t("providers.add")}

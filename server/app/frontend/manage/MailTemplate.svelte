@@ -1,4 +1,5 @@
 <script>
+  import Label from "./ui/Label.svelte";
   import { t } from "./lib/copy.js";
   import { untrack } from "svelte";
   import { createFeedback } from "./lib/feedback.svelte.js";
@@ -66,7 +67,10 @@
     {/if}
 
     <label class="flex flex-col gap-1.5">
-      <span class="field-label">{t(signature ? "mail_template.closing" : "mail_template.opening")}</span>
+      <Label
+        text={t(signature ? "mail_template.closing" : "mail_template.opening")}
+        help={`${t("mail_template.hint", { names })}${signature ? "" : ` ${t("mail_template.hint_more")}`}`}
+      />
       <textarea
         class="textarea textarea-sm w-full"
         rows="4"
@@ -74,10 +78,6 @@
         placeholder={t(signature ? "mail_template.closing_placeholder" : "mail_template.opening_placeholder")}
         bind:value={message}
       ></textarea>
-      <span class="hint">
-        {t("mail_template.hint", { names })}
-        {#if !signature}{t("mail_template.hint_more")}{/if}
-      </span>
     </label>
 
     <div class="flex gap-2">

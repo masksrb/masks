@@ -2,6 +2,7 @@ fr:
   manage:
     settings:
       title: "Général"
+      more: "Plus de réglages"
       after_days: "Après %{days} jours"
       counts:
         actors: "Acteurs"
@@ -89,7 +90,6 @@ fr:
         none: "Aucun"
         get_keys: "Obtenir une clé de site et un secret auprès de %{service}"
         unchanged: "Inchangé"
-        policy_hint: "Chaque politique de connexion choisit quand le demander, sous Captcha."
         save: "Enregistrer le captcha"
         saved: "Captcha enregistré."
         remove: "Retirer le captcha"

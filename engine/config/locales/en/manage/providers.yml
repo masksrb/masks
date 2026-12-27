@@ -114,7 +114,7 @@ en:
         saving: "Saving..."
         add: "Add"
         save: "Save"
-      empty: "No provider is set up. Add one and actors can sign in with Google, GitHub, Okta, Entra ID, or anything that speaks OpenID Connect, OAuth 2.0, or SAML."
+      empty: "No providers yet."
       register: "Register again"
       archive: "Archive"
       facts:

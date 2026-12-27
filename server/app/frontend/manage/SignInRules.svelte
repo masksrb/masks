@@ -4,11 +4,12 @@
   import { createFeedback } from "./lib/feedback.svelte.js";
   import Field from "./ui/Field.svelte";
   import Notices from "./ui/Notices.svelte";
+  import Label from "./ui/Label.svelte";
   import Section from "./ui/Section.svelte";
   import Select from "./ui/Select.svelte";
   import Switch from "./ui/Switch.svelte";
 
-  let { api } = $props();
+  let { api, children } = $props();
 
   const QUERY = `
     query SignInRules {
@@ -117,6 +118,11 @@
         />
       </Section>
 
+      {@render children?.()}
+
+      <details class="more settings-more">
+        <summary>{t("settings.more")}</summary>
+        <div class="grid gap-4">
       <Section
         row
         title={t("settings.access.title")}
@@ -137,11 +143,8 @@
         />
 
         <label class="flex flex-col gap-1.5">
-          <span class="field-label">{t("settings.access.risky_networks")}</span>
+          <Label text={t("settings.access.risky_networks")} help={t("settings.access.risky_hint")} />
           <textarea class="textarea w-full font-mono" rows="3" bind:value={networks} placeholder="203.0.113.0/24"></textarea>
-          <span class="hint">
-            {t("settings.access.risky_hint")}
-          </span>
         </label>
         <div>
           <button type="button" class="btn btn-sm" onclick={() => update({ riskyNetworks: networks }, t("settings.access.networks_saved"))}>
@@ -155,8 +158,9 @@
         title={t("settings.idle.title")}
         help={t("settings.idle.help")}
       >
-        <div class="grid max-w-xl gap-3 sm:grid-cols-2">
+        <div class="policy-lines">
           <Select
+            line
             label={t("settings.idle.suspend")}
             value={data.tenant.suspendAfter ?? 0}
             options={choices(SUSPEND_AFTER, data.tenant.suspendAfter)}
@@ -164,6 +168,7 @@
           />
 
           <Select
+            line
             label={t("settings.idle.delete")}
             value={data.tenant.deleteAfter ?? 0}
             options={choices(DELETE_AFTER, data.tenant.deleteAfter).map(([days, label]) => [
@@ -175,4 +180,6 @@
           />
         </div>
       </Section>
+        </div>
+      </details>
 {/if}

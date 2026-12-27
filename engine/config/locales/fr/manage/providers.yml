@@ -114,7 +114,7 @@ fr:
         saving: "Enregistrement..."
         add: "Ajouter"
         save: "Enregistrer"
-      empty: "Aucun fournisseur n’est configuré. Ajoutez-en un et les acteurs pourront se connecter avec Google, GitHub, Okta, Entra ID ou tout ce qui parle OpenID Connect, OAuth 2.0 ou SAML."
+      empty: "Aucun fournisseur pour l’instant."
       register: "S’enregistrer de nouveau"
       archive: "Archiver"
       facts:

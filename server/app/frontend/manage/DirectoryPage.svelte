@@ -7,7 +7,7 @@
   let { api } = $props();
 </script>
 
-<Page title={t("directory.title")} lede={t("directory.lede")}>
+<Page title={t("directory.title")} help={t("directory.lede")}>
   <div class="grid gap-4">
     <ProvisioningSection {api} />
 

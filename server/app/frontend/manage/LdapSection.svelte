@@ -2,6 +2,7 @@
   import { t } from "./lib/copy.js";
   import { createFeedback } from "./lib/feedback.svelte.js";
   import { since } from "./lib/format.js";
+  import Tip from "./ui/Tip.svelte";
   import Section from "./ui/Section.svelte";
   import Notices from "./ui/Notices.svelte";
   import Switch from "./ui/Switch.svelte";
@@ -156,8 +157,9 @@
         </ul>
       {/if}
 
+      <div class="flex items-center gap-2">
       <form
-        class="join"
+        class="join min-w-0"
         onsubmit={(event) => {
           event.preventDefault();
           issue();
@@ -172,8 +174,8 @@
         </select>
         <button type="submit" class="btn btn-sm join-item" disabled={!label.trim()}>{t("ldap.connect.issue")}</button>
       </form>
-      <p class="hint">{t("ldap.connect.help")}</p>
-      <p class="hint">{t("ldap.connect.app_help")}</p>
+      <Tip text={`${t("ldap.connect.help")} ${t("ldap.connect.app_help")}`} />
+      </div>
 
       {#if issued}
         <div class="alert alert-warning alert-soft flex-col items-start gap-2" role="status">
@@ -185,11 +187,9 @@
         </div>
       {/if}
 
-      <Switch label={t("ldap.binds.password_only")} checked={data.tenant.ldapPasswordOnly} onchange={passwordOnly} />
-      <p class="hint">{t("ldap.binds.help")}</p>
+      <Switch label={t("ldap.binds.password_only")} checked={data.tenant.ldapPasswordOnly} onchange={passwordOnly} help={t("ldap.binds.help")} />
 
-      <Switch label={t("posix.on")} checked={data.tenant.ldapPosix} onchange={servePosix} />
-      <p class="hint">{t("posix.help")}</p>
+      <Switch label={t("posix.on")} checked={data.tenant.ldapPosix} onchange={servePosix} help={t("posix.help")} />
     {/if}
   {/if}
 </Section>

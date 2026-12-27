@@ -11,7 +11,7 @@
   const templates = $derived(part === "templates");
 </script>
 
-<Page title={t("messages.title")} lede={t(templates ? "messages.templates.lede" : "messages.sending.lede")}>
+<Page title={t("messages.title")} help={t(templates ? "messages.templates.lede" : "messages.sending.lede")}>
   <nav class="settings-tabs" use:showCurrent aria-label={t("messages.parts")}>
     <Link to="/messages" class="settings-tab {templates ? '' : 'settings-tab-on'}">{t("messages.sending.title")}</Link>
     <Link to="/messages/templates" class="settings-tab {templates ? 'settings-tab-on' : ''}">{t("messages.templates.title")}</Link>

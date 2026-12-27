@@ -109,7 +109,6 @@
         placeholder={held?.secretHeld && !switching ? t("settings.captcha.unchanged") : ""}
       />
 
-      <p class="hint">{t("settings.captcha.policy_hint")}</p>
     {/if}
 
     <div class="flex gap-2">

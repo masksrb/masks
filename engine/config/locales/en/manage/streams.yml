@@ -30,7 +30,7 @@ en:
       list:
         title: "Streams"
         lede: "Each event a tenant records is posted, signed, to every stream that wants it."
-        empty: "Nothing leaves masks until a stream is added."
+        empty: "No streams yet."
         add: "Add"
         added: "added %{day}"
         every_action: "Every action"

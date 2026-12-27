@@ -12,6 +12,7 @@
   import Notices from "./ui/Notices.svelte";
   import Page from "./ui/Page.svelte";
   import Parts from "./ui/Parts.svelte";
+  import Tip from "./ui/Tip.svelte";
   import Section from "./ui/Section.svelte";
   import Spinner from "./ui/Spinner.svelte";
 
@@ -487,15 +488,12 @@
 {#snippet toggle(checked, onchange, label, hint)}
   <label class="flex items-start gap-3 text-sm">
     <input type="checkbox" class="toggle toggle-sm mt-0.5" {checked} onchange={(event) => onchange(event.currentTarget.checked)} />
-    <span class="flex flex-col gap-0.5">
-      <span>{label}</span>
-      {#if hint}<span class="hint">{hint}</span>{/if}
-    </span>
+    <span class="legend-tip">{label}{#if hint}<Tip text={hint} />{/if}</span>
   </label>
 {/snippet}
 
 {#snippet give()}
-  <Section row title={t("providers.form.give", { name: named })} lede={chosen?.guide && fresh ? null : t("providers.sections.give_lede")}>
+  <Section row title={t("providers.form.give", { name: named })} help={chosen?.guide && fresh ? null : t("providers.sections.give_lede")}>
     {#if chosen?.guide && fresh}
       <p class="text-sm">
         {t("providers.form.guide_lead", { name: chosen.name })}
@@ -520,7 +518,7 @@
 {#snippet setup()}
   {@render give()}
 
-  <Section row title={t("providers.sections.identity")} lede={t("providers.sections.identity_lede")}>
+  <Section row title={t("providers.sections.identity")} help={t("providers.sections.identity_lede")}>
     <Field label={t("providers.form.name")} bind:value={draft.name} placeholder="Acme" />
     {#if fresh}
       <Field
@@ -548,7 +546,7 @@
   </Section>
 
   {#if saml}
-    <Section row title={t("providers.form.identity_provider")} lede={t("providers.form.metadata_hint")}>
+    <Section row title={t("providers.form.identity_provider")} help={t("providers.form.metadata_hint")}>
       <Field
         label={t("providers.form.metadata_url")}
         bind:value={draft.metadataUrl}
@@ -593,7 +591,7 @@
   {/if}
 
   {#if mcp}
-    <Section row title={t("providers.sections.mcp")} lede={t("providers.form.mcp_hint")}>
+    <Section row title={t("providers.sections.mcp")} help={t("providers.form.mcp_hint")}>
       {#if fresh && custom}
         <Field
           label={t("providers.form.mcp_url")}
@@ -617,7 +615,7 @@
   {/if}
 
   {#if custom && !saml && !mcp}
-    <Section row title={t("providers.sections.endpoints")} lede={oidc ? t("providers.sections.endpoints_oidc") : null}>
+    <Section row title={t("providers.sections.endpoints")} help={oidc ? t("providers.sections.endpoints_oidc") : null}>
       {#if oidc}
         <Field
           label={t("providers.form.issuer")}
@@ -647,7 +645,7 @@
   {/if}
 
   {#if !saml && !mcp}
-    <Section row title={t("providers.form.credentials")} lede={t("providers.sections.credentials_lede", { name: named })}>
+    <Section row title={t("providers.form.credentials")} help={t("providers.sections.credentials_lede", { name: named })}>
       <Field
         label={signsSecret ? t("providers.form.services_id") : t("providers.form.client_id")}
         bind:value={draft.clientId}
@@ -703,7 +701,7 @@
 {/snippet}
 
 {#snippet signIn()}
-  <Section row title={t("providers.sections.accounts")} lede={t("providers.form.owns_hint", { name: named })}>
+  <Section row title={t("providers.sections.accounts")} help={t("providers.form.owns_hint", { name: named })}>
     {@render toggle(
       draft.role === "delegate",
       (on) => (draft.role = on ? "delegate" : "credential"),
@@ -750,7 +748,7 @@
   {/if}
 
   {#if custom}
-    <Section row title={t("providers.form.claims")} lede={t("providers.sections.claims_lede")}>
+    <Section row title={t("providers.form.claims")} help={t("providers.sections.claims_lede")}>
       <Field
         label={saml ? t("providers.form.subject_saml") : oidc ? t("providers.form.subject_oidc") : t("providers.form.subject_path")}
         bind:value={draft.subjectClaim}
@@ -773,7 +771,7 @@
 {/snippet}
 
 {#snippet clients()}
-  <Section row title={t("providers.sections.delegation")} lede={t("providers.form.delegates_hint", { name: named })}>
+  <Section row title={t("providers.sections.delegation")} help={t("providers.form.delegates_hint", { name: named })}>
     {#if !mcp}
       {@render toggle(draft.delegates, (on) => (draft.delegates = on), t("providers.form.delegates", { name: named }), null)}
     {/if}
@@ -781,6 +779,7 @@
     {#if draft.delegates || mcp}
       <Field
         label={t("providers.form.delegated_scopes")}
+        help={`${t("providers.form.delegation_asks")} masks:delegate:${draft.key.trim() || "key"}. ${t("providers.form.delegation_reconnect")}`}
         bind:value={draft.delegatedScopes}
         autocapitalize="none"
         autocorrect="off"
@@ -795,11 +794,6 @@
         spellcheck="false"
         placeholder="access_type=offline prompt=consent"
       />
-      <p class="hint">
-        {t("providers.form.delegation_asks")}
-        <code class="font-mono">masks:delegate:{draft.key.trim() || "key"}</code>.
-        {t("providers.form.delegation_reconnect")}
-      </p>
       {#if provider}
         <p class="text-sm">{t("providers.facts.delegations_count", { count: provider.delegations })}</p>
       {/if}

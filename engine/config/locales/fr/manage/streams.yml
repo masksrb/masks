@@ -30,7 +30,7 @@ fr:
       list:
         title: "Flux"
         lede: "Chaque événement enregistré par un espace est envoyé, signé, à chaque flux qui le souhaite."
-        empty: "Rien ne sort de masks tant qu’aucun flux n’est ajouté."
+        empty: "Aucun flux pour l’instant."
         add: "Ajouter"
         added: "ajouté le %{day}"
         every_action: "Toutes les actions"

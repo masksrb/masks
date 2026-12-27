@@ -1,17 +1,19 @@
 <script>
   import { t } from "../lib/copy.js";
+  import Label from "./Label.svelte";
   let {
     label,
     value = $bindable(""),
     type = "text",
     onsave = null,
     save = t("ui.save"),
+    help = null,
     ...rest
   } = $props();
 </script>
 
 <label class="flex flex-col gap-1.5">
-  <span class="field-label">{label}</span>
+  <Label text={label} {help} />
 
   {#if onsave}
     <div class="join">

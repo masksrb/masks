@@ -2,6 +2,7 @@ en:
   manage:
     settings:
       title: "General"
+      more: "More settings"
       after_days: "After %{days} days"
       counts:
         actors: "Actors"
@@ -89,7 +90,6 @@ en:
         none: "None"
         get_keys: "Get a site key and secret from %{service}"
         unchanged: "Unchanged"
-        policy_hint: "Each sign-in policy chooses when to ask for it, under Captcha."
         save: "Save captcha"
         saved: "Captcha saved."
         remove: "Remove captcha"

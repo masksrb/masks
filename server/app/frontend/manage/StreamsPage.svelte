@@ -3,6 +3,7 @@
   import { createFeedback } from "./lib/feedback.svelte.js";
   import { t } from "./lib/copy.js";
   import { day } from "./lib/format.js";
+  import Label from "./ui/Label.svelte";
   import Section from "./ui/Section.svelte";
   import Field from "./ui/Field.svelte";
   import Notices from "./ui/Notices.svelte";
@@ -212,14 +213,13 @@
         />
 
         <label class="flex flex-col gap-1.5">
-          <span class="field-label">{t("streams.form.actions")}</span>
+          <Label text={t("streams.form.actions")} help={t("streams.form.actions_hint")} />
           <textarea
             class="textarea w-full font-mono"
             rows="4"
             bind:value={draft.actions}
             placeholder="session.started&#10;actor.deleted"
           ></textarea>
-          <p class="hint">{t("streams.form.actions_hint")}</p>
         </label>
 
         {#if data.organizations.length}
@@ -242,7 +242,8 @@
 
     <Section
       title={t("streams.list.title")}
-      lede={data.active.length ? t("streams.list.lede") : t("streams.list.empty")}
+      help={t("streams.list.lede")}
+      lede={data.active.length ? null : t("streams.list.empty")}
     >
       {#snippet actions()}
         <button type="button" class="btn btn-sm" onclick={add}>{t("streams.list.add")}</button>

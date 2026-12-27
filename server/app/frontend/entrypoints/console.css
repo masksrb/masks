@@ -1125,6 +1125,15 @@ a.tally-cell:active {
   }
 }
 
+.settings-more {
+  padding-top: var(--rhythm);
+  border-top: 1px solid var(--line);
+}
+
+.settings-more > .grid {
+  margin-top: 1rem;
+}
+
 .policy-more {
   padding-block: 1rem;
   border-top: 1px solid var(--edge);

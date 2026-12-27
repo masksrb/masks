@@ -290,8 +290,7 @@
           {#each serviceOf(draft.service).fields as field (field.key)}
             {#if field.type === "boolean"}
               <div class="flex flex-col gap-1 sm:col-span-2">
-                <Switch label={field.label} bind:checked={draft.config[field.key]} />
-                {#if field.hint}<p class="hint">{field.hint}</p>{/if}
+                <Switch label={field.label} bind:checked={draft.config[field.key]} help={field.hint} />
               </div>
             {:else if field.options}
               <label class="flex flex-col gap-1.5">
@@ -308,12 +307,12 @@
                   label={field.required ? field.label : t("senders.form.optional", { label: field.label })}
                   type={field.secret ? "password" : field.type === "integer" ? "number" : "text"}
                   bind:value={draft.config[field.key]}
+                  help={field.hint}
                   autocomplete="off"
                   autocapitalize="none"
                   spellcheck="false"
                   placeholder={field.secret && draft.secretsHeld?.includes(field.key) ? t("senders.form.unchanged") : ""}
                 />
-                {#if field.hint}<p class="hint">{field.hint}</p>{/if}
               </div>
             {/if}
           {/each}
@@ -333,7 +332,7 @@
     {#each KINDS as group (group.kind)}
       {@const held = forKind(data.active, group.kind)}
 
-      <Section title={group.title} lede={held.length ? group.lede : group.idle}>
+      <Section title={group.title} help={group.lede} lede={held.length ? null : group.idle}>
         {#snippet actions()}
           <button type="button" class="btn btn-sm" onclick={() => add(group.kind)}>{t("senders.list.add")}</button>
         {/snippet}

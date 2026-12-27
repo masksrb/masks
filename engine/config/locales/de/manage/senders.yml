@@ -12,11 +12,11 @@ de:
         mail:
           title: "E-Mail"
           lede: "Einladungen, Zurücksetzungen, Bestätigungen und Codes. Der primäre Dienst sendet alles."
-          idle: "Über einen eigenen Dienst dieses Mandanten wird nichts per E-Mail gesendet. E-Mails fallen auf das zurück, was der Server konfiguriert hat, falls überhaupt etwas."
+          idle: "Noch kein E-Mail-Dienst. Der des Servers wird genutzt, falls vorhanden."
         sms:
           title: "SMS"
           lede: "Telefonbestätigungen und Anmeldecodes. Der primäre Dienst sendet alles."
-          idle: "Es können keine SMS gesendet werden, bis ein Dienst hinzugefügt ist."
+          idle: "Noch kein SMS-Dienst."
       form:
         add: "Dienst hinzufügen"
         edit: "%{name} bearbeiten"

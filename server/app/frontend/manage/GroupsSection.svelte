@@ -3,6 +3,7 @@
   import { createFeedback } from "./lib/feedback.svelte.js";
   import { since } from "./lib/format.js";
   import Notices from "./ui/Notices.svelte";
+  import Label from "./ui/Label.svelte";
   import Section from "./ui/Section.svelte";
   import Select from "./ui/Select.svelte";
 
@@ -202,12 +203,12 @@
             >
               <Select
                 label={t("group_sources.source")}
+                help={t(`group_sources.ledes.${draft.source}`)}
                 value={draft.source}
                 options={sourceOptions}
                 disabled={busy}
                 onchange={(source) => (draft.source = source)}
               />
-              <p class="hint">{t(`group_sources.ledes.${draft.source}`)}</p>
 
               {#if draft.source === "rule"}
                 {#each draft.rule as held, index (index)}
@@ -269,9 +270,8 @@
                 {/if}
               {:else if draft.source === "group"}
                 <label class="flex flex-col gap-1.5">
-                  <span class="field-label">{t("group_sources.parent_labels")}</span>
+                  <Label text={t("group_sources.parent_labels")} help={t("group_sources.parent_labels_hint")} />
                   <input class="input input-sm w-full max-w-100" bind:value={draft.parents} disabled={busy} />
-                  <span class="hint">{t("group_sources.parent_labels_hint")}</span>
                 </label>
               {/if}
 

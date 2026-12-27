@@ -2,6 +2,7 @@
   import { t } from "./lib/copy.js";
   import { createFeedback } from "./lib/feedback.svelte.js";
   import Notices from "./ui/Notices.svelte";
+  import Tip from "./ui/Tip.svelte";
   import Section from "./ui/Section.svelte";
   import Switch from "./ui/Switch.svelte";
 
@@ -79,15 +80,12 @@
 
   <div class="flex flex-wrap items-center gap-3">
     <button type="button" class="btn btn-sm" disabled={busy} onclick={save}>{t("tenant_file.export")}</button>
-    <Switch bind:checked={secrets} label={t("tenant_file.secrets")} disabled={busy} />
+    <Switch bind:checked={secrets} label={t("tenant_file.secrets")} disabled={busy} help={`${t("tenant_file.plain")} ${t("tenant_file.leaves_out")}`} />
   </div>
 
   {#if secrets}
     <p class="alert alert-warning alert-soft text-sm">{t("tenant_file.holds")}</p>
-  {:else}
-    <p class="hint">{t("tenant_file.plain")}</p>
   {/if}
-  <p class="hint">{t("tenant_file.leaves_out")}</p>
 
   <label class="btn btn-sm self-start" class:btn-disabled={busy}>
     {busy ? t("tenant_file.reading") : t("tenant_file.file")}
@@ -121,8 +119,7 @@
 
       {#if result.missing.length}
         <div>
-          <h4 class="text-sm font-medium">{t("tenant_file.missing")}</h4>
-          <p class="hint">{t("tenant_file.missing_help")}</p>
+          <h4 class="legend-tip text-sm font-medium">{t("tenant_file.missing")}<Tip text={t("tenant_file.missing_help")} /></h4>
           <ul class="compact-list">
             {#each result.missing as held (`${held.where} ${held.name}`)}
               <li><span class="text-sm">{held.where}</span> <code class="font-mono text-xs">{held.name}</code></li>

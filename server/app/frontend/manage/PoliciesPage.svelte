@@ -748,8 +748,9 @@
 
     {#if editing === null}
       {#key data}
-        <SignInRules {api} />
-        <CaptchaSettings {api} onchange={load} />
+        <SignInRules {api}>
+          <CaptchaSettings {api} onchange={load} />
+        </SignInRules>
       {/key}
     {/if}
 
