@@ -159,7 +159,7 @@ fr:
         accounts: "Comptes associés (%{count})"
       sections:
         give_lede: "Enregistrez masks là-bas avec ces valeurs, pour qu’il renvoie les acteurs ici."
-        identity: "Nom"
+        identity: "Nom et clé"
         identity_lede: "La clé fait partie de son URI de redirection, elle ne peut donc plus changer une fois ajoutée."
         endpoints: "Points de terminaison"
         endpoints_oidc: "Découvrir les remplit à partir du document de découverte de l’émetteur."

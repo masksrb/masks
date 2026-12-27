@@ -159,7 +159,7 @@ de:
         accounts: "Verbundene Konten (%{count})"
       sections:
         give_lede: "Registrieren Sie masks dort damit, damit Akteure hierher zurückgeschickt werden."
-        identity: "Name"
+        identity: "Name und Schlüssel"
         identity_lede: "Der Schlüssel ist Teil der Weiterleitungs-URI und lässt sich nach dem Hinzufügen nicht ändern."
         endpoints: "Endpunkte"
         endpoints_oidc: "Erkennen füllt diese aus dem Discovery-Dokument des Ausstellers aus."

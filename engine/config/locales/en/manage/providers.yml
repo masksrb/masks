@@ -159,7 +159,7 @@ en:
         accounts: "Connected accounts (%{count})"
       sections:
         give_lede: "Register masks there with these, so it sends actors back here."
-        identity: "Name"
+        identity: "Name and key"
         identity_lede: "The key is part of its redirect URI, so it cannot change once it is added."
         endpoints: "Endpoints"
         endpoints_oidc: "Discover fills these in from the issuer's discovery document."

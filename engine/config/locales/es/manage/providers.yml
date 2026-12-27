@@ -159,7 +159,7 @@ es:
         accounts: "Cuentas conectadas (%{count})"
       sections:
         give_lede: "Registra masks allí con esto, para que devuelva a los actores aquí."
-        identity: "Nombre"
+        identity: "Nombre y clave"
         identity_lede: "La clave forma parte de su URI de redirección, así que no puede cambiar una vez añadido."
         endpoints: "Endpoints"
         endpoints_oidc: "Descubrir los rellena con el documento de descubrimiento del emisor."

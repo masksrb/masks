@@ -1179,7 +1179,8 @@ a.tally-cell:active {
 }
 
 .pick > input:disabled + span {
-  cursor: default;
+  cursor: not-allowed;
+  border-style: dashed;
 }
 
 .pick > input:focus-visible + span {

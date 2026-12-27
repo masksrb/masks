@@ -7,6 +7,7 @@ de:
       loading: "Wird geladen"
       more_about: "Mehr dazu"
       about: "Über %{title}"
+      keep_one: "Mindestens eines bleibt an."
       pager:
         label: "Seiten"
         range: "%{first}–%{last}"
