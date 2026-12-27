@@ -1025,6 +1025,122 @@ header.header:has(.rails-tabs) .social-icons::after {
   }
 }
 
+.rails-menu {
+  display: none;
+}
+
+@media (max-width: 49.99rem) {
+  :root:has(.rails-tabs) {
+    --rails-tabs-height: 2.75rem;
+  }
+
+  .rails-tabs {
+    position: relative;
+    padding-inline: var(--sl-content-pad-x);
+  }
+
+  .rails-tabs ul {
+    display: none;
+  }
+
+  .rails-menu {
+    display: block;
+  }
+
+  .rails-menu summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: 2.25rem;
+    padding-inline: 0.75rem 0.625rem;
+    border-radius: var(--pane);
+    background: var(--sl-color-gray-6);
+    font-size: var(--text-small);
+    font-weight: 500;
+    color: var(--sl-color-white);
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .rails-menu summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .rails-menu-current {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .rails-menu-count {
+    font-size: var(--text-meta);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--sl-color-gray-3);
+  }
+
+  .rails-menu svg {
+    flex: none;
+    color: var(--sl-color-gray-2);
+    transition: rotate 0.15s;
+  }
+
+  .rails-menu[open] svg {
+    rotate: 180deg;
+  }
+
+  .rails-menu-pane {
+    position: absolute;
+    inset-inline: var(--sl-content-pad-x);
+    top: calc(2.25rem + 0.375rem);
+    max-height: calc(100dvh - var(--sl-nav-height) - 1rem);
+    overflow-y: auto;
+    padding: 0.375rem;
+    border-radius: var(--pane);
+    background: var(--sl-color-gray-6);
+    box-shadow: 0 1rem 2.5rem rgb(0 0 0 / 0.35);
+  }
+
+  .rails-menu ol {
+    columns: 2;
+    column-gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rails-menu li {
+    break-inside: avoid;
+  }
+
+  .rails-menu-pane a {
+    display: flex;
+    align-items: center;
+    height: 2.5rem;
+    padding-inline: 0.625rem;
+    border: 0;
+    border-radius: var(--step);
+    font-size: var(--text-small);
+    font-weight: 400;
+    color: var(--sl-color-gray-1);
+    outline-offset: -2px;
+  }
+
+  .rails-menu-pane a[aria-current="page"] {
+    background: var(--gray-200);
+    font-weight: 500;
+    color: var(--sl-color-white);
+  }
+
+  .rails-menu-pane .rails-menu-out {
+    margin-top: 0.375rem;
+    color: var(--sl-color-gray-2);
+  }
+}
+
 @media (min-width: 50rem) {
   header.header:has(.rails-tabs) > .header {
     grid-template-columns: auto 1fr auto;
