@@ -1656,13 +1656,21 @@ a.tally-cell:active {
 }
 
 @media (max-width: 47.99rem) {
-  .range,
-  .settings-tabs {
+  .range {
     flex-wrap: wrap;
     overflow-x: visible;
+    width: auto;
   }
 
-  .range {
-    width: auto;
+  .settings-tabs {
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    scrollbar-width: none;
+    scroll-padding-inline: var(--gutter);
+    mask-image: linear-gradient(to right, transparent, #000 var(--gutter), #000 calc(100% - 2rem), transparent);
+  }
+
+  .settings-tabs::-webkit-scrollbar {
+    display: none;
   }
 }

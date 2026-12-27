@@ -1,4 +1,5 @@
 <script>
+  import { showCurrent } from "./lib/tabs.js";
   import { t } from "./lib/copy.js";
   import Link from "./ui/Link.svelte";
 
@@ -13,7 +14,7 @@
 
 <div class="settings">
   <div class="settings-bar">
-    <nav class="settings-tabs" aria-label={t("settings_shell.label")}>
+    <nav class="settings-tabs" use:showCurrent aria-label={t("settings_shell.label")}>
       {#each TABS as tab (tab)}
         <Link
           to={`/${tab}`}
