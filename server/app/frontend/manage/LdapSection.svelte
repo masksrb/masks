@@ -132,7 +132,7 @@
       </dl>
 
       {#if data.ldapLocalOnly}
-        <p class="hint">{t("ldap.connect.local_only")}</p>
+        <p class="hint legend-tip">{t("ldap.connect.local_only_short")}<Tip text={t("ldap.connect.local_only")} /></p>
       {/if}
 
       {#if data.ldapCredentials.length}

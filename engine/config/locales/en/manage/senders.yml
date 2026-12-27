@@ -12,7 +12,7 @@ en:
         mail:
           title: "Mail"
           lede: "Invitations, resets, confirmations, and codes. The primary one sends everything."
-          idle: "No mail service yet. The server's own is used, if it has one."
+          idle: "No mail service yet."
         sms:
           title: "SMS"
           lede: "Phone confirmations and sign-in codes. The primary one sends everything."
@@ -25,7 +25,8 @@ en:
         name: "Name"
         optional: "%{label} (optional)"
         unchanged: "unchanged"
-        primary: "Primary, so everything of this kind sends through it"
+        primary: "Primary"
+        primary_help: "Everything of this kind sends through the primary service."
         create: "Add"
         save: "Save"
         cancel: "Cancel"

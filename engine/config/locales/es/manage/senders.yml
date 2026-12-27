@@ -12,7 +12,7 @@ es:
         mail:
           title: "Correo"
           lede: "Invitaciones, restablecimientos, confirmaciones y códigos. El principal lo envía todo."
-          idle: "Aún no hay servicio de correo. Se usa el del servidor, si tiene uno."
+          idle: "Aún no hay servicio de correo."
         sms:
           title: "SMS"
           lede: "Confirmaciones de teléfono y códigos de inicio de sesión. El principal lo envía todo."
@@ -25,7 +25,8 @@ es:
         name: "Nombre"
         optional: "%{label} (opcional)"
         unchanged: "sin cambios"
-        primary: "Principal, todo lo de este tipo se envía a través de él"
+        primary: "Principal"
+        primary_help: "Todo lo de este tipo se envía a través del servicio principal."
         create: "Añadir"
         save: "Guardar"
         cancel: "Cancelar"

@@ -318,7 +318,7 @@
           {/each}
         </div>
 
-        <Switch label={t("senders.form.primary")} bind:checked={draft.primary} />
+        <Switch label={t("senders.form.primary")} bind:checked={draft.primary} help={t("senders.form.primary_help")} />
 
         <div class="flex gap-2">
           <button type="button" class="btn btn-primary btn-sm" disabled={busy || !complete} onclick={save}>

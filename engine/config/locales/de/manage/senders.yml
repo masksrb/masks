@@ -12,7 +12,7 @@ de:
         mail:
           title: "E-Mail"
           lede: "Einladungen, Zurücksetzungen, Bestätigungen und Codes. Der primäre Dienst sendet alles."
-          idle: "Noch kein E-Mail-Dienst. Der des Servers wird genutzt, falls vorhanden."
+          idle: "Noch kein E-Mail-Dienst."
         sms:
           title: "SMS"
           lede: "Telefonbestätigungen und Anmeldecodes. Der primäre Dienst sendet alles."
@@ -25,7 +25,8 @@ de:
         name: "Name"
         optional: "%{label} (optional)"
         unchanged: "unverändert"
-        primary: "Primär, alles dieser Art geht darüber"
+        primary: "Primär"
+        primary_help: "Alles dieser Art geht über den primären Dienst."
         create: "Hinzufügen"
         save: "Speichern"
         cancel: "Abbrechen"

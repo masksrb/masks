@@ -805,7 +805,7 @@
   <Page
     title={chosen ? t("providers.form.add_title", { name: chosen.custom ? protocolName(chosen) : chosen.name }) : t("providers.add")}
     back={{ to: chosen ? "/providers/new" : "/providers", label: chosen ? t("providers.picker.back") : t("providers.back") }}
-    lede={chosen ? null : t("providers.picker.help")}
+    help={chosen ? null : t("providers.picker.help")}
   >
     <Notices feedback={feedback.state} />
 

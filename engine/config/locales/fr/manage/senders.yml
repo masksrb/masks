@@ -12,7 +12,7 @@ fr:
         mail:
           title: "E-mail"
           lede: "Invitations, réinitialisations, confirmations et codes. Le service principal envoie tout."
-          idle: "Aucun service d’e-mail pour l’instant. Celui du serveur est utilisé, s’il en a un."
+          idle: "Aucun service d’e-mail pour l’instant."
         sms:
           title: "SMS"
           lede: "Confirmations de téléphone et codes de connexion. Le service principal envoie tout."
@@ -25,7 +25,8 @@ fr:
         name: "Nom"
         optional: "%{label} (facultatif)"
         unchanged: "inchangé"
-        primary: "Principal, tout ce type est envoyé par son intermédiaire"
+        primary: "Principal"
+        primary_help: "Tout ce type est envoyé par le service principal."
         create: "Ajouter"
         save: "Enregistrer"
         cancel: "Annuler"
