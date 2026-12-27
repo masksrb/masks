@@ -9,6 +9,7 @@
   import Link from "./ui/Link.svelte";
   import Notices from "./ui/Notices.svelte";
   import Page from "./ui/Page.svelte";
+  import Picks from "./ui/Picks.svelte";
   import Spinner from "./ui/Spinner.svelte";
   import Switch from "./ui/Switch.svelte";
   import Tip from "./ui/Tip.svelte";
@@ -195,9 +196,6 @@
     editing = null;
     feedback.clear();
   }
-
-  const toggle = (list, value, on) =>
-    on ? [...new Set([...list, value])] : list.filter((held) => held !== value);
 
   function variables() {
     return {
@@ -417,12 +415,13 @@
                 </div>
               {/if}
 
-              <Switch label={t("policies.form.signup.hidden")} bind:checked={draft.hidden} />
+              <Switch
+                label={t("policies.form.signup.hidden")}
+                help={t("policies.form.signup.hidden_hint")}
+                bind:checked={draft.hidden}
+              />
 
               {#if draft.hidden}
-                <p class="text-xs opacity-85">
-                  {t("policies.form.signup.hidden_hint")}
-                </p>
                 {#if !data.tenant.mails}
                   <p class="text-xs text-warning">
                     {t("policies.form.signup.hidden_no_mail")}
@@ -469,21 +468,14 @@
           <div class="policy-row">
             <span class="legend">{t("policies.form.sign_in.legend")}</span>
             <div class="policy-controls">
-              <div class="flex flex-wrap gap-x-5 gap-y-2">
-                {#each FIRST as [value, label] (value)}
-                  <Switch
-                    label={label}
-                    checked={draft.firstFactors.includes(value)}
-                    onchange={(on) => (draft.firstFactors = toggle(draft.firstFactors, value, on))}
-                  />
-                {/each}
-              </div>
+              <Picks options={FIRST} value={draft.firstFactors} onchange={(held) => (draft.firstFactors = held)} />
 
               {#if draft.firstFactors.includes("password")}
-                <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                  <label class="flex items-center gap-2 text-sm">
+                <div class="policy-sub">
+                  <span class="field-label">{t("policies.form.sign_in.passwords")}</span>
+                  <label class="policy-line">
+                    <span>{t("policies.form.sign_in.minimum")}</span>
                     <input class="input input-sm w-16" type="number" min="8" bind:value={draft.passwordMinimum} />
-                    {t("policies.form.sign_in.characters")}
                   </label>
                   <Switch label={t("policies.form.sign_in.refuse_common")} bind:checked={draft.refuseCommonPasswords} />
                   {#if draft.firstFactors.includes("passkey")}
@@ -493,7 +485,8 @@
               {/if}
 
               {#if draft.firstFactors.includes("provider") && signingProviders.length}
-                <div class="flex flex-wrap gap-x-5 gap-y-2">
+                <div class="policy-sub">
+                  <span class="field-label">{t("policies.form.sign_in.providers")}</span>
                   <Switch
                     label={t("policies.form.sign_in.all_providers")}
                     checked={draft.providers === null}
@@ -501,13 +494,11 @@
                   />
 
                   {#if draft.providers !== null}
-                    {#each signingProviders as provider (provider.key)}
-                      <Switch
-                        label={provider.name}
-                        checked={draft.providers.includes(provider.key)}
-                        onchange={(on) => (draft.providers = toggle(draft.providers, provider.key, on))}
-                      />
-                    {/each}
+                    <Picks
+                      options={signingProviders.map((provider) => [provider.key, provider.name])}
+                      value={draft.providers}
+                      onchange={(held) => (draft.providers = held)}
+                    />
                   {/if}
                 </div>
               {/if}
@@ -517,19 +508,12 @@
           <div class="policy-row">
             <span class="legend">{t("policies.form.second_factor.legend")}</span>
             <div class="policy-controls">
-              <div class="flex flex-wrap gap-x-5 gap-y-2">
-                {#each SECOND as [value, label] (value)}
-                  <Switch
-                    label={label}
-                    checked={draft.secondFactors.includes(value)}
-                    onchange={(on) => (draft.secondFactors = toggle(draft.secondFactors, value, on))}
-                  />
-                {/each}
-              </div>
+              <Picks options={SECOND} value={draft.secondFactors} onchange={(held) => (draft.secondFactors = held)} />
 
               <Switch label={t("policies.form.second_factor.required")} bind:checked={draft.secondFactorRequired} />
               <Switch
                 label={t("policies.form.second_factor.apps")}
+                help={t("policies.form.second_factor.apps_hint")}
                 bind:checked={draft.appsRequireSecondFactor}
               />
             </div>
@@ -542,15 +526,13 @@
                 label={t("policies.form.passkeys.refuse_compromised")}
                 bind:checked={draft.refuseCompromisedPasskeys}
               />
-              <div class="flex items-center gap-1.5">
-                <Switch
-                  label={t("policies.form.passkeys.attestation")}
-                  checked={draft.passkeyAttestation || draft.passkeyModels.length > 0}
-                  disabled={draft.passkeyModels.length > 0}
-                  onchange={(on) => (draft.passkeyAttestation = on)}
-                />
-                <Tip text={t("policies.form.passkeys.attestation_hint")} label={t("ui.about", { title: t("policies.form.passkeys.attestation").toLowerCase() })} />
-              </div>
+              <Switch
+                label={t("policies.form.passkeys.attestation")}
+                help={t("policies.form.passkeys.attestation_hint")}
+                checked={draft.passkeyAttestation || draft.passkeyModels.length > 0}
+                disabled={draft.passkeyModels.length > 0}
+                onchange={(on) => (draft.passkeyAttestation = on)}
+              />
 
               <div class="flex flex-col gap-1.5">
                 <span class="field-label">{t("policies.form.passkeys.models")}</span>
@@ -562,7 +544,10 @@
               </div>
 
               {#if data.passkeyModels.length === 0}
-                <p class="text-xs text-warning">{t("policies.form.passkeys.no_metadata")}</p>
+                <p class="flex items-center gap-1.5 text-xs text-warning">
+                  {t("policies.form.passkeys.no_metadata")}
+                  <Tip text={t("policies.form.passkeys.no_metadata_hint")} />
+                </p>
               {/if}
 
               {#if ruled}
@@ -596,8 +581,8 @@
               {/if}
             </span>
             <div class="policy-controls">
-              <label class="flex items-center gap-2 text-sm">
-                {t("policies.form.captcha.ask")}
+              <label class="policy-line">
+                <span>{t("policies.form.captcha.ask")}</span>
                 <select class="select select-sm w-auto" bind:value={draft.captcha} disabled={!data.tenant.captcha && draft.captcha === "off"}>
                   {#each CAPTCHAS as [value, label] (value)}
                     <option {value}>{label}</option>
@@ -616,17 +601,17 @@
               <Tip text={t("policies.form.risk.hint")} label={t("ui.about", { title: t("policies.form.risk.legend").toLowerCase() })} />
             </span>
             <div class="policy-controls">
-              <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <label class="flex items-center gap-2 text-sm">
-                  {t("policies.form.risk.step_up")}
+              <div class="policy-lines">
+                <label class="policy-line">
+                  <span>{t("policies.form.risk.step_up")}</span>
                   <select class="select select-sm w-auto" bind:value={draft.riskStepUpAt}>
                     {#each offered(SCORES, draft.riskStepUpAt) as [value, label] (value)}
                       <option {value}>{label}</option>
                     {/each}
                   </select>
                 </label>
-                <label class="flex items-center gap-2 text-sm">
-                  {t("policies.form.risk.refuse")}
+                <label class="policy-line">
+                  <span>{t("policies.form.risk.refuse")}</span>
                   <select class="select select-sm w-auto" bind:value={draft.riskRefuseAt}>
                     {#each offered(SCORES, draft.riskRefuseAt) as [value, label] (value)}
                       <option {value}>{label}</option>
@@ -644,24 +629,22 @@
               <Tip text={t("policies.form.sessions.hint")} label={t("ui.about", { title: t("policies.form.sessions.legend").toLowerCase() })} />
             </span>
             <div class="policy-controls">
-              <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <label class="flex items-center gap-2 text-sm">
-                  {t("policies.form.sessions.last")}
+              <div class="policy-lines">
+                <label class="policy-line">
+                  <span>{t("policies.form.sessions.lifetime")}</span>
                   <select class="select select-sm w-auto" bind:value={draft.sessionLifetime}>
                     {#each offered(LIFETIMES, draft.sessionLifetime) as [value, label] (value)}
                       <option {value}>{label}</option>
                     {/each}
                   </select>
-                  {t("policies.form.sessions.after_sign_in")}
                 </label>
-                <label class="flex items-center gap-2 text-sm">
-                  {t("policies.form.sessions.end_after")}
+                <label class="policy-line">
+                  <span>{t("policies.form.sessions.idle_limit")}</span>
                   <select class="select select-sm w-auto" bind:value={draft.sessionIdleTimeout}>
                     {#each offered(IDLE, draft.sessionIdleTimeout) as [value, label] (value)}
                       <option {value}>{label}</option>
                     {/each}
                   </select>
-                  {t("policies.form.sessions.idle")}
                 </label>
               </div>
             </div>
@@ -673,16 +656,12 @@
               <Tip text={t("policies.form.paths.hint")} label={t("ui.about", { title: t("policies.form.paths.legend").toLowerCase() })} />
             </span>
             <div class="policy-controls">
-              <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {#each ["session", "token"] as credential (credential)}
-                  <Switch
-                    label={t(`policies.form.paths.${credential}`)}
-                    checked={draft.accepts.includes(credential)}
-                    disabled={draft.accepts.length === 1 && draft.accepts.includes(credential)}
-                    onchange={(on) => (draft.accepts = toggle(draft.accepts, credential, on))}
-                  />
-                {/each}
-              </div>
+              <Picks
+                options={["session", "token"].map((credential) => [credential, t(`policies.form.paths.${credential}`)])}
+                value={draft.accepts}
+                onchange={(held) => (draft.accepts = held)}
+                keepOne
+              />
             </div>
           </div>
         </div>

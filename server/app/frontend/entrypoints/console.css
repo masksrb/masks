@@ -1091,6 +1091,68 @@ a.tally-cell:active {
   min-width: 0;
 }
 
+.policy-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding-left: 0.875rem;
+  border-left: 2px solid var(--edge);
+}
+
+.policy-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.policy-line {
+  display: grid;
+  grid-template-columns: 11rem max-content;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.pick > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-field);
+  font-size: 0.875rem;
+  color: var(--dim);
+  cursor: pointer;
+  user-select: none;
+}
+
+.pick > input:checked + span {
+  border-color: var(--color-primary);
+  background: color-mix(in oklab, var(--color-primary) 16%, transparent);
+  color: var(--color-base-content);
+}
+
+.pick > input:checked + span::before {
+  content: "✓";
+  font-size: 0.75rem;
+  color: var(--color-primary);
+}
+
+.pick > input:disabled + span {
+  cursor: default;
+}
+
+.pick > input:focus-visible + span {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
 @media (min-width: 40rem) {
   .policy-row {
     grid-template-columns: 8rem minmax(0, 1fr);

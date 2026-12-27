@@ -318,10 +318,10 @@ these parts:
 | **Signup** | **Open**, which lets people create their own accounts. **Email domains** that signup and provider sign-in accept. **Confirmation** of a new account: **None**, **Emailed code**, **Emailed link**, or **Manager approval**. **Signup scopes**. **Hide who has an account**. **Browser check**. | **Open** off, any domain, **None**, the standard scopes, **Hide who has an account** off, **Standard** |
 | **Account** | Whether an account has a **Nickname**, an **Email**, and a **Phone**: **Off**, **Optional**, or **Required**. **Confirmed email** and **Confirmed phone**, which ask an actor to confirm each one before they sign in. | **Nickname** **Optional**, **Email** **Required**, **Phone** **Off**, neither confirmed |
 | **Sign-in** | The first factors. The minimum password length. **Refuse common passwords**, from a list of about 47,000. **Require a password at signup**, which stops a passkey alone. The providers to offer. | **Password**, **Passkey**, and **Provider**. 8 characters. **Refuse common passwords** on. **All providers**. |
-| **Second factor** | The second factors an actor can set up. **Required for everyone, not just managers**. **Asked again at a sign-in to a client when the session did not use one**. | **Authenticator app**, **Passkey**, and **Backup codes**. Both switches off. |
-| **Passkeys** | **Refuse models reported as compromised**, **Require proof of the model**, and **Accepted models**. See [which passkeys are accepted](#accepted-passkeys). | Every passkey |
+| **Second factor** | The second factors an actor can set up. **Required for everyone**. **Ask again for clients**. | **Authenticator app**, **Passkey**, and **Backup codes**. Both switches off. |
+| **Passkeys** | **Refuse compromised models**, **Require proof of the model**, and **Accepted models**. See [which passkeys are accepted](#accepted-passkeys). | Every passkey |
 | **Captcha** | When the tenant's captcha is asked for: **Never**, **At signup**, or **At every sign-in and signup**. See [captcha](#captcha). | **Never** |
-| **Risk** | The scores that ask for a second factor or refuse a sign-in, and **Refuse passwords found in known breaches**. See [risky sign-ins](/build/security/#risky-sign-ins). | **Never**, and breached passwords allowed |
+| **Risk** | The scores that ask for a second factor or refuse a sign-in, and **Refuse breached passwords**. See [risky sign-ins](/build/security/#risky-sign-ins). | **Never**, and breached passwords allowed |
 | **Sessions** | See [how long a session lasts](#session-length). | 14 days, no idle limit |
 | **App paths** | What a path in a Rails app takes when a `mask` in its routes names this policy: **A session**, **An access token**, or both. See [a policy on a path](/rails/backend/#a-policy-on-a-path). | **A session** |
 
@@ -433,7 +433,7 @@ every sign-in.
 
 | Setting | Refuses |
 | --- | --- |
-| **Refuse models reported as compromised** | A passkey whose model the FIDO Metadata Service reports as revoked or compromised. |
+| **Refuse compromised models** | A passkey whose model the FIDO Metadata Service reports as revoked or compromised. |
 | **Require proof of the model** | A passkey that did not prove its model with attestation when it was added. |
 | **Accepted models** | A passkey whose model is not on the list. A list also requires proof of the model. |
 
@@ -630,8 +630,8 @@ A session lasts 14 days by default. A sign-in policy changes this under **Sessio
 
 | Setting | Effect |
 | --- | --- |
-| **Last** … **after signing in** | A session started under the policy expires this long after signing in. A client covered by the policy asks the actor to sign in again in any older session. |
-| **End after** … **idle** | A session started under the policy ends after this long with no request. masks records `session.expired`. A client covered by the policy asks the actor to sign in again after a gap this long. |
+| **Lifetime** | A session started under the policy expires this long after signing in. A client covered by the policy asks the actor to sign in again in any older session. |
+| **Idle limit** | A session started under the policy ends after this long with no request. masks records `session.expired`. A client covered by the policy asks the actor to sign in again after a gap this long. |
 
 - `/manage` offers lifetimes from an hour to 90 days, and idle limits from 15 minutes to a day. The
   manage API accepts anything from 5 minutes to 400 days.
