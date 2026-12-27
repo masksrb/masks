@@ -11,6 +11,7 @@
   import Page from "./ui/Page.svelte";
   import Spinner from "./ui/Spinner.svelte";
   import Switch from "./ui/Switch.svelte";
+  import Tip from "./ui/Tip.svelte";
   import { t } from "./lib/copy.js";
   import { LOCKOUT } from "./lib/passkey_lockout.js";
   import { duration } from "./lib/policies.js";
@@ -388,7 +389,10 @@
                   </label>
 
                   <label class="flex flex-col gap-1.5">
-                    <span class="field-label">{t("policies.form.signup.work")}</span>
+                    <span class="field-label flex items-center gap-1.5">
+                      {t("policies.form.signup.work")}
+                      <Tip text={t("policies.form.signup.work_hint")} label={t("ui.about", { title: t("policies.form.signup.work").toLowerCase() })} />
+                    </span>
                     <select class="select select-sm w-full" bind:value={draft.proofOfWork}>
                       {#each offeredWork(draft.proofOfWork) as [value, label] (value)}
                         <option {value}>{label}</option>
@@ -396,8 +400,6 @@
                     </select>
                   </label>
                 </div>
-
-                <p class="hint">{t("policies.form.signup.work_hint")}</p>
 
                 {#if (draft.confirmation === "code" || draft.confirmation === "link") && !data.tenant.mails}
                   <p class="text-xs text-warning">
@@ -540,13 +542,15 @@
                 label={t("policies.form.passkeys.refuse_compromised")}
                 bind:checked={draft.refuseCompromisedPasskeys}
               />
-              <Switch
-                label={t("policies.form.passkeys.attestation")}
-                checked={draft.passkeyAttestation || draft.passkeyModels.length > 0}
-                disabled={draft.passkeyModels.length > 0}
-                onchange={(on) => (draft.passkeyAttestation = on)}
-              />
-              <p class="hint">{t("policies.form.passkeys.attestation_hint")}</p>
+              <div class="flex items-center gap-1.5">
+                <Switch
+                  label={t("policies.form.passkeys.attestation")}
+                  checked={draft.passkeyAttestation || draft.passkeyModels.length > 0}
+                  disabled={draft.passkeyModels.length > 0}
+                  onchange={(on) => (draft.passkeyAttestation = on)}
+                />
+                <Tip text={t("policies.form.passkeys.attestation_hint")} label={t("ui.about", { title: t("policies.form.passkeys.attestation").toLowerCase() })} />
+              </div>
 
               <div class="flex flex-col gap-1.5">
                 <span class="field-label">{t("policies.form.passkeys.models")}</span>
@@ -585,7 +589,12 @@
           </div>
 
           <div class="policy-row">
-            <span class="legend">{t("policies.form.captcha.legend")}</span>
+            <span class="legend legend-tip">
+              {t("policies.form.captcha.legend")}
+              {#if data.tenant.captcha}
+                <Tip text={t("policies.form.captcha.hint", { service: data.tenant.captcha.label })} label={t("ui.about", { title: t("policies.form.captcha.legend").toLowerCase() })} />
+              {/if}
+            </span>
             <div class="policy-controls">
               <label class="flex items-center gap-2 text-sm">
                 {t("policies.form.captcha.ask")}
@@ -595,16 +604,17 @@
                   {/each}
                 </select>
               </label>
-              {#if data.tenant.captcha}
-                <p class="hint">{t("policies.form.captcha.hint", { service: data.tenant.captcha.label })}</p>
-              {:else}
+              {#if !data.tenant.captcha}
                 <p class="text-xs text-warning">{t("policies.form.captcha.none")}</p>
               {/if}
             </div>
           </div>
 
           <div class="policy-row">
-            <span class="legend">{t("policies.form.risk.legend")}</span>
+            <span class="legend legend-tip">
+              {t("policies.form.risk.legend")}
+              <Tip text={t("policies.form.risk.hint")} label={t("ui.about", { title: t("policies.form.risk.legend").toLowerCase() })} />
+            </span>
             <div class="policy-controls">
               <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <label class="flex items-center gap-2 text-sm">
@@ -625,14 +635,14 @@
                 </label>
               </div>
               <Switch label={t("policies.form.risk.refuse_breached")} bind:checked={draft.refuseBreachedPasswords} />
-              <p class="hint">
-                {t("policies.form.risk.hint")}
-              </p>
             </div>
           </div>
 
           <div class="policy-row">
-            <span class="legend">{t("policies.form.sessions.legend")}</span>
+            <span class="legend legend-tip">
+              {t("policies.form.sessions.legend")}
+              <Tip text={t("policies.form.sessions.hint")} label={t("ui.about", { title: t("policies.form.sessions.legend").toLowerCase() })} />
+            </span>
             <div class="policy-controls">
               <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 <label class="flex items-center gap-2 text-sm">
@@ -654,14 +664,14 @@
                   {t("policies.form.sessions.idle")}
                 </label>
               </div>
-              <p class="hint">
-                {t("policies.form.sessions.hint")}
-              </p>
             </div>
           </div>
 
           <div class="policy-row">
-            <span class="legend">{t("policies.form.paths.legend")}</span>
+            <span class="legend legend-tip">
+              {t("policies.form.paths.legend")}
+              <Tip text={t("policies.form.paths.hint")} label={t("ui.about", { title: t("policies.form.paths.legend").toLowerCase() })} />
+            </span>
             <div class="policy-controls">
               <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
                 {#each ["session", "token"] as credential (credential)}
@@ -673,9 +683,6 @@
                   />
                 {/each}
               </div>
-              <p class="hint">
-                {t("policies.form.paths.hint")}
-              </p>
             </div>
           </div>
         </div>

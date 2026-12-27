@@ -258,6 +258,11 @@
   color: var(--dim);
 }
 
+.legend-tip > .tip {
+  margin-left: 0.25rem;
+  vertical-align: -0.1875rem;
+}
+
 .stamp {
   font-family: var(--font-mono);
   font-size: 0.8125rem;

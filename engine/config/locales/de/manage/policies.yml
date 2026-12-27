@@ -136,10 +136,10 @@ de:
           idle: "Inaktivität"
           hint: "Clients unter dieser Richtlinie fragen erneut, sobald eine Sitzung älter ist oder länger inaktiv war, auch wenn sie unter einer anderen Richtlinie begonnen hat. Eine kürzere Sitzung beendet auch die darin ausgestellten Refresh-Tokens."
         paths:
-          legend: "Pfade in deiner App"
+          legend: "App-Pfade"
           session: "Eine Sitzung"
           token: "Ein Zugriffstoken"
-          hint: "Was ein Pfad annimmt, wenn eine Maske in den Routen der Rails-App diese Richtlinie nennt. Eine Sitzung, die den Faktoren oder Sitzungsgrenzen dieser Richtlinie nicht genügt, wird zur erneuten Anmeldung geschickt. Ein Zugriffstoken wird aus dem Authorization-Header gelesen."
+          hint: "Ein Pfad unter einer Maske, die diese Richtlinie nennt, nimmt diese an. Ein Zugriffstoken steht im Authorization-Header."
       list:
         empty: "Noch keine. Clients verwenden den eingebauten Standard."
         default: "Standard"

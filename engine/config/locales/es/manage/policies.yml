@@ -136,10 +136,10 @@ es:
           idle: "de inactividad"
           hint: "Los clientes cubiertos por esta política vuelven a pedir el inicio de sesión cuando una sesión es más antigua o lleva más tiempo inactiva, incluso una que empezó con otra política. Una sesión más corta también termina los tokens de actualización emitidos en ella."
         paths:
-          legend: "Rutas de tu aplicación"
+          legend: "Rutas de la app"
           session: "Una sesión"
           token: "Un token de acceso"
-          hint: "Lo que acepta una ruta cuando una máscara en las rutas de la aplicación Rails nombra esta política. Una sesión que no cumple los factores o los límites de sesión de esta política se envía a iniciar sesión de nuevo. Un token de acceso se lee de la cabecera Authorization."
+          hint: "Una ruta bajo una máscara que nombra esta política acepta estos. Un token de acceso llega en la cabecera Authorization."
       list:
         empty: "Ninguna todavía. Los clientes usan la predeterminada integrada."
         default: "Predeterminada"

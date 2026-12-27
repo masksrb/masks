@@ -323,7 +323,7 @@ these parts:
 | **Captcha** | When the tenant's captcha is asked for: **Never**, **At signup**, or **At every sign-in and signup**. See [captcha](#captcha). | **Never** |
 | **Risk** | The scores that ask for a second factor or refuse a sign-in, and **Refuse passwords found in known breaches**. See [risky sign-ins](/build/security/#risky-sign-ins). | **Never**, and breached passwords allowed |
 | **Sessions** | See [how long a session lasts](#session-length). | 14 days, no idle limit |
-| **Paths in your app** | What a path in a Rails app takes when a `mask` in its routes names this policy: **A session**, **An access token**, or both. See [a policy on a path](/rails/backend/#a-policy-on-a-path). | **A session** |
+| **App paths** | What a path in a Rails app takes when a `mask` in its routes names this policy: **A session**, **An access token**, or both. See [a policy on a path](/rails/backend/#a-policy-on-a-path). | **A session** |
 
 - **Emailed code** and **Emailed link** confirmation, and **Hide who has an account**, need
   **Email** to be **Required**.

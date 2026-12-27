@@ -136,10 +136,10 @@ en:
           idle: "idle"
           hint: "Clients covered by this policy ask again once a session is older or has been idle longer, even one that started under another policy. A shorter session also ends the refresh tokens issued in it."
         paths:
-          legend: "Paths in your app"
+          legend: "App paths"
           session: "A session"
           token: "An access token"
-          hint: "What a path takes when a mask in the Rails app's routes names this policy. A session that falls short of this policy's factors or session limits is sent to sign in again. An access token is read from the Authorization header."
+          hint: "A path under a mask that names this policy takes these. An access token comes in the Authorization header."
       list:
         empty: "None yet. Clients use the built-in default."
         default: "Default"
