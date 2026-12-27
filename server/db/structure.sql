@@ -1348,7 +1348,8 @@ CREATE TABLE public.sessions (
     first_factor character varying,
     provider_id bigint,
     second_factor_skipped boolean DEFAULT false NOT NULL,
-    passkey_id bigint
+    passkey_id bigint,
+    longest_idle integer DEFAULT 0 NOT NULL
 );
 
 ALTER TABLE ONLY public.sessions FORCE ROW LEVEL SECURITY;
@@ -5546,6 +5547,7 @@ ALTER TABLE public.tokens ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261227110000'),
 ('20261227100000'),
 ('20261219100000'),
 ('20261218060000'),

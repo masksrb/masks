@@ -89,7 +89,7 @@ module Masks
       def session_shortfall(session, now = Time.current)
         return :first_factor unless first_factor?(session.first_factor)
         return :age if session_lifetime && session.authenticated_at < now - session_lifetime.seconds
-        return :idle if session_idle_timeout && session.idle_for(now) > session_idle_timeout
+        return :idle if session_idle_timeout && session.idled_past?(session_idle_timeout, now)
         return :second_factor if second_factor_required && !Array(session.amr).include?(Issuer::MULTI_FACTOR)
 
         nil

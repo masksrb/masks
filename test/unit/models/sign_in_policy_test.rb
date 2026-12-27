@@ -111,6 +111,10 @@ module Masks
         assert_nil policy(session_lifetime: 3 * 3600).session_shortfall(session, now)
         assert_equal :idle, policy(session_idle_timeout: 600).session_shortfall(session, now)
         assert_nil policy(session_idle_timeout: 1800).session_shortfall(session, now)
+
+        session.longest_idle = 2400
+        assert_equal :idle, policy(session_idle_timeout: 1800).session_shortfall(session, now)
+        session.longest_idle = 0
         assert_equal :second_factor, policy(second_factor_required: true).session_shortfall(session, now)
 
         session.amr = %w[pwd otp mfa]

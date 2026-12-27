@@ -102,7 +102,7 @@ end
 | `second_factor_required` | A session that used a second factor.                                     |
 | `first_factors`          | A session whose first factor is one of them.                             |
 | `session_lifetime`       | A sign-in no older than this many seconds.                               |
-| `session_idle_timeout`   | A session used within this many seconds. A session idle for longer is ended. |
+| `session_idle_timeout`   | A session with no gap in use longer than this many seconds since its last sign-in. A session with a longer gap is ended, even when the gap ended on another page. |
 
 - A session that falls short goes to the sign-in page, which asks for what is missing: a second
   factor, or the sign-in again. Any other request gets 401.

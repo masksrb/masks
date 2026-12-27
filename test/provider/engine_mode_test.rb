@@ -696,6 +696,28 @@ end
     Masks::Server::Tenancy.switch(tenant) { Masks::Server::SignInPolicy.find_by!(key: "either").update!(session_idle_timeout: nil) }
   end
 
+  test "a visit to another page does not hide that a session sat idle past a mask's policy" do
+    Masks::Server::Tenancy.switch(tenant) { Masks::Server::SignInPolicy.find_by!(key: "either").update!(session_idle_timeout: 600) }
+    actor = create_actor
+    sign_in(actor)
+
+    Masks::Server::Tenancy.switch(tenant) { actor.sessions.update_all(last_seen_at: 20.minutes.ago) }
+
+    get "/private"
+    assert_response :success
+
+    get "/either", headers: { "Accept" => "text/html" }
+    assert_redirected_to "http://app.test/auth/login?return_to=%2Feither"
+
+    get response.location
+    assert_equal "settled", sign_in(actor)["prompt"]
+
+    get "/either"
+    assert_response :success
+  ensure
+    Masks::Server::Tenancy.switch(tenant) { Masks::Server::SignInPolicy.find_by!(key: "either").update!(session_idle_timeout: nil) }
+  end
+
   test "a session that does not record its first factor signs in again once, and then passes" do
     actor = create_actor
     sign_in(actor)

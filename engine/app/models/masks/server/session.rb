@@ -74,7 +74,10 @@ module Masks
       end
 
       def first_factored!(held, at: nil)
-        self.authenticated_at = at if at && at > authenticated_at
+        if at && at > authenticated_at
+          self.authenticated_at = at
+          self.longest_idle = 0
+        end
         if held["factor"].present?
           assign_attributes(first_factor: held["factor"], provider_id: held["provider_id"], passkey_id: held["passkey_id"])
         end
@@ -101,10 +104,18 @@ module Masks
         now - (seen_before || last_seen_at || authenticated_at)
       end
 
+      def idled_past?(limit, now = Time.current)
+        [ idle_for(now), longest_idle ].max > limit
+      end
+
       def seen!(now = Time.current)
         @seen_before = last_seen_at
 
-        update_columns(last_seen_at: now) if last_seen_at.nil? || last_seen_at <= now - SEEN_EVERY
+        if last_seen_at.nil? || last_seen_at <= now - SEEN_EVERY
+          gap = last_seen_at ? (now - last_seen_at).floor : 0
+
+          update_columns(last_seen_at: now, longest_idle: [ longest_idle, gap ].max)
+        end
 
         self
       end
