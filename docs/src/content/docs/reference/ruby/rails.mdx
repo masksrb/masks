@@ -31,18 +31,8 @@ prose is the RDoc in the source.
 
 | Constant | Value |
 | --- | --- |
-| `REQUESTS` | `"masks_requests".freeze` |
-| `HANDSHAKES` | `"masks_handshakes".freeze` |
-| `FAREWELLS` | `"masks_farewells".freeze` |
 | `STEPPED_UP` | `"masks_stepped_up".freeze` |
 | `STEP_UP_WITHIN` | `300` |
-| `IDENTITY` | `[ "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant", "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION, Masks::Client::Claims::ORGANIZATIONS ].freeze` |
-
-### #authenticate_masks!
-
-```ruby
-#authenticate_masks!()
-```
 
 ### #masked
 
@@ -50,124 +40,22 @@ prose is the RDoc in the source.
 #masked()
 ```
 
-### #masks_account_url
+### #masks
 
 ```ruby
-#masks_account_url()
-```
-
-### #masks_cache
-
-```ruby
-#masks_cache()
-```
-
-### #masks_configured?
-
-```ruby
-#masks_configured?()
-```
-
-### #masks_disconnect!
-
-```ruby
-#masks_disconnect!()
-```
-
-### #masks_farewells
-
-```ruby
-#masks_farewells()
-```
-
-### #masks_forget
-
-```ruby
-#masks_forget()
-```
-
-### #masks_handshake_path
-
-```ruby
-#masks_handshake_path()
-```
-
-### #masks_handshakes
-
-```ruby
-#masks_handshakes()
-```
-
-### #masks_held
-
-```ruby
-#masks_held()
-```
-
-### #masks_identity_from
-
-```ruby
-#masks_identity_from(tokens, nonce: nil, max_age: nil)
+#masks()
 ```
 
 ### #masks_login_url
 
 ```ruby
-#masks_login_url(return_to: nil, organization: nil, privilege: nil, max_age: nil, session_transfer_token: nil)
+#masks_login_url(**options)
 ```
 
 Where to send someone to sign in. `max_age` asks masks for a sign-in no older
 than that many seconds; an older one is refused at the callback.
 `session_transfer_token` signs the browser in as the person a signup or
 another app's session transfer named.
-
-### #masks_reconnect!
-
-```ruby
-#masks_reconnect!()
-```
-
-### #masks_refresh!
-
-```ruby
-#masks_refresh!()
-```
-
-### #masks_refreshed_identity
-
-```ruby
-#masks_refreshed_identity(tokens)
-```
-
-### #masks_registered?
-
-```ruby
-#masks_registered?()
-```
-
-### #masks_registration
-
-```ruby
-#masks_registration()
-```
-
-### #masks_requests
-
-```ruby
-#masks_requests()
-```
-
-### #masks_session
-
-```ruby
-#masks_session()
-```
-
-### #masks_session_cookies
-
-```ruby
-#masks_session_cookies()
-```
 
 ### #masks_sign_up
 
@@ -180,12 +68,6 @@ the transfer token, so the person lands on `return_to` signed in. Returns
 false on a refusal so the form renders again. A JSON request gets the
 redirect, or the errors by field with 422.
 
-### #masks_signed_in?
-
-```ruby
-#masks_signed_in?()
-```
-
 ### #masks_signed_up_url
 
 ```ruby
@@ -193,24 +75,6 @@ redirect, or the errors by field with 422.
 ```
 
 The sign-in path that signs the browser in as the person `signup` created.
-
-### #masks_store
-
-```ruby
-#masks_store(tokens, identity: nil)
-```
-
-### #masks_tokens
-
-```ruby
-#masks_tokens()
-```
-
-### #masks_tracker
-
-```ruby
-#masks_tracker(key)
-```
 
 ## Masks::Rails::Cache
 
@@ -223,9 +87,6 @@ The sign-in path that signs the browser in as the person `signup` created.
 | `LOGOUT` | `600` |
 | `LOGOUT_LEEWAY` | `120` |
 | `DEPARTURE` | `30 * 24 * 3600` |
-| `CIPHER` | `"aes-256-gcm".freeze` |
-| `NONCE` | `12` |
-| `TAG` | `16` |
 
 | Attribute | Access |
 | --- | --- |
@@ -279,14 +140,6 @@ The sign-in path that signs the browser in as the person `signup` created.
 #renew(issuer, refresh_token)
 ```
 
-## Masks::Rails::Configurable
-
-### #masks_config
-
-```ruby
-#masks_config()
-```
-
 ## Masks::Rails::Configuration
 
 | Constant | Value |
@@ -299,10 +152,8 @@ The sign-in path that signs the browser in as the person `signup` created.
 | --- | --- |
 | `after_sign_in` | RW |
 | `after_sign_out` | RW |
-| `authenticate_everything` | RW |
 | `cache` | W |
 | `credentials` | W |
-| `credentials_path` | RW |
 | `delegates` | RW |
 | `delegation_redirect_uri` | W |
 | `fake` | R |
@@ -317,11 +168,10 @@ The sign-in path that signs the browser in as the person `signup` created.
 | `parent_controller` | RW |
 | `privileges` | R |
 | `redirect_uri` | W |
+| `replay` | W |
 | `resource` | RW |
 | `resource_scopes` | RW |
 | `scope` | RW |
-| `session_key` | RW |
-| `sign_out_of_issuer` | RW |
 | `signed_in` | W |
 | `store` | W |
 
@@ -715,6 +565,12 @@ Inherits `Rails::Engine`.
 #authorize_masks!(*names)
 ```
 
+### #masks_config
+
+```ruby
+#masks_config()
+```
+
 ## Masks::Rails::ProtectedResource
 
 ### #masked
@@ -751,12 +607,6 @@ Inherits `Rails::Engine`.
 
 ```ruby
 #masks_resource_metadata()
-```
-
-### #masks_unavailable
-
-```ruby
-#masks_unavailable()
 ```
 
 ## Masks::Rails::Renewal
@@ -813,16 +663,22 @@ Inherits `Rails::Engine`.
 #to_h()
 ```
 
+## Masks::Rails::Seal
+
+### ::with
+
+```ruby
+::with(secret, salt:, info:)
+```
+
 ## Masks::Rails::SessionCookies
 
 | Constant | Value |
 | --- | --- |
-| `VERSION` | `"v1".freeze` |
+| `KEY` | `"masks".freeze` |
+| `VERSION` | `"v2".freeze` |
 | `PIECE` | `3800` |
 | `PIECES` | `8` |
-| `CIPHER` | `"aes-256-gcm".freeze` |
-| `NONCE` | `12` |
-| `TAG` | `16` |
 | `PURPOSE` | `"masks session cookie".freeze` |
 | `UNPACKED` | `PIECE * PIECES * 8` |
 
@@ -835,7 +691,7 @@ Inherits `Rails::Engine`.
 ### ::new
 
 ```ruby
-::new(request, key)
+::new(request)
 ```
 
 ### ::open
@@ -904,4 +760,180 @@ Inherits `Masks::Client::Error`.
 
 ```ruby
 #sign_up(session, sign_in: true)
+```
+
+## Masks::Rails::Visit
+
+| Constant | Value |
+| --- | --- |
+| `REQUESTS` | `"masks_requests".freeze` |
+| `HANDSHAKES` | `"masks_handshakes".freeze` |
+| `FAREWELLS` | `"masks_farewells".freeze` |
+| `IDENTITY` | `[ "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant", "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION, Masks::Client::Claims::ORGANIZATIONS ].freeze` |
+
+| Attribute | Access |
+| --- | --- |
+| `config` | R |
+| `request` | R |
+
+### ::local_path
+
+```ruby
+::local_path(value)
+```
+
+### ::new
+
+```ruby
+::new(request, config = Masks::Rails.config)
+```
+
+### #account_url
+
+```ruby
+#account_url()
+```
+
+### #after_sign_out_path
+
+```ruby
+#after_sign_out_path()
+```
+
+### #authenticated?
+
+```ruby
+#authenticated?()
+```
+
+### #cache
+
+```ruby
+#cache()
+```
+
+### #configured?
+
+```ruby
+#configured?()
+```
+
+### #disconnect!
+
+```ruby
+#disconnect!()
+```
+
+### #farewells
+
+```ruby
+#farewells()
+```
+
+### #forget
+
+```ruby
+#forget()
+```
+
+### #handshake_path
+
+```ruby
+#handshake_path()
+```
+
+### #handshakes
+
+```ruby
+#handshakes()
+```
+
+### #held
+
+```ruby
+#held()
+```
+
+### #issuer
+
+```ruby
+#issuer()
+```
+
+### #login_url
+
+```ruby
+#login_url(return_to: nil, organization: nil, privilege: nil, max_age: nil, session_transfer_token: nil)
+```
+
+### #masked
+
+```ruby
+#masked()
+```
+
+### #reconnect!
+
+```ruby
+#reconnect!()
+```
+
+### #referring_path
+
+```ruby
+#referring_path()
+```
+
+### #refresh!
+
+```ruby
+#refresh!()
+```
+
+### #registered?
+
+```ruby
+#registered?()
+```
+
+### #registration
+
+```ruby
+#registration()
+```
+
+### #requests
+
+```ruby
+#requests()
+```
+
+### #session
+
+```ruby
+#session()
+```
+
+### #sign_out_upstream
+
+```ruby
+#sign_out_upstream()
+```
+
+### #signed_in?
+
+```ruby
+#signed_in?()
+```
+
+### #store
+
+```ruby
+#store(tokens, identity: nil)
+```
+
+### #tokens
+
+```ruby
+#tokens()
 ```
