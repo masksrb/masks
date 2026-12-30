@@ -13,8 +13,7 @@ module Masks
 
       attr_reader :privileges, :fake
       attr_accessor :scope, :namespace, :resource, :resource_scopes, :after_sign_in,
-                    :after_sign_out, :session_key, :sign_out_of_issuer, :parent_controller,
-                    :credentials_path, :authenticate_everything, :delegates, :offline
+                    :after_sign_out, :parent_controller, :delegates, :offline
       attr_writer :issuer, :redirect_uri, :name, :credentials, :store, :forget, :logged_out,
                   :signed_in, :delegation_redirect_uri, :organization, :manages, :cache
 
@@ -24,10 +23,7 @@ module Masks
         @resource_scopes = []
         @after_sign_in = "/"
         @after_sign_out = "/"
-        @session_key = "masks"
-        @sign_out_of_issuer = false
         @parent_controller = "ActionController::Base"
-        @authenticate_everything = false
         @delegates = false
         @offline = %w[1 true].include?(ENV["MASKS_OFFLINE"].to_s.downcase)
       end
@@ -54,9 +50,7 @@ module Masks
       end
 
       def default_credentials
-        @default_credentials ||= Credentials.new(
-          credentials_path || ::Rails.root.join("config", "masks.json")
-        )
+        @default_credentials ||= Credentials.new(::Rails.root.join("config", "masks.json"))
       end
 
       def name_for(request)

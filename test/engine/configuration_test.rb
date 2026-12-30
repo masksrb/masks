@@ -83,7 +83,7 @@ class ConfigurationTest < EngineTest
     held = Pathname.new(Dir.mktmpdir).join("masks.json")
 
     configure!(store: nil, credentials: nil)
-    config.credentials_path = held
+    config.instance_variable_set(:@default_credentials, Masks::Rails::Credentials.new(held))
 
     registration = Struct.new(:client_id, :client_secret, :access_token, :uri)
                          .new("cid", "csec", "rat", "https://auth.test/register/cid")
@@ -95,17 +95,17 @@ class ConfigurationTest < EngineTest
     assert_equal "600", format("%o", held.stat.mode & 0o777)
     assert_equal "cid", JSON.parse(held.read)["client_id"]
   ensure
-    config.credentials_path = nil
     config.instance_variable_set(:@default_credentials, nil)
   end
 
   test "an app with no credentials file is simply unconnected" do
     configure!(store: nil, credentials: nil)
-    config.credentials_path = Pathname.new(Dir.mktmpdir).join("absent.json")
+    config.instance_variable_set(
+      :@default_credentials, Masks::Rails::Credentials.new(Pathname.new(Dir.mktmpdir).join("absent.json"))
+    )
 
     assert_equal false, config.configured?(request_for(HOST))
   ensure
-    config.credentials_path = nil
     config.instance_variable_set(:@default_credentials, nil)
   end
 

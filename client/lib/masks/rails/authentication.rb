@@ -68,7 +68,7 @@ module Masks
       end
 
       def masks_session_cookies
-        Masks::Rails::SessionCookies.new(request, masks_config.session_key)
+        Masks::Rails::SessionCookies.new(request)
       end
 
       IDENTITY = [
@@ -222,13 +222,6 @@ module Masks
         nil
       end
 
-      def authenticate_masks!
-        return true if masks_authenticated?
-
-        masks_refuse
-        false
-      end
-
       private
 
         def masks_departed?(held)
@@ -285,7 +278,10 @@ module Masks
         end
 
         def masks_authorize_session!(wanted)
-          return false unless authenticate_masks!
+          unless masks_authenticated?
+            masks_refuse
+            return false
+          end
 
           wanted.each { |privilege| masked.member!(privilege) }
 

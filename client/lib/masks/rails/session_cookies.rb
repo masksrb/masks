@@ -5,6 +5,7 @@ module Masks
     class SessionCookies
       class Overflow < Masks::Client::Error; end
 
+      KEY = "masks".freeze
       VERSION = "v2".freeze
       PIECE = 3800
       PIECES = 8
@@ -54,13 +55,12 @@ module Masks
           end
       end
 
-      def initialize(request, key)
+      def initialize(request)
         @request = request
-        @key = key
       end
 
       def read
-        bound = session[@key]
+        bound = session[KEY]
         value = pieces.join
 
         return nil if value.empty?
@@ -72,8 +72,8 @@ module Masks
       end
 
       def write(held)
-        bound = session[@key]
-        bound = session[@key] = SecureRandom.hex(32) unless bound.is_a?(String)
+        bound = session[KEY]
+        bound = session[KEY] = SecureRandom.hex(32) unless bound.is_a?(String)
         value = self.class.seal(held, bound)
         written = value.scan(/.{1,#{PIECE}}/o)
 
@@ -84,12 +84,12 @@ module Masks
       end
 
       def clear
-        session.delete(@key)
+        session.delete(KEY)
         clear_pieces
       end
 
       def name(index)
-        base = @request.ssl? ? "__Host-#{@key}" : @key.to_s
+        base = @request.ssl? ? "__Host-#{KEY}" : KEY
 
         index.zero? ? base : "#{base}-#{index}"
       end
