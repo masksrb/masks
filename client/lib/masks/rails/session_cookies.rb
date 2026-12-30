@@ -5,25 +5,15 @@ module Masks
     class SessionCookies
       class Overflow < Masks::Client::Error; end
 
-      VERSION = "v1".freeze
+      VERSION = "v2".freeze
       PIECE = 3800
       PIECES = 8
-      CIPHER = "aes-256-gcm".freeze
-      NONCE = 12
-      TAG = 16
       PURPOSE = "masks session cookie".freeze
       UNPACKED = PIECE * PIECES * 8
 
       class << self
         def seal(held, bound)
-          sealing = OpenSSL::Cipher.new(CIPHER).encrypt
-          sealing.key = key
-          nonce = SecureRandom.random_bytes(NONCE)
-          sealing.iv = nonce
-          sealing.auth_data = bound.to_s
-          body = sealing.update(Zlib::Deflate.deflate(JSON.generate(held))) + sealing.final
-
-          "#{VERSION}.#{Base64.urlsafe_encode64(nonce + sealing.auth_tag(TAG) + body, padding: false)}"
+          "#{VERSION}.#{encryptor(bound).encrypt_and_sign(Zlib::Deflate.deflate(JSON.generate(held)))}"
         end
 
         def open(value, bound)
@@ -31,20 +21,10 @@ module Masks
 
           return nil unless version == VERSION && sealed.present?
 
-          raw = Base64.urlsafe_decode64(sealed)
-
-          return nil if raw.bytesize < NONCE + TAG
-
-          opening = OpenSSL::Cipher.new(CIPHER).decrypt
-          opening.key = key
-          opening.iv = raw.byteslice(0, NONCE)
-          opening.auth_tag = raw.byteslice(NONCE, TAG)
-          opening.auth_data = bound.to_s
-          packed = opening.update(raw.byteslice((NONCE + TAG)..)) + opening.final
-          held = JSON.parse(inflated(packed))
+          held = JSON.parse(inflated(encryptor(bound).decrypt_and_verify(sealed)))
 
           held.is_a?(Hash) ? held : nil
-        rescue ArgumentError, OpenSSL::Cipher::CipherError, Zlib::Error, JSON::ParserError
+        rescue ActiveSupport::MessageEncryptor::InvalidMessage, ArgumentError, Zlib::Error, JSON::ParserError
           nil
         end
 
@@ -53,6 +33,10 @@ module Masks
         end
 
         private
+
+          def encryptor(bound)
+            Seal.with(key, salt: bound, info: PURPOSE)
+          end
 
           def inflated(packed)
             inflater = Zlib::Inflate.new
