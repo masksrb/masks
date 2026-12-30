@@ -31,7 +31,7 @@ module Masks
           return false unless respond_to?(:masks_authorize_token!, true)
           return true if request.authorization.present? || !respond_to?(:masks_authorize_session!, true)
 
-          masks_tokens.nil?
+          masks.tokens.nil?
         end
 
         def masks_unavailable(error)

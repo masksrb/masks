@@ -6,12 +6,12 @@ module Masks
       def create
         return refuse("logout_token is required") if params[:logout_token].blank?
 
-        logout = masks_session.logout_token(params[:logout_token])
-        issuer = masks_config.issuer_for(request).to_s
+        logout = masks.session.logout_token(params[:logout_token])
+        issuer = masks.issuer
 
-        return refuse("that logout token was already used") unless masks_cache.first_logout?(issuer, logout)
+        return refuse("that logout token was already used") unless masks.cache.first_logout?(issuer, logout)
 
-        masks_cache.depart!(issuer, logout)
+        masks.cache.depart!(issuer, logout)
         masks_config.logged_out!(request, logout)
 
         response.headers["Cache-Control"] = "no-store"

@@ -14,20 +14,20 @@ module Masks
       before_action :require_this_site, only: :destroy
 
       def show
-        if masks_authenticated?
+        if masks.authenticated?
           masks_json(masked.to_h)
         else
-          masks_forget unless masks_configured?
+          masks.forget unless masks.configured?
           masks_refuse_json
         end
       end
 
       def start
-        return redirect_to(masks_handshake_path) unless masks_configured?
-        return redirect_to(masks_handshake_path) if masks_reconnect!
+        return redirect_to(masks.handshake_path) unless masks.configured?
+        return redirect_to(masks.handshake_path) if masks.reconnect!
 
-        pending = masks_requests.open(return_to: masks_local_path(params[:return_to]))
-        started = masks_session.start(
+        pending = masks.requests.open(return_to: Masks::Rails::Visit.local_path(params[:return_to]))
+        started = masks.session.start(
           state: pending.id,
           resource: masks_config.resource_for(request),
           scope: masks_config.scope_for(params[:privilege]),
@@ -38,7 +38,7 @@ module Masks
           login_hint: params[:login_hint].presence&.to_s
         )
 
-        masks_requests.amend(
+        masks.requests.amend(
           pending.id, nonce: started[:nonce], verifier: started[:verifier], max_age: started[:max_age]
         )
 
@@ -46,20 +46,20 @@ module Masks
       end
 
       def callback
-        pending = masks_requests.claim(params[:state])
+        pending = masks.requests.claim(params[:state])
 
         return refuse(params[:error], params[:error_description], pending) if params[:error].present? && pending
         return unstarted if params[:error].present?
         return stale if pending.nil?
 
-        tokens = masks_session.complete(
+        tokens = masks.session.complete(
           code: params[:code],
           verifier: pending[:verifier],
           resource: masks_config.resource_for(request)
         )
 
         identity = begin
-          tokens.id_token && masks_session.identity(tokens, nonce: pending[:nonce], max_age: pending[:max_age])
+          tokens.id_token && masks.session.identity(tokens, nonce: pending[:nonce], max_age: pending[:max_age])
         rescue Masks::Client::InvalidToken => e
           return refuse(e.code, e.description, pending)
         end
@@ -67,12 +67,12 @@ module Masks
         return refuse(*Masks::Client.failure("no_id_token"), pending) if pending[:nonce].present? && identity.nil?
 
         renew_session
-        masks_store(tokens, identity: identity)
+        masks.store(tokens, identity: identity)
         masks_config.signed_in!(request, masked)
 
         redirect_to pending[:return_to] || masks_config.after_sign_in
       rescue Masks::Client::Unregistered => e
-        return redirect_to(masks_handshake_path) if masks_disconnect!
+        return redirect_to(masks.handshake_path) if masks.disconnect!
 
         refuse(e.code, e.description, pending)
       rescue Masks::Client::Error => e
@@ -81,22 +81,22 @@ module Masks
 
       def destroy
         revoke_refresh_token
-        masks_forget
+        masks.forget
         reset_session
 
-        upstream = params[:everywhere].present? ? masks_sign_out_upstream : nil
+        upstream = params[:everywhere].present? ? masks.sign_out_upstream : nil
 
         if masks_wants_json?
           masks_json({ "signed_in" => false, "logout_url" => upstream }.compact)
         else
-          redirect_to upstream || masks_after_sign_out_path, allow_other_host: upstream.present?
+          redirect_to upstream || masks.after_sign_out_path, allow_other_host: upstream.present?
         end
       end
 
       def signed_out
-        return stale_sign_out if masks_farewells.claim(params[:state].to_s).nil?
+        return stale_sign_out if masks.farewells.claim(params[:state].to_s).nil?
 
-        redirect_to masks_after_sign_out_path
+        redirect_to masks.after_sign_out_path
       end
 
       private
@@ -131,25 +131,25 @@ module Masks
         end
 
         def renew_session
-          carried = session.to_hash.slice(REQUESTS, HANDSHAKES, Masks::Rails::Authentication::STEPPED_UP)
+          carried = session.to_hash.slice(Visit::REQUESTS, Visit::HANDSHAKES, Authentication::STEPPED_UP)
 
-          masks_forget
+          masks.forget
           reset_session
           carried.each { |key, value| session[key] = value }
         end
 
         def revoke_refresh_token
-          held = masks_tokens&.refresh_token
+          held = masks.tokens&.refresh_token
 
-          return if held.nil? || !masks_configured?
+          return if held.nil? || !masks.configured?
 
-          masks_session.revoke(held, hint: "refresh_token")
+          masks.session.revoke(held, hint: "refresh_token")
         rescue Masks::Client::Error
           false
         end
 
         def stale
-          return redirect_to(masks_config.after_sign_in) if masks_authenticated?
+          return redirect_to(masks_config.after_sign_in) if masks.authenticated?
           return restart unless masks_wants_json? || restarted_lately?
 
           answer(
@@ -179,7 +179,7 @@ module Masks
         end
 
         def refuse(code, description, pending = nil)
-          masks_forget if pending
+          masks.forget if pending
 
           answer(code, description, :bad_request)
         end
