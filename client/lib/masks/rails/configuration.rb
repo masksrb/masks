@@ -15,7 +15,7 @@ module Masks
       attr_accessor :scope, :namespace, :resource, :resource_scopes, :after_sign_in,
                     :after_sign_out, :parent_controller, :delegates, :offline
       attr_writer :issuer, :redirect_uri, :name, :credentials, :store, :forget, :logged_out,
-                  :signed_in, :delegation_redirect_uri, :organization, :manages, :cache
+                  :signed_in, :delegation_redirect_uri, :organization, :manages, :cache, :replay
 
       def initialize
         @scope = Masks::Client::Session::DEFAULT_SCOPE
@@ -158,7 +158,7 @@ module Masks
           issuer: issuer_for(request),
           url: url,
           scopes: resource_scopes,
-          replay: Cache.new(cache)
+          replay: @replay || Cache.new(cache)
         )
       end
 

@@ -147,6 +147,15 @@ class ConfigurationTest < EngineTest
     assert_same shared, config.resource_server_for(request_for(HOST)).instance_variable_get(:@replay).store
   end
 
+  test "a resource server remembers proofs in the app's own store when it names one" do
+    own = Masks::Client::Proof.memory
+    config.replay = own
+
+    assert_same own, config.resource_server_for(request_for(HOST)).instance_variable_get(:@replay)
+  ensure
+    config.replay = nil
+  end
+
   test "the cache is Rails.cache, or this process's memory when Rails.cache keeps nothing" do
     configure!(cache: nil)
     held = Rails.cache
