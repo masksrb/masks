@@ -105,7 +105,7 @@ class OrganizationTest < EngineIntegrationTest
 
     get "/owners", headers: host
 
-    assert_redirected_to "/auth/"
+    assert_redirected_to "/auth/?return_to=%2Fowners"
   end
 
   test "a refresh picks up the role the person holds now" do

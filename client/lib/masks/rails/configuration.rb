@@ -111,22 +111,18 @@ module Masks
       end
 
       def logged_out!(request, logout)
-        return unless @logged_out.respond_to?(:call)
-
-        @logged_out.arity == 1 ? @logged_out.call(logout) : @logged_out.call(request, logout)
+        hear(@logged_out, request, logout)
       end
 
       def signed_in!(request, masked)
-        return unless @signed_in.respond_to?(:call)
-
-        @signed_in.arity == 1 ? @signed_in.call(masked) : @signed_in.call(request, masked)
+        hear(@signed_in, request, masked)
       end
 
       def manages?(request, masked = nil)
         case @manages
         when Symbol, String then masked&.privilege?(@manages) || false
         when nil then false
-        else (@manages.arity == 1 ? @manages.call(request) : @manages.call(request, masked)) ? true : false
+        else @manages.call(*[ request, masked ].first(@manages.arity.abs.clamp(1, 2))) ? true : false
         end
       end
 
@@ -247,6 +243,12 @@ module Masks
 
         def routes
           Masks::Rails::Engine.routes.url_helpers
+        end
+
+        def hear(hook, request, about)
+          return unless hook.respond_to?(:call)
+
+          hook.arity == 1 ? hook.call(about) : hook.call(request, about)
         end
 
         def resolve(value, request)

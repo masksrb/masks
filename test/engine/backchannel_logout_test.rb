@@ -157,7 +157,7 @@ class BackchannelLogoutTest < EngineIntegrationTest
 
     get "/dashboard", headers: { "HOST" => HOST }
 
-    assert_redirected_to "/auth/"
+    assert_redirected_to "/auth/?return_to=%2Fdashboard"
   end
 
   test "a logout of another session leaves this one signed in" do

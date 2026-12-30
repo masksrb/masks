@@ -2,17 +2,10 @@ module Masks
   module Rails
     module Authentication
       extend ActiveSupport::Concern
-      include Masks::Rails::Configurable
       include Masks::Rails::Privileged
 
       included do
-        if respond_to?(:helper_method)
-          helper_method :masked, :masks_login_url
-        end
-
-        if respond_to?(:rescue_from) && method_defined?(:render)
-          rescue_from Masks::Client::Unavailable, with: :masks_cache_unavailable
-        end
+        helper_method :masked, :masks_login_url if respond_to?(:helper_method)
       end
 
       REQUESTS = "masks_requests".freeze
@@ -84,12 +77,6 @@ module Masks
         Masks::Client::Claims::ORGANIZATIONS
       ].freeze
 
-      def masks_identity_from(tokens, nonce: nil, max_age: nil)
-        return nil if tokens.id_token.nil?
-
-        masks_session.identity(tokens, nonce: nonce, max_age: max_age)
-      end
-
       def masks_forget
         masks_session_cookies.clear
         @masks_held = {}
@@ -111,6 +98,10 @@ module Masks
 
       def masks_signed_in?
         masks_tokens.present? && !masks_tokens.expired?
+      end
+
+      def masks_authenticated?
+        masks_configured? && (masks_signed_in? || (masks_tokens.present? && masks_refresh!))
       end
 
       def masks_configured?
@@ -184,18 +175,6 @@ module Masks
         end
       end
 
-      def masks_refreshed_identity(tokens)
-        held = masks_held["identity"]
-
-        return nil unless held.is_a?(Hash)
-
-        profile = masks_session.profile(tokens)
-
-        return nil if profile.empty? || profile["sub"].to_s != held["sub"].to_s
-
-        held.merge(profile.slice(*IDENTITY))
-      end
-
       # Where to send someone to sign in. +max_age+ asks masks for a sign-in no
       # older than that many seconds; an older one is refused at the callback.
       # +session_transfer_token+ signs the browser in as the person a signup or
@@ -244,7 +223,7 @@ module Masks
       end
 
       def authenticate_masks!
-        return true if masks_configured? && (masks_signed_in? || (masks_tokens && masks_refresh!))
+        return true if masks_authenticated?
 
         masks_refuse
         false
@@ -260,6 +239,18 @@ module Masks
           masks_cache.departed?(masks_config.issuer_for(request).to_s, identity, since: held["signed_in_at"].to_i)
         rescue Masks::Rails::Configuration::Unconfigured
           false
+        end
+
+        def masks_refreshed_identity(tokens)
+          held = masks_held["identity"]
+
+          return nil unless held.is_a?(Hash)
+
+          profile = masks_session.profile(tokens)
+
+          return nil if profile.empty? || profile["sub"].to_s != held["sub"].to_s
+
+          held.merge(profile.slice(*IDENTITY))
         end
 
         def masks_renewal(spent)
@@ -326,49 +317,24 @@ module Masks
 
           session[STEPPED_UP] = { "privileges" => missing, "at" => Time.now.to_i }
 
-          if masks_wants_json?
-            response.headers["Cache-Control"] = "no-store"
-            render json: { "error" => "privilege_required", "privileges" => missing, "login_url" => url },
-                   status: :forbidden
-          else
-            redirect_to url
-          end
+          return redirect_to(url) unless masks_wants_json?
+
+          masks_json({ "error" => "privilege_required", "privileges" => missing, "login_url" => url }, :forbidden)
         end
 
         def masks_forbid(error)
-          response.headers["Cache-Control"] = "no-store"
-
-          if masks_wants_json?
-            render json: { "error" => error.code, "error_description" => error.description }, status: :forbidden
-          else
-            render plain: error.description, status: :forbidden
-          end
+          masks_error(error.code, error.description, :forbidden)
         end
 
         def masks_refuse
           return masks_refuse_json if masks_wants_json?
           return redirect_to(masks_handshake_path) unless masks_configured?
 
-          session[:masks_return_to] = request.fullpath if request.get?
-          redirect_to Masks::Rails::Engine.routes.url_helpers.start_path
-        end
-
-        def masks_cache_unavailable(error)
-          response.headers["Cache-Control"] = "no-store"
-          response.headers["Retry-After"] = "5"
-
-          if masks_wants_json?
-            render json: { "error" => "temporarily_unavailable", "error_description" => error.description },
-                   status: :service_unavailable
-          else
-            render plain: "Signing in is unavailable right now. Try again in a moment.", status: :service_unavailable
-          end
+          redirect_to masks_login_url(return_to: (request.fullpath if request.get?))
         end
 
         def masks_refuse_json
-          response.headers["Cache-Control"] = "no-store"
-
-          render json: masks_refusal, status: :unauthorized
+          masks_json(masks_refusal, :unauthorized)
         end
 
         def masks_refusal
@@ -385,13 +351,6 @@ module Masks
             "error" => "login_required",
             "login_url" => masks_login_url(return_to: masks_referring_path)
           }
-        end
-
-        def masks_wants_json?
-          request.xhr? ||
-            request.format.json? ||
-            request.content_mime_type&.symbol == :json ||
-            !request.format.html?
         end
 
         def masks_referring_path

@@ -479,9 +479,9 @@ class SessionTest < EngineIntegrationTest
     connect!
 
     get "/dashboard", headers: host
-    assert_redirected_to "/auth/"
+    assert_redirected_to "/auth/?return_to=%2Fdashboard"
 
-    get "/auth", headers: host
+    get response.location, headers: host
     landed = issuer.authorize!(response.location)
 
     get "/auth/callback?code=#{landed[:code]}&state=#{landed[:state]}", headers: host

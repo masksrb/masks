@@ -74,24 +74,24 @@ module Masks
           return unless masks_config.configured?(request)
           return if masks_config.manages?(request, masked)
 
-          @code = "forbidden"
-          @description = "only somebody this app lets manage its connection can reconnect or disconnect it"
-
-          render :refused, status: :forbidden
+          refused("forbidden", "only somebody this app lets manage its connection can reconnect or disconnect it",
+                  :forbidden)
         end
 
         def stale
-          @code = "invalid_state"
-          @description = "that connection request is not one this browser started, or it expired"
-
-          render :refused, status: :bad_request
+          refused("invalid_state", "that connection request is not one this browser started, or it expired")
         end
 
         def refuse(error)
-          @code = error.try(:code).presence || error.class.name.demodulize.underscore
-          @description = error.try(:description).presence || error.message
+          refused(error.try(:code).presence || error.class.name.demodulize.underscore,
+                  error.try(:description).presence || error.message)
+        end
 
-          render :refused, status: :bad_request
+        def refused(code, description, status = :bad_request)
+          @code = code
+          @description = description
+
+          render :refused, status: status
         end
     end
   end

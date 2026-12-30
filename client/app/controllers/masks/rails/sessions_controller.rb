@@ -14,10 +14,8 @@ module Masks
       before_action :require_this_site, only: :destroy
 
       def show
-        if masks_configured? && (masks_signed_in? || (masks_tokens && masks_refresh!))
-          response.headers["Cache-Control"] = "no-store"
-
-          render json: masked.to_h
+        if masks_authenticated?
+          masks_json(masked.to_h)
         else
           masks_forget unless masks_configured?
           masks_refuse_json
@@ -28,9 +26,7 @@ module Masks
         return redirect_to(masks_handshake_path) unless masks_configured?
         return redirect_to(masks_handshake_path) if masks_reconnect!
 
-        pending = masks_requests.open(
-          return_to: requested_return_to || session.delete(:masks_return_to)
-        )
+        pending = masks_requests.open(return_to: masks_local_path(params[:return_to]))
         started = masks_session.start(
           state: pending.id,
           resource: masks_config.resource_for(request),
@@ -63,7 +59,7 @@ module Masks
         )
 
         identity = begin
-          masks_identity_from(tokens, nonce: pending[:nonce], max_age: pending[:max_age])
+          tokens.id_token && masks_session.identity(tokens, nonce: pending[:nonce], max_age: pending[:max_age])
         rescue Masks::Client::InvalidToken => e
           return refuse(e.code, e.description, pending)
         end
@@ -93,7 +89,7 @@ module Masks
         upstream = everywhere ? masks_sign_out_upstream : nil
 
         if masks_wants_json?
-          render json: { "signed_in" => false, "logout_url" => upstream }.compact
+          masks_json({ "signed_in" => false, "logout_url" => upstream }.compact)
         else
           redirect_to upstream || masks_after_sign_out_path, allow_other_host: upstream.present?
         end
@@ -154,12 +150,8 @@ module Masks
           false
         end
 
-        def requested_return_to
-          masks_local_path(params[:return_to])
-        end
-
         def stale
-          return redirect_to(masks_config.after_sign_in) if masks_signed_in? || (masks_tokens && masks_refresh!)
+          return redirect_to(masks_config.after_sign_in) if masks_authenticated?
           return restart unless masks_wants_json? || restarted_lately?
 
           answer(
@@ -195,11 +187,7 @@ module Masks
         end
 
         def answer(code, description, status, failed: "sign-in")
-          if masks_wants_json?
-            render json: { "error" => code, "error_description" => description }, status: status
-          else
-            render plain: "#{failed} failed — #{code}: #{description}", status: status
-          end
+          masks_error(code, description, status, plain: "#{failed} failed — #{code}: #{description}")
         end
     end
   end
