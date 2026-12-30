@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.21.0](https://github.com/masksrb/masks/compare/gem/v0.20.3...gem/v0.21.0) (2026-12-30)
+
+
+### Features
+
+* **client:** config.replay names the store a Rails resource server remembers DPoP proofs in ([4fa271b](https://github.com/masksrb/masks/commit/4fa271bd12c734fb6c9b710af24d60f0e42cb80b))
+
+
+### Refactoring
+
+* **client:** five Rails options that repeated another way of doing the same thing are gone ([2099a88](https://github.com/masksrb/masks/commit/2099a884bf1f6f88d4eb2da070836b1b9d1852e5))
+* **client:** one Visit object holds a request's sign-in state, and controllers get six methods ([e622218](https://github.com/masksrb/masks/commit/e6222185a2d87258ad383b902791012818a9c946))
+* **client:** session cookies and shared refresh results are sealed by Rails' encryptor ([3123ae0](https://github.com/masksrb/masks/commit/3123ae02491fa892a5d3c41e98b50e4339089de6))
+* **client:** the Rails engine renders its errors and handles an unreachable cache in one place ([3a46a90](https://github.com/masksrb/masks/commit/3a46a900e058be66b76c6c6bc2a7e276b48ffbb1))
+
 ## [0.20.3](https://github.com/masksrb/masks/compare/gem/v0.20.2...gem/v0.20.3) (2026-12-20)
 
 
