@@ -70,6 +70,9 @@ struct CatalogApp: App {
 | `gain(_:reason:)` | Adds scopes to the sign-in.                                                         |
 | `signOut()`       | Signs out.                                                                          |
 
+A `SignInPlan` can set `clientName`, the name the sign-in page shows for the app. It is the name given
+to `SignInStore` when the plan leaves it out.
+
 `signIn(planning:opened:)` is for an app that looks up the server first, or stores something of its own
 with the sign-in. `planning` returns the `SignInPlan`. `opened` gets the `Session` before the app asks
 for Face ID, and the person is signed out again when it throws.
