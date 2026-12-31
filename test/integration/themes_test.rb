@@ -33,6 +33,24 @@ module Masks
         assert_empty linked_themes
       end
 
+      test "a theme for every tenant loads before the tenant's own" do
+        write("_all.css", ".auth-page { --ground: #abcdef; }")
+        write("#{@tenant.subdomain}.css", ".auth-page { --ground: #123456; }")
+
+        get "/login"
+
+        every, own = linked_themes
+
+        assert_equal 2, linked_themes.size
+
+        get every
+        assert_response :success
+        assert_includes response.body, "#abcdef"
+
+        get own
+        assert_includes response.body, "#123456"
+      end
+
       test "the tenant's theme is linked on the sign-in page and served as CSS" do
         write("#{@tenant.subdomain}.css", ".auth-page { --ground: #123456; }")
 

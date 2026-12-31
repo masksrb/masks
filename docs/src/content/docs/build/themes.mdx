@@ -36,11 +36,12 @@ it applies.
 
 | File                   | Applies to                                                                        |
 | ---------------------- | --------------------------------------------------------------------------------- |
+| `_all.css`             | Every sign-in and account page of every tenant.                                   |
 | `acme.css`             | Every sign-in and account page of the tenant `acme`.                              |
 | `acme/<client_id>.css` | The sign-in and consent pages of `acme` while the person signs in to that client. |
 
-- A page loads the tenant's file first and the client's file second. The client's rules win when
-  the two files disagree.
+- A page loads `_all.css` first, the tenant's file second, and the client's file third. A later
+  file's rules win when two files disagree.
 - The account page names no client, so it loads only the tenant's file.
 - masks skips a file larger than 256 kilobytes, and the server logs a warning.
 
