@@ -67,6 +67,10 @@ module Masks
         claims.organizations
       end
 
+      def invitations
+        claims.invitations
+      end
+
       def role?(*roles)
         organization&.role?(*roles) || false
       end
@@ -115,6 +119,7 @@ module Masks
           "tenant" => claims["tenant"],
           "organization" => organization&.to_h,
           "organizations" => organizations.map(&:to_h).presence,
+          "invitations" => invitations.map(&:to_h).presence,
           "scopes" => scopes,
           "privileges" => privileges,
           "expires_at" => expires_at,

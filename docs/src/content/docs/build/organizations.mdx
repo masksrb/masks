@@ -207,6 +207,25 @@ A token asked for at one of these addresses is for that organization:
 
 The app still checks both `aud` and `org` on every request.
 
+The same rule holds for every other way a token is made:
+
+| Grant | At an organization's address |
+| --- | --- |
+| [Device sign-in](#device-sign-in) | The device sends `resource`. The person who approves it must be a member. |
+| Token exchange | The new token keeps the organization of its subject token. It reaches no other organization's address. |
+| Client credentials | Only a [machine enrolled](/build/features/#enrolling-a-machine) for that address gets a token. The app's own credentials get none. |
+
+A machine's token names no organization, because no person holds it. The app tells machines apart
+by `aud`. Once the organization is archived, its machines get no more tokens.
+
+The app can also be told when a person signs out. Its `backchannel_logout_uri` may hold the pattern:
+
+```
+backchannel_logout_uri  https://{organization}.app.example.com/auth/logout
+```
+
+masks then sends the logout token to the address of each organization the session signed in to.
+
 ### Switching and refreshing
 
 - To switch organizations, the app sends the person through `/authorize` again with another key.
@@ -277,7 +296,7 @@ roles through SCIM groups. See
 | Introspection | The organization the token was issued for. The role held now. | |
 
 - `org` appears when the token names an organization.
-- `orgs` appears when the token holds the `organization` scope.
+- `orgs` appears when the token holds the `organization` scope or the `memberships` scope.
 - Each entry in `orgs` has the same `id`, `key`, `name`, and `role` as `org`.
 - `orgs` lists only joined organizations. It leaves out open invitations and archived organizations.
 - Discovery lists both claims in `claims_supported`.
@@ -292,6 +311,32 @@ roles through SCIM groups. See
   ]
 }
 ```
+
+### Listing a person's organizations
+
+An app with a front door signs a person in before any organization is chosen. It asks for the
+`memberships` scope and leaves out `organization`:
+
+```
+scope  openid profile memberships
+```
+
+- Nobody is asked to pick an organization, and a person in none still signs in.
+- The tokens hold no `org` claim.
+- Userinfo holds `orgs`, and `org_invitations` for each invitation that is still open.
+- Every account may grant `memberships`, whatever its own scopes are.
+
+```json
+{
+  "sub": "8f4c…",
+  "orgs": [{ "id": "5f0c…", "key": "acme", "name": "Acme", "role": "owner" }],
+  "org_invitations": [
+    { "id": "a21e…", "key": "globex", "name": "Globex", "role": "member", "expires_at": 1798848000 }
+  ]
+}
+```
+
+Both lists come from userinfo only, so they are current each time the app asks.
 
 ### Rails
 

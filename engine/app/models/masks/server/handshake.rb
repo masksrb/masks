@@ -148,9 +148,7 @@ module Masks
             return "token_endpoint_auth_method must be one of #{Client::AUTH_METHODS.join(', ')}"
           end
 
-          if Addressing.pattern?(return_to) || Addressing.pattern?(backchannel_logout_uri)
-            return "return_to and backchannel_logout_uri must be whole addresses, with no #{Addressing::PLACEHOLDER}"
-          end
+          return "return_to must be a whole address, with no #{Addressing::PLACEHOLDER}" if Addressing.pattern?(return_to)
 
           elsewhere = ([ return_to ] + redirect_uris + Array(backchannel_logout_uri) + Array(post_logout_redirect_uri))
             .reject { |uri| here?(uri) }
@@ -162,7 +160,8 @@ module Masks
         def here?(uri)
           found = origin_of(uri)
 
-          found.present? && (found == origin || (pattern? && Addressing.organization([ origin ], found).present?))
+          found.present? &&
+            (found == origin || (pattern? && (found == Addressing.above(origin) || Addressing.organization([ origin ], found).present?)))
         end
 
         def answer(pairs)

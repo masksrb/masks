@@ -7,6 +7,7 @@ es:
     identities: "Las cuentas de otros sitios con las que inicias sesión"
     organization: "Con qué organización inicias sesión y tu rol en ella"
     groups: "Los grupos a los que perteneces y tus roles en tus organizaciones"
+    memberships: "Las organizaciones a las que perteneces y aquellas a las que te han invitado"
     manage: "Administrar masks"
     manage_security: "Cambiar las claves, aplicaciones, proveedores y políticas de masks"
     manage_support: "Ayudar a las personas con sus cuentas"

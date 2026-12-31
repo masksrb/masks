@@ -86,6 +86,67 @@ class OrganizationTest < EngineIntegrationTest
     assert_no_match(/organization%7D|\{organization\}/, response.location)
   end
 
+  FRONT = { "HTTP_HOST" => "app.test" }.freeze
+
+  def front_door!
+    configure!(issuer: ->(_request) { TestIssuer.current.url_for("pool") },
+               organization: ->(request) { request.host.split(".").first unless request.host == "app.test" },
+               organization_addresses: true, front_door: -> { "http://app.test" })
+  end
+
+  test "a connection asked for at the front door covers every organization and the front door" do
+    front_door!
+
+    post "/auth/handshake", headers: FRONT
+    asked = URI.decode_www_form(URI.parse(response.location).query)
+    named = ->(name) { asked.filter_map { |key, value| value if key == name } }
+
+    assert_equal [ "http://{organization}.app.test/mcp" ], named.call("resource")
+    assert_equal [ "http://{organization}.app.test/auth/callback", "http://app.test/auth/callback" ], named.call("redirect_uris")
+    assert_equal [ "http://app.test/auth/handshake/callback" ], named.call("return_to")
+    assert_includes named.call("scope").first.split, "memberships"
+  end
+
+  test "a connection asked for at one organization's address covers the front door too" do
+    front_door!
+
+    post "/auth/handshake", headers: host
+    asked = URI.decode_www_form(URI.parse(response.location).query)
+
+    assert_equal [ "http://{organization}.app.test/auth/callback", "http://app.test/auth/callback" ],
+                 asked.filter_map { |key, value| value if key == "redirect_uris" }
+  end
+
+  test "the front door signs a person in to no organization and asks for the list" do
+    front_door!
+    CREDENTIALS.connect!("app.test")
+
+    get "/auth", headers: FRONT
+    query = URI.decode_www_form(URI.parse(response.location).query).to_h
+
+    assert_equal "openid profile email memberships", query["scope"]
+    assert_nil query["organization"]
+    assert_nil query["resource"]
+    assert_equal "http://app.test/auth/callback", query["redirect_uri"]
+  end
+
+  test "a sign-in for one organization is nobody at the front door" do
+    front_door!
+    CREDENTIALS.connect!("app.test")
+    issuer.role = "owner"
+    connect!
+
+    get "/auth", headers: host
+    landed = issuer.authorize!(response.location)
+    get "/auth/callback?code=#{landed[:code]}&state=#{landed[:state]}", headers: host
+
+    assert_equal true, account["signed_in"]
+
+    get "/auth/session", headers: FRONT.merge("HTTP_ACCEPT" => "application/json")
+
+    assert_not_equal true, json["signed_in"]
+  end
+
   test "the account names the organization and the role held in it" do
     issuer.role = "owner"
     signed_in_to("acme")

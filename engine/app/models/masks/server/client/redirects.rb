@@ -42,7 +42,7 @@ module Masks
         end
 
         def patterned?
-          approved? && !dynamic?
+          approved? && !dynamic? && enrolled_by_id.nil?
         end
 
         def redirects?
@@ -63,6 +63,13 @@ module Masks
           backchannel_logout_uri.present?
         end
 
+        def logout_address(organization = nil)
+          return backchannel_logout_uri unless Addressing.pattern?(backchannel_logout_uri)
+          return nil unless patterned? && Organization.active.exists?(key: organization.to_s)
+
+          Addressing.fill(backchannel_logout_uri, organization)
+        end
+
         private
 
           def addressed?(held, candidate)
@@ -70,7 +77,7 @@ module Masks
           end
 
           def patterns_come_with_an_approval
-            %i[redirect_uris post_logout_redirect_uris resources].each do |field|
+            %i[redirect_uris post_logout_redirect_uris resources backchannel_logout_uri].each do |field|
               held = Array(public_send(field)).select { |value| Addressing.pattern?(value) }
 
               next if held.empty?
@@ -101,7 +108,9 @@ module Masks
           def backchannel_logout_uri_is_usable
             return if backchannel_logout_uri.blank?
 
-            refusal = web_uri_refusal(backchannel_logout_uri.to_s, fetched: true)
+            return if Addressing.pattern?(backchannel_logout_uri) && !Addressing.usable?(backchannel_logout_uri)
+
+            refusal = web_uri_refusal(Addressing.stand_in(backchannel_logout_uri), fetched: true)
             errors.add(:backchannel_logout_uri, refusal) if refusal
           end
 

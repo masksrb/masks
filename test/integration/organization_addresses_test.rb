@@ -1,8 +1,13 @@
 module Masks
   module Server
     require "test_helper"
+    require_relative "../support/dpop"
 
     class OrganizationAddressesTest < ActionDispatch::IntegrationTest
+      include ActiveJob::TestHelper
+      include DpopProofs
+
+      LOGOUT = "https://{organization}.app.test/logout/backchannel".freeze
       RESOURCE = "https://{organization}.app.test/mcp".freeze
       CALLBACK = "https://{organization}.app.test/auth/callback".freeze
       RETURN_TO = "https://acme.app.test/auth/handshake/callback".freeze
@@ -29,9 +34,9 @@ module Masks
         get "/handshake?#{URI.encode_www_form(query)}"
       end
 
-      def connected!
+      def connected!(**overrides)
         sign_in_as(@owner)
-        connect
+        connect(**overrides)
         approve_handshake
 
         post "/register",
@@ -125,6 +130,19 @@ module Masks
         connect
         assert_match(/name="hid"/, response.body)
         assert_match(/covers all of them/, response.body)
+      end
+
+      test "a pattern connection may also name the address above it, the front door" do
+        sign_in_as(@owner)
+
+        connect(return_to: "https://app.test/auth/handshake/callback", redirect_uris: [ CALLBACK, "https://app.test/auth/callback" ])
+        assert_match(/name="hid"/, response.body)
+
+        connect(redirect_uris: [ CALLBACK, "https://test/auth/callback" ])
+        assert_no_match(/name="hid"/, response.body)
+
+        connect(redirect_uris: [ CALLBACK, "https://other.test/auth/callback" ])
+        assert_no_match(/name="hid"/, response.body)
       end
 
       test "a client that registers itself may not hold a pattern" do
@@ -228,6 +246,191 @@ module Masks
         assert_response :bad_request
         assert_match(/no app on this server is registered for/, CGI.unescapeHTML(response.body))
       end
+      test "a device signed in at an organization's address names the organization" do
+        connected!
+        device = register(scope: SCOPE, grant_types: [ "authorization_code", "refresh_token", DeviceGrant::GRANT_TYPE ])
+
+        held = device_code(device, "acme")
+        sign_in_as(@ada)
+        get "/device?#{URI.encode_www_form(user_code: held['user_code'])}"
+        consent! if awaiting_consent?
+        travel DeviceGrant::INTERVAL.seconds + 1.second
+
+        answer = token(grant_type: DeviceGrant::GRANT_TYPE, device_code: held["device_code"],
+                       client_id: device["client_id"], client_secret: device["client_secret"])
+
+        assert_equal at("acme"), claims_in(answer["access_token"])["aud"]
+        assert_equal "acme", claims_in(answer["access_token"]).dig("org", "key")
+      end
+
+      test "a device gets nothing at the address of an organization its approver is not in" do
+        connected!
+        device = register(scope: SCOPE, grant_types: [ "authorization_code", "refresh_token", DeviceGrant::GRANT_TYPE ])
+
+        held = device_code(device, "globex")
+        sign_in_as(@ada)
+        get "/device?#{URI.encode_www_form(user_code: held['user_code'])}"
+        consent! if awaiting_consent?
+        travel DeviceGrant::INTERVAL.seconds + 1.second
+
+        answer = token(grant_type: DeviceGrant::GRANT_TYPE, device_code: held["device_code"],
+                       client_id: device["client_id"], client_secret: device["client_secret"])
+
+        assert_nil answer["access_token"], answer.inspect
+        assert_includes %w[access_denied authorization_pending], answer["error"]
+      end
+
+      test "an exchange keeps the organization of its subject token and reaches no other" do
+        connected!
+        agent = register(scope: SCOPE, grant_types: [ "authorization_code", "refresh_token", Exchange::GRANT_TYPE ])
+        within { @globex.memberships.create!(actor: @ada, role: "member") }
+
+        ask(agent, "acme")
+        held = tokens(agent, redirect_uri: OidcFlow::REDIRECT_URI)
+
+        trade = lambda do |**params|
+          token(grant_type: Exchange::GRANT_TYPE, subject_token: held["access_token"],
+                subject_token_type: Exchange::ACCESS_TOKEN, client_id: agent["client_id"],
+                client_secret: agent["client_secret"], **params)
+        end
+
+        kept = trade.call(scope: "things:read")
+
+        assert_equal at("acme"), claims_in(kept["access_token"])["aud"]
+        assert_equal "acme", claims_in(kept["access_token"]).dig("org", "key")
+        assert_equal "invalid_target", trade.call(resource: at("globex"))["error"]
+        assert_equal "invalid_target", trade.call(resource: RESOURCE)["error"]
+      end
+
+      test "a machine is enrolled for one organization's address and signs in only there" do
+        app = connected_with_a_namespace!
+
+        post "/enrollments", params: { client_id: app["client_id"], client_secret: app["client_secret"], scope: "things:read" }
+        assert_response :bad_request
+        assert_match(/resource is required/, response.body)
+
+        [ at("nobody"), RESOURCE, "https://acme.evil.test/mcp" ].each do |resource|
+          post "/enrollments", params: { client_id: app["client_id"], client_secret: app["client_secret"],
+                                         scope: "things:read", resource: resource }
+          assert_response :bad_request, resource
+        end
+
+        machine = enrolled(app, "acme")
+
+        within { assert_equal [ at("acme") ], Client.find_by!(client_id: machine["client_id"]).resources }
+
+        granted = machine_token(machine)
+
+        assert_equal at("acme"), claims_in(granted["access_token"])["aud"]
+        assert_nil claims_in(granted["access_token"])["org"]
+        assert_equal "invalid_target", machine_token(machine, resource: at("globex"))["error"]
+        assert_equal "invalid_target", machine_token(machine, resource: RESOURCE)["error"]
+      end
+
+      test "a machine signs in nowhere once its organization is archived" do
+        app = connected_with_a_namespace!
+        machine = enrolled(app, "acme")
+
+        within { @acme.archive! }
+
+        assert_equal "invalid_target", machine_token(machine)["error"]
+      end
+
+      test "the app itself gets no token of its own for an organization's address" do
+        app = connected!
+        within do
+          client = Client.find_by!(client_id: app["client_id"])
+          client.update_columns(grant_types: client.grant_types + [ Client::CLIENT_CREDENTIALS ])
+        end
+
+        refused = token(grant_type: Client::CLIENT_CREDENTIALS, client_id: app["client_id"],
+                        client_secret: app["client_secret"], scope: "things:read", resource: at("acme"))
+
+        assert_equal "invalid_target", refused["error"]
+      end
+
+      test "signing out tells the app at each organization the session signed in to" do
+        app = connected!(backchannel_logout_uri: LOGOUT)
+        within { @globex.memberships.create!(actor: @ada, role: "member") }
+        within { Organization.create!(key: "initech", name: "Initech").memberships.create!(actor: @ada, role: "member") }
+
+        ask(app, "acme", redirect_uri: at("acme", "/auth/callback"))
+        tokens(app, redirect_uri: at("acme", "/auth/callback"))
+        authorize(client_id: app["client_id"], scope: SCOPE, resource: at("globex"), redirect_uri: at("globex", "/auth/callback"))
+        consent! if awaiting_consent?
+        tokens(app, redirect_uri: at("globex", "/auth/callback"))
+
+        told = []
+        stub_request(:post, %r{\Ahttps://[a-z]+\.app\.test/logout/backchannel\z}).to_return do |request|
+          told << request.uri.host
+          { status: 200 }
+        end
+
+        perform_enqueued_jobs { delete "/login" }
+
+        assert_equal %w[acme.app.test globex.app.test], told.sort
+      end
+
+      test "a logout address may hold the pattern only as the first label of the app's own host" do
+        sign_in_as(@owner)
+
+        connect(backchannel_logout_uri: "https://{organization}.elsewhere.test/logout/backchannel")
+        assert_no_match(/name="hid"/, response.body)
+
+        connect(backchannel_logout_uri: "https://app.test/{organization}/logout")
+        assert_no_match(/name="hid"/, response.body)
+
+        connect(backchannel_logout_uri: LOGOUT)
+        assert_match(/name="hid"/, response.body)
+      end
+
+      private
+
+        def connected_with_a_namespace!
+          @owner = create_actor(nickname: "manager", email: "manager@probe.example.com",
+                                scopes: Scopes.join(Scopes::STANDARD + [ Scopes::MANAGE ]))
+
+          connected!(scope: "#{SCOPE} things:")
+        end
+
+        def device_code(device, key)
+          post "/device_authorization", params: { client_id: device["client_id"], client_secret: device["client_secret"],
+                                                  scope: SCOPE, resource: at(key) }
+          assert_response :success
+
+          JSON.parse(response.body)
+        end
+
+        def machine_key
+          @machine_key ||= OpenSSL::PKey::EC.generate("prime256v1")
+        end
+
+        def enrolled(app, key)
+          post "/enrollments", params: { client_id: app["client_id"], client_secret: app["client_secret"],
+                                         scope: "things:read", resource: at(key) }
+          assert_response :created
+
+          post "/register",
+               params: { client_name: "nas", jwks: { "keys" => [ JWT::JWK.new(machine_key, kid: "machine").export.transform_keys(&:to_s) ] } }.to_json,
+               headers: { "CONTENT_TYPE" => "application/json",
+                          "HTTP_AUTHORIZATION" => "Bearer #{JSON.parse(response.body)['initial_access_token']}" }
+          assert_response :created
+
+          JSON.parse(response.body)
+        end
+
+        def machine_token(machine, **params)
+          now = Time.current.to_i
+          assertion = JWT.encode({ "iss" => machine["client_id"], "sub" => machine["client_id"], "aud" => origin_for(@tenant),
+                                   "iat" => now, "exp" => now + 60, "jti" => SecureRandom.uuid }, machine_key, "ES256", { kid: "machine" })
+
+          post "/token",
+               params: { grant_type: Client::CLIENT_CREDENTIALS, client_assertion_type: ClientAssertion::TYPE,
+                         client_assertion: assertion, **params },
+               headers: with_dpop(method: "POST", url: "#{origin_for(@tenant)}/token")
+
+          JSON.parse(response.body)
+        end
     end
   end
 end

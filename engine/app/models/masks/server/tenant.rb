@@ -276,7 +276,7 @@ module Masks
         declared = dynamic_client_scopes.presence ||
           ::Rails.configuration.masks.dynamic_client_scopes
 
-        Scopes.list(declared.presence || Scopes.join(Scopes::STANDARD))
+        Scopes.list(declared.presence || Scopes.join(Scopes::STANDARD + [ Scopes::MEMBERSHIPS ]))
       end
 
       class << self

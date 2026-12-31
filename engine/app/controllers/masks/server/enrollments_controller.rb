@@ -26,7 +26,7 @@ module Masks
       def create
         client = authenticate_app!
         token = EnrollmentToken.issue!(client, scope: params[:scope], name: params[:client_name],
-                                               expires_in: params[:expires_in])
+                                               expires_in: params[:expires_in], resource: params[:resource])
 
         Event.record!(Event::CLIENT_ENROLLMENT_ISSUED, client: client, scopes: token.scopes,
                                                        name: token.held("name"), expires_at: token.expires_at.iso8601)

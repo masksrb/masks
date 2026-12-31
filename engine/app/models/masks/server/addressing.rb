@@ -23,6 +23,14 @@ module Masks
           value.to_s.sub("://#{STAND_IN}.", "://#{PLACEHOLDER}.")
         end
 
+        def fill(pattern, key)
+          pattern.to_s.sub(PLACEHOLDER, key.to_s)
+        end
+
+        def above(pattern)
+          pattern.to_s.sub("://#{PLACEHOLDER}.", "://")
+        end
+
         def key(pattern, address)
           return nil unless usable?(pattern)
 

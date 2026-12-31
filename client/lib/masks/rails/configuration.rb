@@ -11,11 +11,13 @@ module Masks
       PRIVILEGE_KEYS = %w[scope role organization].freeze
       OFFLINE_CLIENT = "offline".freeze
 
+      FRONT_DOOR_SCOPE = %w[openid profile email memberships].freeze
+
       attr_reader :privileges, :fake
       attr_accessor :scope, :namespace, :resource, :resource_scopes, :after_sign_in,
                     :after_sign_out, :parent_controller, :delegates, :offline
       attr_writer :issuer, :redirect_uri, :name, :credentials, :store, :forget, :logged_out,
-                  :signed_in, :delegation_redirect_uri, :organization, :organization_addresses, :manages, :cache, :replay
+                  :signed_in, :delegation_redirect_uri, :organization, :organization_addresses, :front_door, :manages, :cache, :replay
 
       def initialize
         @scope = Masks::Client::Session::DEFAULT_SCOPE
@@ -74,7 +76,21 @@ module Masks
       end
 
       def resource_for(request)
-        resolve(@resource, request)
+        resolve(@resource, request) unless front_door?(request)
+      end
+
+      def front_door_for(request)
+        resolve(@front_door, request).to_s.chomp("/").presence
+      end
+
+      def front_door?(request)
+        held = front_door_for(request)
+
+        held.present? && held == request.base_url
+      end
+
+      def scope_at(request)
+        front_door?(request) ? FRONT_DOOR_SCOPE : scope
       end
 
       def organization_for(request)
@@ -145,7 +161,7 @@ module Masks
           client_id: client_id_for(request),
           client_secret: client_secret_for(request),
           redirect_uri: redirect_uri_for(request),
-          scope: scope
+          scope: scope_at(request)
         )
       end
 
@@ -173,26 +189,30 @@ module Masks
       end
 
       def handshake_for(request)
-        resource = Array(resource_for(request)).first ||
+        resource = Array(resolve(@resource, request)).first ||
           raise(Unconfigured, "Masks::Rails.config.resource is not set")
+        front = front_door_for(request)
 
         Masks::Client::Handshake.new(
           issuer_for(request),
           name: name_for(request),
           resource: every_organization(resource, request),
-          redirect_uris: [ redirect_uri_for(request), delegation_redirect_uri_for(request) ].compact.uniq
-            .map { |uri| every_organization(uri, request) },
+          redirect_uris: ([ redirect_uri_for(request), delegation_redirect_uri_for(request) ].compact.uniq
+            .map { |uri| every_organization(uri, request) } + [ ("#{front}#{routes.callback_path}" if front) ]).compact.uniq,
           return_to: return_to_for(request),
-          scope: approved_scope,
-          backchannel_logout_uri: backchannel_logout_uri_for(request),
+          scope: front ? (approved_scope | FRONT_DOOR_SCOPE) : approved_scope,
+          backchannel_logout_uri: every_organization(backchannel_logout_uri_for(request), request),
           post_logout_redirect_uri: every_organization(post_logout_redirect_uri_for(request), request)
         )
       end
 
       def every_organization(address, request)
+        return address if address.nil? || !resolve(@organization_addresses, request)
+        return address.to_s.sub(%r{\A(https?://)}, '\1{organization}.') if front_door?(request)
+
         key = organization_for(request).to_s
 
-        return address if address.nil? || key.empty? || !resolve(@organization_addresses, request)
+        return address if key.empty?
 
         address.to_s.sub(%r{\A(https?://)#{Regexp.escape(key)}\.}, '\1{organization}.')
       end

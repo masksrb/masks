@@ -311,6 +311,23 @@ The connection then names `{organization}` where the host's first label is the o
 See [an address for each organization](/build/organizations/#an-address-for-each-organization).
 Keep one set of credentials for every host.
 
+Such an app can also have a front door, the address above every organization's:
+
+```ruby
+Masks::Rails.configure do |config|
+  config.organization = ->(request) { request.subdomain.presence }
+  config.organization_addresses = true
+  config.front_door = "https://app.example.com"
+end
+```
+
+- A sign-in at the front door names no organization and asks for `openid profile email memberships`.
+- `masked.organizations` lists the organizations the person belongs to, and `masked.invitations`
+  lists the ones they are invited to.
+- The connection covers the front door's sign-in address as well as every organization's.
+- A session from the front door is signed out at an organization's host, and a session from an
+  organization's host is signed out at the front door.
+
 When `config.organization` names an organization for a request, a session that signed in to another
 organization is signed out for that request. An app that serves each organization at its own host
 from one issuer relies on this to keep their sessions apart.

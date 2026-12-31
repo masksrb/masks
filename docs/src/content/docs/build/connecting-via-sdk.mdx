@@ -136,13 +136,17 @@ origin.
 
 ### One connection for every organization
 
-`resource`, `redirect_uris`, and `post_logout_redirect_uri` may hold `{organization}` as the whole
-first label of the host, such as `https://{organization}.app.example.com/mcp`. The connection then
-covers the address of every [organization](/build/organizations/#an-address-for-each-organization).
+`resource`, `redirect_uris`, `post_logout_redirect_uri`, and `backchannel_logout_uri` may hold
+`{organization}` as the whole first label of the host, such as
+`https://{organization}.app.example.com/mcp`. The connection then covers the address of every
+[organization](/build/organizations/#an-address-for-each-organization).
 
-- `return_to` must be a whole address that an organization holds, such as
-  `https://acme.app.example.com/auth/handshake/callback`.
-- `backchannel_logout_uri` must be a whole address.
+- `return_to` must be a whole address. It is an address that an organization holds, such as
+  `https://acme.app.example.com/auth/handshake/callback`, or the address above them all,
+  `https://app.example.com/auth/handshake/callback`.
+- `redirect_uris` may also name the address above them all. An app uses it for a
+  [front door](/build/organizations/#listing-a-persons-organizations) that signs a person in before
+  any organization is chosen.
 - The approval page says that the connection covers every organization.
 
 ### A single-page app

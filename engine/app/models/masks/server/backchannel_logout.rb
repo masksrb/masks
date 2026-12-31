@@ -9,13 +9,16 @@ module Masks
         return if origin.blank?
 
         session.relying_parties.find_each do |client|
-          BackchannelLogoutJob.perform_later(
-            client_id: client.client_id,
-            subject: Subjects.for(session.actor, client),
-            actor: session.actor.uuid,
-            sid: session.uuid,
-            origin: origin
-          )
+          told(session, client).each do |organization|
+            BackchannelLogoutJob.perform_later(
+              client_id: client.client_id,
+              subject: Subjects.for(session.actor, client),
+              actor: session.actor.uuid,
+              sid: session.uuid,
+              origin: origin,
+              organization: organization
+            )
+          end
         end
 
         SamlParticipation.claim!(session.saml_participations).each do |participation|
@@ -30,8 +33,20 @@ module Masks
         end
       end
 
-      def self.deliver!(client, token)
-        uri = URI.parse(client.backchannel_logout_uri)
+      def self.told(session, client)
+        return [ nil ] unless Addressing.pattern?(client.backchannel_logout_uri)
+
+        Organization.active
+          .where(id: Token.where(session_id: session.id, client_id: client.id).where.not(organization_id: nil).select(:organization_id))
+          .pluck(:key)
+      end
+
+      def self.deliver!(client, token, organization: nil)
+        address = client.logout_address(organization)
+
+        return false if address.nil?
+
+        uri = URI.parse(address)
 
         response = Outbound.post(uri, { logout_token: token }, address: routable!(client, uri))
 

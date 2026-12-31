@@ -5,10 +5,11 @@ module Masks
              :authorization_details_are_left_out,
              :scopes_are_available,
              :a_scope_is_held,
-             :audience_is_available
+             :audience_is_available,
+             :organizations_still_stand
 
       delegate :client, :requested_scopes, :requested_audience, :authorization_details,
-               :available_scopes, :granted_scopes, :available_audience, to: :subject
+               :available_scopes, :granted_scopes, :available_audience, :granted_audience, to: :subject
 
       private
 
@@ -43,6 +44,15 @@ module Masks
           refused = requested_audience - available_audience
 
           deny!("invalid_target", "resource was not authorized: #{refused.join(', ')}") if refused.any?
+        end
+
+        def organizations_still_stand
+          patterns = Array(client.enrolled_by&.resources).select { |value| Addressing.usable?(value) }
+          gone = granted_audience.select do |value|
+            patterns.any? { |pattern| Addressing.key(pattern, value) } && Addressing.organization(patterns, value).nil?
+          end
+
+          deny!("invalid_target", "the organization at #{gone.join(', ')} is gone") if gone.any?
         end
     end
   end

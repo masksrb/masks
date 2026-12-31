@@ -5,7 +5,7 @@ module Masks
 
       SEEN = [
         Scopes::OPENID, Scopes::PROFILE, Scopes::EMAIL,
-        Scopes::IDENTITIES, Scopes::ORGANIZATION, Scopes::GROUPS
+        Scopes::IDENTITIES, Scopes::ORGANIZATION, Scopes::GROUPS, Scopes::MEMBERSHIPS
       ].freeze
 
       def consequential_scope?(scope)

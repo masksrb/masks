@@ -8,6 +8,7 @@ module Masks
       IDENTITIES = "identities".freeze
       ORGANIZATION = "organization".freeze
       GROUPS = "groups".freeze
+      MEMBERSHIPS = "memberships".freeze
       MANAGE = "masks:manage".freeze
       MANAGE_SECURITY = "masks:manage:security".freeze
       MANAGE_SUPPORT = "masks:manage:support".freeze
@@ -27,6 +28,7 @@ module Masks
         IDENTITIES => "identities",
         ORGANIZATION => "organization",
         GROUPS => "groups",
+        MEMBERSHIPS => "memberships",
         MANAGE => "manage",
         MANAGE_SECURITY => "manage_security",
         MANAGE_SUPPORT => "manage_support",
@@ -39,8 +41,8 @@ module Masks
       }.freeze
 
       STANDARD = [ OPENID, PROFILE, EMAIL, OFFLINE, IDENTITIES, ORGANIZATION, GROUPS ].freeze
-      EVERYONE = [ GROUPS, APPROVE ].freeze
-      PERSONAL = (STANDARD + [ MANAGE, MANAGE_SECURITY, MANAGE_SUPPORT, MANAGE_READ, HANDSHAKE, APPROVE ]).freeze
+      EVERYONE = [ GROUPS, MEMBERSHIPS, APPROVE ].freeze
+      PERSONAL = (STANDARD + [ MEMBERSHIPS, MANAGE, MANAGE_SECURITY, MANAGE_SUPPORT, MANAGE_READ, HANDSHAKE, APPROVE ]).freeze
       NAMESPACE = "masks:".freeze
 
       class << self

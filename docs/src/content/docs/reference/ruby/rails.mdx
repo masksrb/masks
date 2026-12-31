@@ -147,6 +147,7 @@ The sign-in path that signs the browser in as the person `signup` created.
 | `Privilege` | `Struct.new(:name, :scopes, :roles, :organization, keyword_init: true)` |
 | `PRIVILEGE_KEYS` | `%w[scope role organization].freeze` |
 | `OFFLINE_CLIENT` | `"offline".freeze` |
+| `FRONT_DOOR_SCOPE` | `%w[openid profile email memberships].freeze` |
 
 | Attribute | Access |
 | --- | --- |
@@ -158,6 +159,7 @@ The sign-in path that signs the browser in as the person `signup` created.
 | `delegation_redirect_uri` | W |
 | `fake` | R |
 | `forget` | W |
+| `front_door` | W |
 | `issuer` | W |
 | `logged_out` | W |
 | `manages` | W |
@@ -254,6 +256,18 @@ The sign-in path that signs the browser in as the person `signup` created.
 #forget!(request)
 ```
 
+### #front_door?
+
+```ruby
+#front_door?(request)
+```
+
+### #front_door_for
+
+```ruby
+#front_door_for(request)
+```
+
 ### #handshake_for
 
 ```ruby
@@ -342,6 +356,12 @@ The sign-in path that signs the browser in as the person `signup` created.
 
 ```ruby
 #return_to_for(request)
+```
+
+### #scope_at
+
+```ruby
+#scope_at(request)
 ```
 
 ### #scope_for
@@ -472,6 +492,12 @@ Inherits `Rails::Engine`.
 
 ```ruby
 #holds?(privilege)
+```
+
+### #invitations
+
+```ruby
+#invitations()
 ```
 
 ### #member!
@@ -777,7 +803,7 @@ Inherits `Masks::Client::Error`.
 | `HANDSHAKES` | `"masks_handshakes".freeze` |
 | `FAREWELLS` | `"masks_farewells".freeze` |
 | `ISSUED_BY` | `"iss".freeze` |
-| `IDENTITY` | `[ "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant", "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION, Masks::Client::Claims::ORGANIZATIONS ].freeze` |
+| `IDENTITY` | `[ "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant", "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION, Masks::Client::Claims::ORGANIZATIONS, Masks::Client::Claims::INVITATIONS ].freeze` |
 
 | Attribute | Access |
 | --- | --- |

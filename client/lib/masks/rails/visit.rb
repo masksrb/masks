@@ -8,7 +8,7 @@ module Masks
       IDENTITY = [
         "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant",
         "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION,
-        Masks::Client::Claims::ORGANIZATIONS
+        Masks::Client::Claims::ORGANIZATIONS, Masks::Client::Claims::INVITATIONS
       ].freeze
 
       def self.local_path(value)
@@ -246,10 +246,10 @@ module Masks
 
         def member_here?(read)
           asked = config.organization_for(request).to_s
-
-          return true if asked.empty?
-
           held = read.dig("identity", Masks::Client::Claims::ORGANIZATION)
+
+          return held.blank? if config.front_door?(request)
+          return true if asked.empty?
 
           held.is_a?(Hash) && [ held["key"], held["id"] ].compact.map(&:to_s).include?(asked)
         end
