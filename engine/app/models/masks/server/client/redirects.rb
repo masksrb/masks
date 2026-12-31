@@ -9,6 +9,7 @@ module Masks
           validate :post_logout_redirect_uris_are_usable
           validate :backchannel_logout_uri_is_usable
           validate :metadata_uris_are_usable
+          validate :patterns_come_with_an_approval
 
           normalizes(*METADATA_URIS, with: ->(value) { value.to_s.strip.presence })
         end
@@ -19,10 +20,29 @@ module Masks
 
             LOOPBACK.include?(host) || host.end_with?(".localhost")
           end
+
+          def patterns
+            active.approved.where(dynamic: false, enrolled_by_id: nil)
+              .where(Dialect.includes_like("clients.resources"), "%#{Addressing::PLACEHOLDER}%")
+              .pluck(:resources).flatten.select { |value| Addressing.usable?(value) }.uniq
+          end
         end
 
         def redirect_uri?(candidate)
-          redirect_uris.include?(candidate.to_s) || redirect_uris.any? { |registered| same_loopback?(registered, candidate.to_s) }
+          return false if Addressing.pattern?(candidate)
+
+          redirect_uris.include?(candidate.to_s) || redirect_uris.any? { |registered| same_loopback?(registered, candidate.to_s) } ||
+            addressed?(redirect_uris, candidate)
+        end
+
+        def post_logout_redirect_uri?(candidate)
+          return false if Addressing.pattern?(candidate)
+
+          post_logout_redirect_uris.include?(candidate.to_s) || addressed?(post_logout_redirect_uris, candidate)
+        end
+
+        def patterned?
+          approved? && !dynamic?
         end
 
         def redirects?
@@ -44,6 +64,26 @@ module Masks
         end
 
         private
+
+          def addressed?(held, candidate)
+            patterned? && !Addressing.pattern?(candidate) && Addressing.organization(held, candidate).present?
+          end
+
+          def patterns_come_with_an_approval
+            %i[redirect_uris post_logout_redirect_uris resources].each do |field|
+              held = Array(public_send(field)).select { |value| Addressing.pattern?(value) }
+
+              next if held.empty?
+
+              if !patterned?
+                errors.add(field, "may hold #{Addressing::PLACEHOLDER} only on a connection somebody approved")
+              elsif will_save_change_to_attribute?(field) && !will_save_change_to_approved_at?
+                errors.add(field, "may gain #{Addressing::PLACEHOLDER} only when the connection is approved")
+              elsif (unusable = held.reject { |value| Addressing.usable?(value) }).any?
+                errors.add(field, "must hold #{Addressing::PLACEHOLDER} once, as the whole first label of the host: #{unusable.join(', ')}")
+              end
+            end
+          end
 
           def redirect_uris_are_usable
             if redirect_uris.blank?
@@ -77,7 +117,9 @@ module Masks
           end
 
           def redirect_refusal(attribute, value)
-            uri = URI.parse(value.to_s)
+            return if Addressing.pattern?(value) && !Addressing.usable?(value)
+
+            uri = URI.parse(Addressing.stand_in(value))
 
             if uri.fragment.present?
               errors.add(attribute, "must not contain a fragment: #{value}")

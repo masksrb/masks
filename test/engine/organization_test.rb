@@ -67,6 +67,25 @@ class OrganizationTest < EngineIntegrationTest
     assert_equal true, account["signed_in"]
   end
 
+  test "an app with a host for each organization asks for one connection that covers them all" do
+    configure!(organization: ->(request) { request.host.split(".").first }, organization_addresses: true)
+
+    post "/auth/handshake", headers: host
+    asked = URI.decode_www_form(URI.parse(response.location).query)
+
+    assert_equal [ "http://{organization}.app.test/mcp" ], asked.filter_map { |name, value| value if name == "resource" }
+    assert_equal [ "http://{organization}.app.test/auth/callback" ], asked.filter_map { |name, value| value if name == "redirect_uris" }
+    assert_equal [ "http://demo.app.test/auth/handshake/callback" ], asked.filter_map { |name, value| value if name == "return_to" }
+  end
+
+  test "an app that names an organization from elsewhere keeps its whole addresses" do
+    configure!(organization: ->(_request) { "acme" }, organization_addresses: true)
+
+    post "/auth/handshake", headers: host
+
+    assert_no_match(/organization%7D|\{organization\}/, response.location)
+  end
+
   test "the account names the organization and the role held in it" do
     issuer.role = "owner"
     signed_in_to("acme")

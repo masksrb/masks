@@ -15,7 +15,7 @@ module Masks
       attr_accessor :scope, :namespace, :resource, :resource_scopes, :after_sign_in,
                     :after_sign_out, :parent_controller, :delegates, :offline
       attr_writer :issuer, :redirect_uri, :name, :credentials, :store, :forget, :logged_out,
-                  :signed_in, :delegation_redirect_uri, :organization, :manages, :cache, :replay
+                  :signed_in, :delegation_redirect_uri, :organization, :organization_addresses, :manages, :cache, :replay
 
       def initialize
         @scope = Masks::Client::Session::DEFAULT_SCOPE
@@ -173,17 +173,28 @@ module Masks
       end
 
       def handshake_for(request)
+        resource = Array(resource_for(request)).first ||
+          raise(Unconfigured, "Masks::Rails.config.resource is not set")
+
         Masks::Client::Handshake.new(
           issuer_for(request),
           name: name_for(request),
-          resource: Array(resource_for(request)).first ||
-            raise(Unconfigured, "Masks::Rails.config.resource is not set"),
-          redirect_uris: [ redirect_uri_for(request), delegation_redirect_uri_for(request) ].compact.uniq,
+          resource: every_organization(resource, request),
+          redirect_uris: [ redirect_uri_for(request), delegation_redirect_uri_for(request) ].compact.uniq
+            .map { |uri| every_organization(uri, request) },
           return_to: return_to_for(request),
           scope: approved_scope,
           backchannel_logout_uri: backchannel_logout_uri_for(request),
-          post_logout_redirect_uri: post_logout_redirect_uri_for(request)
+          post_logout_redirect_uri: every_organization(post_logout_redirect_uri_for(request), request)
         )
+      end
+
+      def every_organization(address, request)
+        key = organization_for(request).to_s
+
+        return address if address.nil? || key.empty? || !resolve(@organization_addresses, request)
+
+        address.to_s.sub(%r{\A(https?://)#{Regexp.escape(key)}\.}, '\1{organization}.')
       end
 
       def privileges=(value)

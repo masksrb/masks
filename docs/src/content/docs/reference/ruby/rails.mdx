@@ -165,6 +165,7 @@ The sign-in path that signs the browser in as the person `signup` created.
 | `namespace` | RW |
 | `offline` | RW |
 | `organization` | W |
+| `organization_addresses` | W |
 | `parent_controller` | RW |
 | `privileges` | R |
 | `redirect_uri` | W |
@@ -239,6 +240,12 @@ The sign-in path that signs the browser in as the person `signup` created.
 
 ```ruby
 #delegation_redirect_uri_for(request)
+```
+
+### #every_organization
+
+```ruby
+#every_organization(address, request)
 ```
 
 ### #forget!
@@ -769,6 +776,7 @@ Inherits `Masks::Client::Error`.
 | `REQUESTS` | `"masks_requests".freeze` |
 | `HANDSHAKES` | `"masks_handshakes".freeze` |
 | `FAREWELLS` | `"masks_farewells".freeze` |
+| `ISSUED_BY` | `"iss".freeze` |
 | `IDENTITY` | `[ "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant", "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION, Masks::Client::Claims::ORGANIZATIONS ].freeze` |
 
 | Attribute | Access |

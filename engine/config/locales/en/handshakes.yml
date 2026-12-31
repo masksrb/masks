@@ -6,6 +6,7 @@ en:
       title: "Connect %{name}?"
       title_again: "Reconnect %{name}?"
       runs_at: "%{name} runs at %{origin}."
+      every_organization: "It answers at an address for each organization, and this connection covers all of them, including organizations added later."
       lede_html: "People will be able to sign in to <strong>%{name}</strong> with their %{tenant} account. For now only you are allowed in, and you choose who else gets in later."
       lede_again_html: "<strong>%{name}</strong> is already connected to %{tenant}. Reconnecting sets it up again. For now only you are allowed in, and you choose who else gets in later."
       stops_working: "The current %{name} connection stops working."

@@ -119,9 +119,12 @@ module Masks
         value = resource.to_s
         origin = Current.origin.to_s
 
+        return false if Addressing.pattern?(value)
+
         value == client_id || resources.include?(value) ||
           (origin.present? && (value == origin || value.start_with?("#{origin}/"))) ||
-          Client.approved_for(value).present? || Namespace.exists?(resource: value)
+          Client.approved_for(value).present? || Namespace.exists?(resource: value) ||
+          Addressing.served(value).present?
       end
 
       def sector_identifier

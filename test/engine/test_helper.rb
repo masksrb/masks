@@ -55,6 +55,7 @@ class EngineTest < ActiveSupport::TestCase
       config.after_sign_in = overrides.fetch(:after_sign_in, "/")
       config.after_sign_out = overrides.fetch(:after_sign_out, "/")
       config.organization = overrides[:organization]
+      config.organization_addresses = overrides[:organization_addresses]
       config.cache = overrides.fetch(:cache) { ActiveSupport::Cache::MemoryStore.new }
     end
   end
@@ -127,6 +128,7 @@ class EngineIntegrationTest < ActionDispatch::IntegrationTest
       config.after_sign_in = overrides.fetch(:after_sign_in, "/")
       config.after_sign_out = overrides.fetch(:after_sign_out, "/")
       config.organization = overrides[:organization]
+      config.organization_addresses = overrides[:organization_addresses]
       config.cache = overrides.fetch(:cache) { ActiveSupport::Cache::MemoryStore.new }
     end
   end

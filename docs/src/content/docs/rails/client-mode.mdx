@@ -298,6 +298,19 @@ Masks::Rails.configure do |config|
 end
 ```
 
+When each organization has a host of its own, the app connects once for all of them:
+
+```ruby
+Masks::Rails.configure do |config|
+  config.organization = ->(request) { request.subdomain }
+  config.organization_addresses = true
+end
+```
+
+The connection then names `{organization}` where the host's first label is the organization's key.
+See [an address for each organization](/build/organizations/#an-address-for-each-organization).
+Keep one set of credentials for every host.
+
 When `config.organization` names an organization for a request, a session that signed in to another
 organization is signed out for that request. An app that serves each organization at its own host
 from one issuer relies on this to keep their sessions apart.

@@ -99,6 +99,14 @@ module Masks
         @origin ||= origin_of(resource)
       end
 
+      def pattern?
+        Addressing.pattern?(resource)
+      end
+
+      def home
+        pattern? ? origin_of(return_to) : origin
+      end
+
       def credentials
         return "secret" if Client::SECRET_AUTH_METHODS.include?(auth_method)
         return "key" if auth_method == Client::PRIVATE_KEY_JWT
@@ -140,11 +148,21 @@ module Masks
             return "token_endpoint_auth_method must be one of #{Client::AUTH_METHODS.join(', ')}"
           end
 
+          if Addressing.pattern?(return_to) || Addressing.pattern?(backchannel_logout_uri)
+            return "return_to and backchannel_logout_uri must be whole addresses, with no #{Addressing::PLACEHOLDER}"
+          end
+
           elsewhere = ([ return_to ] + redirect_uris + Array(backchannel_logout_uri) + Array(post_logout_redirect_uri))
-            .reject { |uri| origin_of(uri) == origin }
+            .reject { |uri| here?(uri) }
           return "everything must share the origin #{origin}: #{elsewhere.join(', ')}" if elsewhere.any?
 
           nil
+        end
+
+        def here?(uri)
+          found = origin_of(uri)
+
+          found.present? && (found == origin || (pattern? && Addressing.organization([ origin ], found).present?))
         end
 
         def answer(pairs)
@@ -157,13 +175,19 @@ module Masks
         end
 
         def origin_of(value)
-          uri = URI.parse(value.to_s)
+          patterned = Addressing.pattern?(value)
+
+          return nil if patterned && !Addressing.usable?(value)
+
+          uri = URI.parse(Addressing.stand_in(value))
 
           return nil if uri.host.blank? || uri.fragment.present?
           return nil unless uri.scheme == "https" || http?(uri)
 
           port = ":#{uri.port}" unless uri.port == uri.default_port
-          "#{uri.scheme}://#{uri.host}#{port}"
+          found = "#{uri.scheme}://#{uri.host}#{port}"
+
+          patterned ? Addressing.restore(found) : found
         rescue URI::InvalidURIError
           nil
         end

@@ -134,6 +134,17 @@ origin.
 | `backchannel_logout_uri`     | Optional. Where masks posts a logout token when it ends a session.                                                                                    |
 | `post_logout_redirect_uri`   | Optional. Where masks sends the browser after the person signs out of masks. Without it, a sign-out at masks cannot send the browser back to the app. |
 
+### One connection for every organization
+
+`resource`, `redirect_uris`, and `post_logout_redirect_uri` may hold `{organization}` as the whole
+first label of the host, such as `https://{organization}.app.example.com/mcp`. The connection then
+covers the address of every [organization](/build/organizations/#an-address-for-each-organization).
+
+- `return_to` must be a whole address that an organization holds, such as
+  `https://acme.app.example.com/auth/handshake/callback`.
+- `backchannel_logout_uri` must be a whole address.
+- The approval page says that the connection covers every organization.
+
 ### A single-page app
 
 A single-page app with no backend runs the code flow in the page with `@masks/client`, as a public

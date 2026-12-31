@@ -62,7 +62,7 @@ module Masks
       end
 
       def organization_key
-        authorization.organization
+        authorization.organization || authorization.addressed_keys.first
       end
 
       def saml?

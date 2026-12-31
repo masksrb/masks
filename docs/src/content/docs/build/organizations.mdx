@@ -179,6 +179,34 @@ A claim is a named value inside a token.
 - An app can name an organization without asking for the scope. The sign-in is then still limited to
   its members and still follows its sign-in policy.
 
+### An address for each organization
+
+An app can serve each organization at an address of its own and connect once. Its connection names
+a pattern, with `{organization}` as the first label of the host:
+
+```
+resource       https://{organization}.app.example.com/mcp
+redirect_uris  https://{organization}.app.example.com/auth/callback
+```
+
+| | |
+| --- | --- |
+| What fills the pattern | The key of an organization that is not archived. Every other part of the address must be equal. |
+| A new organization | Its address works at once. The connection does not change. |
+| Who may set a pattern | A connection that a manager approves. A client that registers itself may not hold one. |
+
+A token asked for at one of these addresses is for that organization:
+
+- The client sends `resource=https://acme.app.example.com/mcp`. It does not need the `organization`
+  scope or parameter. This is all an MCP client sends.
+- A person who is not a member of `acme` gets `access_denied`.
+- The token's `aud` is the address, and its `org` claim names `acme` and the role held in it.
+- A request that also names another organization, or the addresses of two organizations, is
+  refused with `invalid_target`.
+- A code or a refresh token for one organization's address makes no token for another's.
+
+The app still checks both `aud` and `org` on every request.
+
 ### Switching and refreshing
 
 - To switch organizations, the app sends the person through `/authorize` again with another key.
