@@ -7,6 +7,8 @@ module Masks
         end
       end
 
+      RESERVED = %w[admin api app assets auth cdn docs help id login mail static status support www].freeze
+
       class Elsewhere < StandardError
         def initialize(list)
           super(
@@ -87,6 +89,8 @@ module Masks
       after_update_commit :settle_posix_ids, if: -> { saved_change_to_settings? && ldap_posix? }
       validates :subdomain, presence: true, uniqueness: true,
                             format: { with: /\A[a-z0-9][a-z0-9-]*\z/ }
+      validates :subdomain, exclusion: { in: ->(_) { reserved }, message: "is a reserved name" },
+                            on: :create, if: -> { self.class.wildcard? && self.class.declared.exclude?(subdomain) }
       validates :name, presence: true
       validates :custom_host, uniqueness: true, allow_nil: true,
                               format: { with: DomainClaim::HOSTNAME, message: "is not a host name" }
@@ -340,9 +344,15 @@ module Masks
         end
 
         def declare!
-          declared.map do |subdomain|
-            active.find_by(subdomain: subdomain) || create!(subdomain: subdomain, name: subdomain)
-          end
+          declared.map { |subdomain| found!(subdomain) }
+        end
+
+        def found!(subdomain, name: nil)
+          active.find_by(subdomain: subdomain) || create!(subdomain: subdomain, name: name.presence || subdomain)
+        end
+
+        def reserved
+          RESERVED | Array(::Rails.configuration.masks.reserved_names).map(&:to_s)
         end
 
         def wildcard?
@@ -352,7 +362,7 @@ module Masks
         end
 
         def claiming?
-          declared.none? && (wildcard? || !exists?)
+          ::Rails.configuration.masks.claiming != false && declared.none? && (wildcard? || !exists?)
         end
 
         def drop_unclaimed!(cutoff)

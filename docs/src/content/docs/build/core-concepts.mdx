@@ -48,6 +48,28 @@ With Dynamic, the template decides how many tenants masks creates:
 | Has `%{subdomain}`, such as `https://%{subdomain}.auth.example.com` | Creates a tenant for every new subdomain. The [rate limits](/build/security/#rate-limits) cap how many it creates each hour. |
 | Has no `%{subdomain}`, such as `https://auth.example.com`           | Creates one tenant, on the first request to an empty database.                                                                |
 
+### Creating a tenant while masks runs
+
+Set `MASKS_CLAIMING=false` to keep Dynamic from creating tenants for visitors. A new hostname then
+gets a 404 until you create its tenant:
+
+```bash
+bin/rails runner 'Masks::Server::Tenant.found!("acme", name: "Acme")'
+```
+
+- The tenant answers at its hostname at once. The server does not restart.
+- masks creates the tenant's signing key and setup token, as it does for a declared tenant.
+- Running the command again for the same subdomain returns the tenant that exists.
+
+When `MASKS_PUBLIC_ORIGIN_TEMPLATE` has `%{subdomain}`, masks refuses these subdomains for a tenant
+that a visitor claims or that you create this way:
+
+```
+admin api app assets auth cdn docs help id login mail static status support www
+```
+
+A subdomain in `MASKS_TENANT` or `MASKS_TENANTS` is always allowed.
+
 ### Tenant setup
 
 Each new tenant has a setup token. masks prints it in the server's logs when it creates the tenant.
