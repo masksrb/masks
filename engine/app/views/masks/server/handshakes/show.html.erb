@@ -22,6 +22,7 @@
   <p class="prompt-lede">
     <%= t(".runs_at", name: name, origin: @handshake.origin) %>
     <%= t(".every_organization") if @handshake.pattern? %>
+    <%= t(".above", origin: @handshake.above) if @handshake.above %>
     <%= t(@existing ? ".lede_again_html" : ".lede_html", name: name, tenant: tenant) %>
   </p>
 </div>

@@ -103,6 +103,12 @@ module Masks
         Addressing.pattern?(resource)
       end
 
+      def above
+        held = Addressing.above(origin) if pattern?
+
+        held if held && ([ return_to ] + redirect_uris).any? { |uri| origin_of(uri) == held }
+      end
+
       def home
         pattern? ? origin_of(return_to) : origin
       end

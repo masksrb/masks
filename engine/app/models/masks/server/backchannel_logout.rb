@@ -3,6 +3,8 @@ module Masks
     module BackchannelLogout
       class Refused < StandardError; end
 
+      ABOVE = "".freeze
+
       def self.announce(session)
         origin = session.origin.presence || Current.origin.presence || session.tenant.public_origin
 
@@ -16,7 +18,8 @@ module Masks
               actor: session.actor.uuid,
               sid: session.uuid,
               origin: origin,
-              organization: organization
+              organization: organization.presence,
+              above: organization == ABOVE
             )
           end
         end
@@ -36,13 +39,15 @@ module Masks
       def self.told(session, client)
         return [ nil ] unless Addressing.pattern?(client.backchannel_logout_uri)
 
-        Organization.active
-          .where(id: Token.where(session_id: session.id, client_id: client.id).where.not(organization_id: nil).select(:organization_id))
-          .pluck(:key)
+        held = Token.where(session_id: session.id, client_id: client.id)
+        above = client.logout_address(above: true).present? && held.exists?(organization_id: nil)
+
+        Organization.active.where(id: held.where.not(organization_id: nil).select(:organization_id)).pluck(:key) +
+          (above ? [ ABOVE ] : [])
       end
 
-      def self.deliver!(client, token, organization: nil)
-        address = client.logout_address(organization)
+      def self.deliver!(client, token, organization: nil, above: false)
+        address = client.logout_address(organization, above: above)
 
         return false if address.nil?
 

@@ -322,8 +322,11 @@ end
 ```
 
 - A sign-in at the front door names no organization and asks for `openid profile email memberships`.
-- `masked.organizations` lists the organizations the person belongs to, and `masked.invitations`
-  lists the ones they are invited to.
+- `masks.memberships` asks masks for the person's lists. Its `organizations` are the ones they belong
+  to, and its `invitations` are the ones they are invited to. The session cookie holds neither list.
+- The front door is the request whose host is the front door's host.
+- An app that was connected before it had a front door must connect again. The connection then holds
+  the `memberships` scope and the front door's sign-in address.
 - The connection covers the front door's sign-in address as well as every organization's.
 - A session from the front door is signed out at an organization's host, and a session from an
   organization's host is signed out at the front door.

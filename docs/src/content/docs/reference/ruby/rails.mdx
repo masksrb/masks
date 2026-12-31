@@ -494,12 +494,6 @@ Inherits `Rails::Engine`.
 #holds?(privilege)
 ```
 
-### #invitations
-
-```ruby
-#invitations()
-```
-
 ### #member!
 
 ```ruby
@@ -803,7 +797,7 @@ Inherits `Masks::Client::Error`.
 | `HANDSHAKES` | `"masks_handshakes".freeze` |
 | `FAREWELLS` | `"masks_farewells".freeze` |
 | `ISSUED_BY` | `"iss".freeze` |
-| `IDENTITY` | `[ "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant", "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION, Masks::Client::Claims::ORGANIZATIONS, Masks::Client::Claims::INVITATIONS ].freeze` |
+| `IDENTITY` | `[ "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant", "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION, Masks::Client::Claims::ORGANIZATIONS ].freeze` |
 
 | Attribute | Access |
 | --- | --- |
@@ -904,6 +898,12 @@ Inherits `Masks::Client::Error`.
 
 ```ruby
 #masked()
+```
+
+### #memberships
+
+```ruby
+#memberships()
 ```
 
 ### #reconnect!

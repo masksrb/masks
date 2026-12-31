@@ -137,6 +137,10 @@ module Masks
 
         connect(return_to: "https://app.test/auth/handshake/callback", redirect_uris: [ CALLBACK, "https://app.test/auth/callback" ])
         assert_match(/name="hid"/, response.body)
+        assert_match(%r{also signs people in at https://app\.test,}, response.body)
+
+        connect
+        assert_no_match(/also signs people in/, response.body)
 
         connect(redirect_uris: [ CALLBACK, "https://test/auth/callback" ])
         assert_no_match(/name="hid"/, response.body)
@@ -369,6 +373,36 @@ module Masks
         perform_enqueued_jobs { delete "/login" }
 
         assert_equal %w[acme.app.test globex.app.test], told.sort
+      end
+
+      test "signing out also tells the address above the organizations when the session signed in there" do
+        app = connected!(backchannel_logout_uri: LOGOUT, redirect_uris: [ CALLBACK, "https://app.test/auth/callback" ])
+
+        sign_in_as(@ada)
+        authorize(client_id: app["client_id"], scope: "openid", redirect_uri: "https://app.test/auth/callback")
+        consent! if awaiting_consent?
+        tokens(app, redirect_uri: "https://app.test/auth/callback")
+
+        told = []
+        stub_request(:post, %r{\Ahttps://[a-z.]*app\.test/logout/backchannel\z}).to_return do |request|
+          told << request.uri.host
+          { status: 200 }
+        end
+
+        perform_enqueued_jobs { delete "/login" }
+
+        assert_equal %w[app.test], told
+      end
+
+      test "a connection with no address above its organizations tells nobody there" do
+        app = connected!(backchannel_logout_uri: LOGOUT)
+
+        within do
+          client = Client.find_by!(client_id: app["client_id"])
+
+          assert_nil client.logout_address(above: true)
+          assert_equal "https://acme.app.test/logout/backchannel", client.logout_address("acme")
+        end
       end
 
       test "a logout address may hold the pattern only as the first label of the app's own host" do

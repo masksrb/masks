@@ -7,7 +7,7 @@ module Masks
         job.gave_up!(error)
       end
 
-      def perform(client_id:, subject:, sid:, origin:, actor: nil, organization: nil)
+      def perform(client_id:, subject:, sid:, origin:, actor: nil, organization: nil, above: false)
         client = Client.active.find_by(client_id: client_id)
 
         return if client.nil? || !client.notified_on_logout?
@@ -17,7 +17,8 @@ module Masks
         BackchannelLogout.deliver!(
           client,
           issuer.logout_token(client: client, subject: subject, sid: sid),
-          organization: organization
+          organization: organization,
+          above: above
         )
       end
 

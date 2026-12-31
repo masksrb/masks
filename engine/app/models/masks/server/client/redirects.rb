@@ -63,11 +63,19 @@ module Masks
           backchannel_logout_uri.present?
         end
 
-        def logout_address(organization = nil)
+        def logout_address(organization = nil, above: false)
           return backchannel_logout_uri unless Addressing.pattern?(backchannel_logout_uri)
-          return nil unless patterned? && Organization.active.exists?(key: organization.to_s)
+          return nil unless patterned?
+          return (Addressing.above(backchannel_logout_uri) if front_door?) if above
+          return nil unless Organization.active.exists?(key: organization.to_s)
 
           Addressing.fill(backchannel_logout_uri, organization)
+        end
+
+        def front_door?
+          above = Array(resources).select { |value| Addressing.usable?(value) }.map { |value| Addressing.above(value)[%r{\Ahttps?://[^/?#]+}] }
+
+          above.any? && Array(redirect_uris).any? { |uri| above.include?(uri.to_s[%r{\Ahttps?://[^/?#]+}]) }
         end
 
         private

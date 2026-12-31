@@ -8,7 +8,7 @@ module Masks
       IDENTITY = [
         "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant",
         "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION,
-        Masks::Client::Claims::ORGANIZATIONS, Masks::Client::Claims::INVITATIONS
+        Masks::Client::Claims::ORGANIZATIONS
       ].freeze
 
       def self.local_path(value)
@@ -75,7 +75,7 @@ module Masks
       def store(tokens, identity: nil)
         kept = tokens.to_h.except("id_token")
         kept.delete("token_type") if kept["token_type"] == "Bearer"
-        kept["identity"] = identity&.slice(*IDENTITY) || held["identity"]
+        kept["identity"] = (remembered(identity) if identity) || held["identity"]
         kept["signed_in_at"] = held["signed_in_at"] || Cache.now
         kept[ISSUED_BY] = issuer
 
@@ -90,6 +90,10 @@ module Masks
         @held = {}
         @tokens = nil
         @masked = nil
+      end
+
+      def memberships
+        Masks::Client::Claims.new(tokens ? session.userinfo(tokens).to_h : {})
       end
 
       def masked
@@ -244,6 +248,12 @@ module Masks
           nil
         end
 
+        def remembered(identity)
+          kept = identity.slice(*IDENTITY)
+
+          config.front_door?(request) ? kept.except(Masks::Client::Claims::ORGANIZATIONS) : kept
+        end
+
         def member_here?(read)
           asked = config.organization_for(request).to_s
           held = read.dig("identity", Masks::Client::Claims::ORGANIZATION)
@@ -273,7 +283,7 @@ module Masks
 
           return nil if profile.empty? || profile["sub"].to_s != known["sub"].to_s
 
-          known.merge(profile.slice(*IDENTITY))
+          known.merge(remembered(profile))
         end
 
         def renewal(spent)

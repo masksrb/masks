@@ -7,6 +7,7 @@ fr:
       title_again: "Reconnecter %{name} ?"
       runs_at: "%{name} fonctionne à %{origin}."
       every_organization: "Elle répond à une adresse pour chaque organisation, et cette connexion les couvre toutes, y compris celles ajoutées plus tard."
+      above: "Elle connecte aussi les personnes à l’adresse %{origin}, avant qu’elles choisissent une organisation."
       lede_html: "Les gens pourront se connecter à <strong>%{name}</strong> avec leur compte %{tenant}. Pour l’instant, vous seul y avez accès, et vous choisissez plus tard qui d’autre peut entrer."
       lede_again_html: "<strong>%{name}</strong> est déjà connectée à %{tenant}. La reconnecter la configure à nouveau. Pour l’instant, vous seul y avez accès, et vous choisissez plus tard qui d’autre peut entrer."
       stops_working: "La connexion actuelle de %{name} cesse de fonctionner."

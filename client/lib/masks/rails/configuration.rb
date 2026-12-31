@@ -86,7 +86,9 @@ module Masks
       def front_door?(request)
         held = front_door_for(request)
 
-        held.present? && held == request.base_url
+        held.present? && URI.parse(held).host.to_s.casecmp?(request.host.to_s)
+      rescue URI::InvalidURIError
+        false
       end
 
       def scope_at(request)
