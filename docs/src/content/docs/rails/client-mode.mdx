@@ -298,6 +298,10 @@ Masks::Rails.configure do |config|
 end
 ```
 
+When `config.organization` names an organization for a request, a session that signed in to another
+organization is signed out for that request. An app that serves each organization at its own host
+from one issuer relies on this to keep their sessions apart.
+
 | Method                                    |                                                                                                  |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `masked.organization`                     | The organization signed in to, with its `id`, `key`, `name`, and `role`. `nil` if there is none. |

@@ -239,9 +239,19 @@ module Masks
         def issued_here(read)
           return nil unless read.is_a?(Hash)
 
-          read if ActiveSupport::SecurityUtils.secure_compare(read[ISSUED_BY].to_s, issuer)
+          read if ActiveSupport::SecurityUtils.secure_compare(read[ISSUED_BY].to_s, issuer) && member_here?(read)
         rescue Configuration::Unconfigured
           nil
+        end
+
+        def member_here?(read)
+          asked = config.organization_for(request).to_s
+
+          return true if asked.empty?
+
+          held = read.dig("identity", Masks::Client::Claims::ORGANIZATION)
+
+          held.is_a?(Hash) && [ held["key"], held["id"] ].compact.map(&:to_s).include?(asked)
         end
 
         def departed?

@@ -40,6 +40,33 @@ class OrganizationTest < EngineIntegrationTest
     assert_equal "globex", URI.decode_www_form(URI.parse(response.location).query).to_h["organization"]
   end
 
+  test "a sign-in for one organization is nobody where the app asks for another" do
+    configure!(issuer: ->(_request) { TestIssuer.current.url_for("pool") },
+               organization: ->(request) { request.host.split(".").first })
+    CREDENTIALS.connect!("acme.app.test")
+    issuer.role = "owner"
+    connect!
+
+    get "/auth", headers: host
+    landed = issuer.authorize!(response.location)
+    get "/auth/callback?code=#{landed[:code]}&state=#{landed[:state]}", headers: host
+
+    assert_equal [ SUBDOMAIN ], landed[:query]["organization"]
+    assert_equal true, account["signed_in"]
+    assert_equal SUBDOMAIN, account.dig("organization", "key")
+
+    elsewhere = { "HTTP_HOST" => "acme.app.test" }
+
+    get "/auth/session", headers: elsewhere.merge("HTTP_ACCEPT" => "application/json")
+
+    assert_not_equal true, json["signed_in"], "one issuer serves both, so only the organization tells them apart"
+
+    delete "/auth/handshake", headers: elsewhere
+
+    assert CREDENTIALS["acme.app.test"]
+    assert_equal true, account["signed_in"]
+  end
+
   test "the account names the organization and the role held in it" do
     issuer.role = "owner"
     signed_in_to("acme")
