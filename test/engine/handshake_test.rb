@@ -229,6 +229,25 @@ class HandshakeTest < EngineIntegrationTest
     assert CREDENTIALS[HOST].present?
   end
 
+  test "a sign-in at one tenant is nobody at another tenant's host" do
+    sign_in!
+    CREDENTIALS.connect!("acme.app.test")
+
+    elsewhere = { "HTTP_HOST" => "acme.app.test" }
+
+    get "/auth/session", headers: elsewhere.merge("HTTP_ACCEPT" => "application/json")
+
+    assert_not_equal true, json["signed_in"], "the cookies of demo's sign-in must not sign anybody in at acme"
+
+    delete "/auth/handshake", headers: elsewhere
+
+    assert CREDENTIALS["acme.app.test"], "somebody who manages demo must not be able to disconnect acme"
+
+    get "/auth/session", headers: host.merge("HTTP_ACCEPT" => "application/json")
+
+    assert_equal true, json["signed_in"], "the attempt costs demo nothing"
+  end
+
   test "an app whose store cannot forget is not offered a button that would fail" do
     configure!(forget: nil)
     sign_in!

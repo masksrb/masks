@@ -4,6 +4,7 @@ module Masks
       REQUESTS = "masks_requests".freeze
       HANDSHAKES = "masks_handshakes".freeze
       FAREWELLS = "masks_farewells".freeze
+      ISSUED_BY = "iss".freeze
       IDENTITY = [
         "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant",
         "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION,
@@ -57,7 +58,7 @@ module Masks
       end
 
       def held
-        @held ||= cookies.read || {}
+        @held ||= issued_here(cookies.read) || {}
       end
 
       def tokens
@@ -76,6 +77,7 @@ module Masks
         kept.delete("token_type") if kept["token_type"] == "Bearer"
         kept["identity"] = identity&.slice(*IDENTITY) || held["identity"]
         kept["signed_in_at"] = held["signed_in_at"] || Cache.now
+        kept[ISSUED_BY] = issuer
 
         cookies.write(kept.compact)
         @held = kept.compact
@@ -232,6 +234,14 @@ module Masks
 
         def tracker(key)
           Masks::Client::Tracker.new(Masks::Client::Stores::Session.new(request.session, key))
+        end
+
+        def issued_here(read)
+          return nil unless read.is_a?(Hash)
+
+          read if ActiveSupport::SecurityUtils.secure_compare(read[ISSUED_BY].to_s, issuer)
+        rescue Configuration::Unconfigured
+          nil
         end
 
         def departed?
