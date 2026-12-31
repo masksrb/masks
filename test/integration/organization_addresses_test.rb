@@ -101,7 +101,7 @@ module Masks
           "https://{organization}.{organization}.test/mcp",
           "https://x{organization}.app.test/mcp",
           "https://app.test/{organization}/mcp",
-          "https://{organisation}.app.test/mcp",
+          "https://{org}.app.test/mcp",
           "https://{organization}/mcp"
         ].each do |resource|
           connect(resource: resource)
