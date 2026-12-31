@@ -56,6 +56,18 @@ module Masks
 
           organization(Client.patterns, address)
         end
+
+        def fronts?(address)
+          return false if address.blank? || pattern?(address)
+
+          Client.patterns.any? { |pattern| above(pattern) == address.to_s }
+        end
+
+        def reached(held, address)
+          return nil if address.blank? || pattern?(address)
+
+          organization(Client.patterns.select { |pattern| Array(held).include?(above(pattern)) }, address)
+        end
       end
     end
   end

@@ -338,6 +338,39 @@ scope  openid profile memberships
 
 Both lists come from userinfo only, so they are current each time the app asks.
 
+### Signing in once for every organization
+
+An app that signs in at the address above the organizations gets a token for each organization
+with no second sign-in. For the pattern `https://{organization}.app.example.com/api`, that
+address is `https://app.example.com/api`.
+
+1. Sign the person in with that address as the resource:
+
+   ```
+   scope     openid profile offline_access memberships things:read
+   resource  https://app.example.com/api
+   ```
+
+2. Trade the refresh token for a token at one organization's address:
+
+   ```
+   grant_type     refresh_token
+   refresh_token  …
+   resource       https://acme.app.example.com/api
+   ```
+
+The token names `acme` in `org` and is made out to that address. The new refresh token still
+reaches each of the person's organizations.
+
+masks answers `invalid_target` and keeps the refresh token valid when:
+
+- The person is not a member of the organization.
+- The organization has a sign-in policy or a provider of its own. Sign the person in at that
+  organization's address.
+- The request names two organizations.
+
+A refresh token from a sign-in at one organization's address reaches that organization only.
+
 ### Rails
 
 `Masks::Rails` reads both claims. It limits pages and APIs to members in a role. See

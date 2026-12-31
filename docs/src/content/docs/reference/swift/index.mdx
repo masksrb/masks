@@ -233,6 +233,19 @@ tied at the next refresh, and the person does not sign in again:
 try await session.adoptDPoP()
 ```
 
+## Reaching an organization
+
+`reach` trades the session's refresh token for a token at another address, with no page. Use it
+after a sign-in at the address above an app's organizations. See
+[signing in once for every organization](/build/organizations/#signing-in-once-for-every-organization).
+
+```swift
+try await session.reach(URL(string: "https://acme.app.example.com/api")!)
+```
+
+It throws `tokenRefused` when masks does not allow it. The person stays signed in at the address
+they had.
+
 ## Adding a scope
 
 `gain` adds scopes and keeps the person signed in. It asks for Face ID when the app can

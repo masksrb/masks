@@ -9,6 +9,7 @@ module Masks
 
       LOGOUT = "https://{organization}.app.test/logout/backchannel".freeze
       RESOURCE = "https://{organization}.app.test/mcp".freeze
+      ABOVE = "https://app.test/mcp".freeze
       CALLBACK = "https://{organization}.app.test/auth/callback".freeze
       RETURN_TO = "https://acme.app.test/auth/handshake/callback".freeze
       SCOPE = "openid profile email offline_access things:read".freeze
@@ -238,6 +239,107 @@ module Masks
         gone = token(grant_type: "refresh_token", refresh_token: held["refresh_token"], client_id: agent["client_id"],
                      client_secret: agent["client_secret"])
         assert_equal "invalid_grant", gone["error"]
+      end
+
+      def above_all(agent, as: @ada)
+        sign_in_as(as)
+        authorize(client_id: agent["client_id"], scope: SCOPE, resource: ABOVE)
+        consent! if awaiting_consent?
+
+        tokens(agent, redirect_uri: OidcFlow::REDIRECT_URI)
+      end
+
+      def reach(agent, held, key)
+        token(grant_type: "refresh_token", refresh_token: held["refresh_token"], client_id: agent["client_id"],
+              client_secret: agent["client_secret"], resource: at(key))
+      end
+
+      test "a grant made at the address above the organizations reaches each organization its person belongs to" do
+        connected!
+        agent = register(scope: SCOPE)
+        within { @globex.memberships.create!(actor: @ada, role: "member") }
+
+        held = above_all(agent)
+
+        assert_equal ABOVE, claims_in(held["access_token"])["aud"]
+        assert_nil claims_in(held["access_token"])["org"]
+
+        first = reach(agent, held, "acme")
+
+        assert_equal at("acme"), claims_in(first["access_token"])["aud"]
+        assert_equal "acme", claims_in(first["access_token"]).dig("org", "key")
+        assert_equal "owner", claims_in(first["access_token"]).dig("org", "role")
+
+        second = reach(agent, first, "globex")
+
+        assert_equal at("globex"), claims_in(second["access_token"])["aud"]
+        assert_equal "globex", claims_in(second["access_token"]).dig("org", "key")
+      end
+
+      test "a grant made above the organizations reaches no organization its person is outside, and keeps its refresh token" do
+        connected!
+        agent = register(scope: SCOPE)
+
+        held = above_all(agent)
+        refused = reach(agent, held, "globex")
+
+        assert_equal "invalid_target", refused["error"]
+        assert_match(/not a member of Globex/, refused["error_description"])
+
+        within { @globex.memberships.create!(actor: @ada, role: "member") }
+
+        assert_equal "globex", claims_in(reach(agent, held, "globex")["access_token"]).dig("org", "key")
+      end
+
+      test "a grant made above the organizations stops reaching one when its person is removed" do
+        connected!
+        agent = register(scope: SCOPE)
+
+        held = reach(agent, above_all(agent), "acme")
+        within { @acme.memberships.find_by!(actor: @ada).delete }
+
+        assert_equal "invalid_target", reach(agent, held, "acme")["error"]
+      end
+
+      test "a grant made above the organizations reaches one organization in a token, and no organization with sign-in rules of its own" do
+        connected!
+        agent = register(scope: SCOPE)
+        within { @globex.memberships.create!(actor: @ada, role: "member") }
+
+        held = above_all(agent)
+        both = token(grant_type: "refresh_token", refresh_token: held["refresh_token"], client_id: agent["client_id"],
+                     client_secret: agent["client_secret"], resource: [ at("acme"), at("globex") ])
+
+        assert_equal "invalid_target", both["error"]
+
+        within { @acme.update!(sign_in_policy: SignInPolicy.create!(key: "acme-rules", name: "Acme rules")) }
+        ruled = reach(agent, held, "acme")
+
+        assert_equal "invalid_target", ruled["error"]
+        assert_match(/sign-in rules of its own/, ruled["error_description"])
+      end
+
+      test "a grant made at one organization's address reaches no other, even with the address above them beside it" do
+        connected!
+        agent = register(scope: SCOPE)
+        within { @globex.memberships.create!(actor: @ada, role: "member") }
+
+        sign_in_as(@ada)
+        authorize(client_id: agent["client_id"], scope: SCOPE, resource: [ at("acme"), ABOVE ])
+        consent! if awaiting_consent?
+        held = tokens(agent, redirect_uri: OidcFlow::REDIRECT_URI)
+
+        assert_equal "invalid_target", reach(agent, held, "globex")["error"]
+      end
+
+      test "an address above no connection's organizations is nobody's resource" do
+        connected!
+        agent = register(scope: SCOPE)
+
+        sign_in_as(@ada)
+        authorize(client_id: agent["client_id"], scope: SCOPE, resource: "https://other.test/mcp")
+
+        assert_response :bad_request
       end
 
       test "an address no organization holds is nobody's resource" do

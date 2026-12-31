@@ -124,7 +124,7 @@ module Masks
         value == client_id || resources.include?(value) ||
           (origin.present? && (value == origin || value.start_with?("#{origin}/"))) ||
           Client.approved_for(value).present? || Namespace.exists?(resource: value) ||
-          Addressing.served(value).present?
+          Addressing.served(value).present? || Addressing.fronts?(value)
       end
 
       def sector_identifier
