@@ -63,7 +63,7 @@ module Masks
       }.freeze
 
       validates :named_by, inclusion: { in: NAMES }, allow_nil: true
-      validates :accent_color, format: { with: ACCENT }, allow_nil: true
+      validates :accent_color, :background_color, format: { with: ACCENT }, allow_nil: true
       validates :key_rotation_days, numericality: { only_integer: true, in: 7..365 }, allow_nil: true
       validates :dynamic_registration, inclusion: { in: REGISTRATIONS }, allow_nil: true
       validates :signing_algorithm, inclusion: { in: SigningKey::TENANT_ALGORITHMS }
@@ -97,7 +97,7 @@ module Masks
       validate :a_manager_keeps_a_way_in, if: -> { persisted? && sign_in_policy_id_changed? && sign_in_policy_id.present? }
       validate :custom_host_is_proven, if: -> { custom_host.present? && will_save_change_to_custom_host? }
 
-      normalizes :accent_color, with: ->(value) { value.to_s.strip.downcase.presence }
+      normalizes :accent_color, :background_color, with: ->(value) { value.to_s.strip.downcase.presence }
       normalizes :custom_host, with: ->(value) { value.to_s.strip.downcase.delete_suffix(".").presence }
 
       scope :active, -> { where(archived_at: nil) }
@@ -450,6 +450,10 @@ module Masks
 
       def accent
         accent_color if accent_color.to_s.match?(ACCENT)
+      end
+
+      def background
+        background_color if background_color.to_s.match?(ACCENT)
       end
 
       def destroy

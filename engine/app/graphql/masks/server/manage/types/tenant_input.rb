@@ -32,6 +32,9 @@ module Masks
           argument :accent_color, String, required: false,
                    description: "A color such as #3355aa for buttons and headings on sign-in and account pages. Empty goes back to masks' own."
 
+          argument :background_color, String, required: false,
+                   description: "A color such as #3355aa for the page behind the sheet on sign-in and account pages, in light mode and dark mode. Empty goes back to the accent color."
+
           argument :key_rotation_days, Integer, required: false,
                    description: "Days between scheduled signing key rotations, from 7 to 365. Zero leaves rotation to a manager."
 
