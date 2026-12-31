@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.31.0](https://github.com/masksrb/masks/compare/server-v0.30.0...server-v0.31.0) (2026-12-31)
+
+
+### Features
+
+* **server:** a tenant can set a background color for its pages ([561fa41](https://github.com/masksrb/masks/commit/561fa4196a1ea092b0e7bd04f5180c25d9680b65))
+
+
+### Fixes
+
+* **server:** the image leaves out the copy of debug that ships with Ruby ([e089b10](https://github.com/masksrb/masks/commit/e089b105a9694e55a6d5661707a03d7a6001d87d))
+
 ## [0.30.0](https://github.com/masksrb/masks/compare/server-v0.29.3...server-v0.30.0) (2026-12-30)
 
 

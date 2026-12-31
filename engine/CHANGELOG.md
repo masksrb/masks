@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.31.0](https://github.com/masksrb/masks/compare/masks-server-v0.30.0...masks-server-v0.31.0) (2026-12-31)
+
+
+### Features
+
+* an app with an address for each organization gets a front door, machines, and logout for each one ([fc288b0](https://github.com/masksrb/masks/commit/fc288b085d5841d5780df010f2ca4ceb707f12fd)), refs [#324](https://github.com/masksrb/masks/issues/324) [#325](https://github.com/masksrb/masks/issues/325)
+* **server:** a tenant can be created while masks runs, and claiming can be turned off ([524e05c](https://github.com/masksrb/masks/commit/524e05c494c309f1a8a070eca068dfad7d9c14b4))
+* **server:** a tenant can set a background color for its pages ([561fa41](https://github.com/masksrb/masks/commit/561fa4196a1ea092b0e7bd04f5180c25d9680b65))
+* **server:** a theme named _all.css applies to every tenant ([97ea4dd](https://github.com/masksrb/masks/commit/97ea4dd668c2a6eb313f6fae078ae79e9bae5006))
+* **server:** one connection serves every organization at an address of its own ([de7b00d](https://github.com/masksrb/masks/commit/de7b00dc509bf7ac63f2a5d97922da4ed2ffe771))
+
+
+### Fixes
+
+* **server:** the background color column is wide on MySQL ([0ee7c1e](https://github.com/masksrb/masks/commit/0ee7c1e108353b82e2d6b20fd4205851c789545c))
+* signing out reaches an app's front door, and the front door reads memberships fresh ([576af6d](https://github.com/masksrb/masks/commit/576af6d201693af1dd07ed00cbb55ec768b4350c))
+
 ## [0.30.0](https://github.com/masksrb/masks/compare/masks-server-v0.29.3...masks-server-v0.30.0) (2026-12-30)
 
 
