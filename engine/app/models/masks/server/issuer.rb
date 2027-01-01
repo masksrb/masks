@@ -182,6 +182,7 @@ module Masks
           "session_transfer_endpoint" => "#{url}/session_transfer",
           "approval_key_endpoint" => "#{url}/approval_keys",
           "signup_endpoint" => "#{url}/signup",
+          "organization_endpoint" => "#{url}/organizations",
           "introspection_endpoint" => "#{url}/introspect",
           "end_session_endpoint" => "#{url}/logout",
           "frontchannel_logout_supported" => false,

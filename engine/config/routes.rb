@@ -115,6 +115,7 @@ Masks::Server::Engine.routes.draw do
   post "/session_transfer", to: "session_transfers#create"
   post "/approval_keys", to: "approval_keys#create"
   post "/signup", to: "signups#create"
+  post "/organizations", to: "organizations#create"
   post "/introspect", to: "introspections#create"
   match "/userinfo", to: "userinfo#show", via: %i[get post]
 

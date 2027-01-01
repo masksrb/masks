@@ -31,6 +31,58 @@ In `/manage`, each change needs one of the [manage roles](/build/security/#manag
 4. Add the customer's own owner as a member in the `owner` role.
 5. Once they accept, remove yourself if you want to.
 
+### From an app
+
+An app's server can create an organization for a person who is signed in to the app. The app posts
+to `/organizations` with its client credentials:
+
+```http
+POST /organizations
+Content-Type: application/x-www-form-urlencoded
+
+client_id=…&client_secret=…&key=acme&name=Acme&owner=…
+```
+
+| Field   |                                                                    |
+| ------- | ------------------------------------------------------------------ |
+| `key`   | The organization's key. Required.                                  |
+| `name`  | Its name. Defaults to the key.                                     |
+| `owner` | The subject of the person who owns it, as the app's tokens name it. |
+
+masks creates the organization and makes the person its owner:
+
+```json
+{ "organization": { "id": "…", "key": "acme", "name": "Acme" }, "owner": "…" }
+```
+
+The client needs the `masks:organizations` scope, which only an owner grants in `/manage`. A public
+client and a dynamically registered client never hold it. A client without the scope answers `403`
+with `unauthorized_client`. The discovery document names the endpoint as `organization_endpoint`.
+
+A refusal answers `400` with `invalid_request` and a `refusals` list:
+
+| Reason          | Field   |
+| --------------- | ------- |
+| `missing-key`   | `key`   |
+| `invalid-key`   | `key`   |
+| `taken-key`     | `key`   |
+| `missing-owner` | `owner` |
+| `unknown-owner` | `owner` |
+| `refused-owner` | `owner` |
+
+`MASKS_ORGANIZATION_LIMIT` bounds how many organizations one client creates a minute.
+
+```ruby
+founded = session.found_organization(key: "acme", name: "Acme", owner: tokens.subject)
+founded.key
+```
+
+A Rails app that connects with the handshake asks for the scope with `config.own_scope`:
+
+```ruby
+Masks::Rails.configure { |config| config.own_scope = %w[masks:organizations] }
+```
+
 ### Roles
 
 A role is a word that the member's tokens carry.

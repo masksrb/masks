@@ -604,6 +604,7 @@ Inherits `StandardError`.
 | `enrolled` | R |
 | `exchanges` | R |
 | `foreign_uri` | RW |
+| `founded` | R |
 | `grants` | R |
 | `handshakes` | R |
 | `initial` | R |
@@ -611,6 +612,7 @@ Inherits `StandardError`.
 | `kid` | R |
 | `lifetime` | RW |
 | `nonce` | RW |
+| `owners` | R |
 | `pending` | RW |
 | `people` | R |
 | `photo` | RW |
@@ -761,6 +763,43 @@ Inherits `Masks::Client::Error`.
 ::of(key, *values)
 ```
 
+## Masks::Client::Founded
+
+| Attribute | Access |
+| --- | --- |
+| `organization` | R |
+| `owner` | R |
+
+### ::created
+
+```ruby
+::created(body)
+```
+
+### ::new
+
+```ruby
+::new(body)
+```
+
+### #key
+
+```ruby
+#key()
+```
+
+### #name
+
+```ruby
+#name()
+```
+
+### #to_h
+
+```ruby
+#to_h()
+```
+
 ## Masks::Client::HTTP
 
 | Constant | Value |
@@ -770,124 +809,124 @@ Inherits `Masks::Client::Error`.
 | `READ_LIMIT` | `1 << 20` |
 | `FETCH_LIMIT` | `8 << 20` |
 
-### ::checked
+### #checked
 
 ```ruby
-::checked(uri)
+#checked(uri)
 ```
 
-### ::decoded
+### #decoded
 
 ```ruby
-::decoded(response)
+#decoded(response)
 ```
 
-### ::default_headers
+### #default_headers
 
 ```ruby
-::default_headers()
+#default_headers()
 ```
 
-### ::delete
+### #delete
 
 ```ruby
-::delete(url, headers = {})
+#delete(url, headers = {})
 ```
 
-### ::delete_form
+### #delete_form
 
 ```ruby
-::delete_form(url, form, headers = {})
+#delete_form(url, form, headers = {})
 ```
 
-### ::deliver
+### #deliver
 
 ```ruby
-::deliver(request, limit: READ_LIMIT)
+#deliver(request, limit: READ_LIMIT)
 ```
 
-### ::encoded
+### #encoded
 
 ```ruby
-::encoded(verb, url, form, headers)
+#encoded(verb, url, form, headers)
 ```
 
-### ::fetch
+### #fetch
 
 ```ruby
-::fetch(url, headers = {})
+#fetch(url, headers = {})
 ```
 
-### ::form_request
+### #form_request
 
 ```ruby
-::form_request(verb, url, form, headers)
+#form_request(verb, url, form, headers)
 ```
 
-### ::get
+### #get
 
 ```ruby
-::get(url, headers = {})
+#get(url, headers = {})
 ```
 
-### ::json
+### #json
 
 ```ruby
-::json(verb, url, body, headers)
+#json(verb, url, body, headers)
 ```
 
-### ::limited
+### #limited
 
 ```ruby
-::limited(http, request, limit)
+#limited(http, request, limit)
 ```
 
-### ::loopback?
+### #loopback?
 
 ```ruby
-::loopback?(host)
+#loopback?(host)
 ```
 
-### ::origin
+### #origin
 
 ```ruby
-::origin(response)
+#origin(response)
 ```
 
-### ::parse
+### #parse
 
 ```ruby
-::parse(response)
+#parse(response)
 ```
 
-### ::post_form
+### #post_form
 
 ```ruby
-::post_form(url, form, headers = {})
+#post_form(url, form, headers = {})
 ```
 
-### ::post_json
+### #post_json
 
 ```ruby
-::post_json(url, body, headers = {})
+#post_json(url, body, headers = {})
 ```
 
-### ::put_json
+### #put_json
 
 ```ruby
-::put_json(url, body, headers = {})
+#put_json(url, body, headers = {})
 ```
 
-### ::refused_with
+### #refused_with
 
 ```ruby
-::refused_with(body, response)
+#refused_with(body, response)
 ```
 
-### ::request
+### #request
 
 ```ruby
-::request(request)
+#request(request)
 ```
 
 ## Masks::Client::Handshake
@@ -1769,6 +1808,12 @@ Inherits `Masks::Client::Error`.
 
 ```ruby
 #exchange(subject_token, scope: nil, resource: nil, lifetime: nil, requested_token_type: nil, audience: nil, subject_token_type: Tokens::ACCESS_TOKEN, actor_token: nil, actor_token_type: Tokens::ACCESS_TOKEN)
+```
+
+### #found_organization
+
+```ruby
+#found_organization(key:, owner:, name: nil)
 ```
 
 ### #identity

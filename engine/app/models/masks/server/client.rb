@@ -171,6 +171,10 @@ module Masks
         !public? && !archived? && approved? && unattended_scopes.include?(Scopes::SIGNUP)
       end
 
+      def founds_organizations?
+        !public? && !archived? && approved? && unattended_scopes.include?(Scopes::ORGANIZATIONS)
+      end
+
       def scope_list
         Scopes.union(required_scopes, offered_scopes)
       end

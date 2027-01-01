@@ -17,6 +17,7 @@ module Masks
       SCIM = "masks:scim".freeze
       SIGNALS = "masks:signals".freeze
       SIGNUP = "masks:signup".freeze
+      ORGANIZATIONS = "masks:organizations".freeze
       APPROVE = "masks:approve".freeze
       DELEGATE = "masks:delegate:".freeze
 
@@ -37,6 +38,7 @@ module Masks
         SCIM => "scim",
         SIGNALS => "signals",
         SIGNUP => "signup",
+        ORGANIZATIONS => "organizations",
         APPROVE => "approve"
       }.freeze
 
