@@ -133,6 +133,71 @@ module Masks
                      JSON.parse(response.body)["orgs"]
       end
 
+      test "an app that asks for memberships is given the list with no organization chosen" do
+        front = register(client_name: "Front door", scope: "openid profile memberships")
+        join(@acme, "owner")
+        join(@globex)
+        umbrella = organization("umbrella", "Umbrella")
+        within { umbrella.memberships.create!(actor: @actor, role: "member", pending: true) }
+        gone = organization("initech", "Initech")
+        within { gone.memberships.create!(actor: @actor, role: "member", pending: true) }
+        within { gone.archive! }
+
+        sign_in_as(@actor)
+        authorize(client_id: front["client_id"], scope: "openid profile memberships")
+        consent! if awaiting_consent?
+
+        assert_nil auth_data, "nobody is asked to pick an organization"
+
+        held = token(grant_type: "authorization_code", code: code_from, redirect_uri: OidcFlow::REDIRECT_URI,
+                     code_verifier: verifier, client_id: front["client_id"], client_secret: front["client_secret"])
+
+        assert_nil claims_in(held["access_token"])["org"]
+
+        get "/userinfo", headers: { "Authorization" => "Bearer #{held['access_token']}" }
+        body = JSON.parse(response.body)
+
+        assert_equal %w[acme globex], body["orgs"].pluck("key")
+        assert_equal %w[owner member], body["orgs"].pluck("role")
+        assert_equal [ "umbrella" ], body["org_invitations"].pluck("key")
+        assert_equal "Umbrella", body["org_invitations"].first["name"]
+        assert_operator body["org_invitations"].first["expires_at"], :>, Time.current.to_i
+      end
+
+      test "a person in no organization signs in for memberships and gets empty lists" do
+        front = register(client_name: "Front door", scope: "openid profile memberships")
+
+        sign_in_as(@actor)
+        authorize(client_id: front["client_id"], scope: "openid profile memberships")
+        consent! if awaiting_consent?
+
+        held = token(grant_type: "authorization_code", code: code_from, redirect_uri: OidcFlow::REDIRECT_URI,
+                     code_verifier: verifier, client_id: front["client_id"], client_secret: front["client_secret"])
+
+        get "/userinfo", headers: { "Authorization" => "Bearer #{held['access_token']}" }
+        body = JSON.parse(response.body)
+
+        assert_equal [], body["orgs"]
+        assert_equal [], body["org_invitations"]
+      end
+
+      test "an account that holds no scope of its own may still grant memberships" do
+        narrow = create_actor(nickname: "narrow", email: "narrow@probe.example.com", scopes: "openid")
+        front = register(client_name: "Front door", scope: "openid memberships")
+        join(@acme, actor: narrow)
+
+        sign_in_as(narrow)
+        authorize(client_id: front["client_id"], scope: "openid memberships")
+        consent! if awaiting_consent?
+
+        held = token(grant_type: "authorization_code", code: code_from, redirect_uri: OidcFlow::REDIRECT_URI,
+                     code_verifier: verifier, client_id: front["client_id"], client_secret: front["client_secret"])
+
+        get "/userinfo", headers: { "Authorization" => "Bearer #{held['access_token']}" }
+
+        assert_equal [ "acme" ], JSON.parse(response.body)["orgs"].pluck("key")
+      end
+
       test "an app without the organization scope is not told which organizations a person joined" do
         join(@acme)
 

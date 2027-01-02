@@ -31,6 +31,58 @@ In `/manage`, each change needs one of the [manage roles](/build/security/#manag
 4. Add the customer's own owner as a member in the `owner` role.
 5. Once they accept, remove yourself if you want to.
 
+### From an app
+
+An app's server can create an organization for a person who is signed in to the app. The app posts
+to `/organizations` with its client credentials:
+
+```http
+POST /organizations
+Content-Type: application/x-www-form-urlencoded
+
+client_id=…&client_secret=…&key=acme&name=Acme&owner=…
+```
+
+| Field   |                                                                    |
+| ------- | ------------------------------------------------------------------ |
+| `key`   | The organization's key. Required.                                  |
+| `name`  | Its name. Defaults to the key.                                     |
+| `owner` | The subject of the person who owns it, as the app's tokens name it. |
+
+masks creates the organization and makes the person its owner:
+
+```json
+{ "organization": { "id": "…", "key": "acme", "name": "Acme" }, "owner": "…" }
+```
+
+The client needs the `masks:organizations` scope, which only an owner grants in `/manage`. A public
+client and a dynamically registered client never hold it. A client without the scope answers `403`
+with `unauthorized_client`. The discovery document names the endpoint as `organization_endpoint`.
+
+A refusal answers `400` with `invalid_request` and a `refusals` list:
+
+| Reason          | Field   |
+| --------------- | ------- |
+| `missing-key`   | `key`   |
+| `invalid-key`   | `key`   |
+| `taken-key`     | `key`   |
+| `missing-owner` | `owner` |
+| `unknown-owner` | `owner` |
+| `refused-owner` | `owner` |
+
+`MASKS_ORGANIZATION_LIMIT` bounds how many organizations one client creates a minute.
+
+```ruby
+founded = session.found_organization(key: "acme", name: "Acme", owner: tokens.subject)
+founded.key
+```
+
+A Rails app that connects with the handshake asks for the scope with `config.own_scope`:
+
+```ruby
+Masks::Rails.configure { |config| config.own_scope = %w[masks:organizations] }
+```
+
 ### Roles
 
 A role is a word that the member's tokens carry.
@@ -179,6 +231,53 @@ A claim is a named value inside a token.
 - An app can name an organization without asking for the scope. The sign-in is then still limited to
   its members and still follows its sign-in policy.
 
+### An address for each organization
+
+An app can serve each organization at an address of its own and connect once. Its connection names
+a pattern, with `{organization}` as the first label of the host:
+
+```
+resource       https://{organization}.app.example.com/mcp
+redirect_uris  https://{organization}.app.example.com/auth/callback
+```
+
+| | |
+| --- | --- |
+| What fills the pattern | The key of an organization that is not archived. Every other part of the address must be equal. |
+| A new organization | Its address works at once. The connection does not change. |
+| Who may set a pattern | A connection that a manager approves. A client that registers itself may not hold one. |
+
+A token asked for at one of these addresses is for that organization:
+
+- The client sends `resource=https://acme.app.example.com/mcp`. It does not need the `organization`
+  scope or parameter. This is all an MCP client sends.
+- A person who is not a member of `acme` gets `access_denied`.
+- The token's `aud` is the address, and its `org` claim names `acme` and the role held in it.
+- A request that also names another organization, or the addresses of two organizations, is
+  refused with `invalid_target`.
+- A code or a refresh token for one organization's address makes no token for another's.
+
+The app still checks both `aud` and `org` on every request.
+
+The same rule holds for every other way a token is made:
+
+| Grant | At an organization's address |
+| --- | --- |
+| [Device sign-in](#device-sign-in) | The device sends `resource`. The person who approves it must be a member. |
+| Token exchange | The new token keeps the organization of its subject token. It reaches no other organization's address. |
+| Client credentials | Only a [machine enrolled](/build/features/#enrolling-a-machine) for that address gets a token. The app's own credentials get none. |
+
+A machine's token names no organization, because no person holds it. The app tells machines apart
+by `aud`. Once the organization is archived, its machines get no more tokens.
+
+The app can also be told when a person signs out. Its `backchannel_logout_uri` may hold the pattern:
+
+```
+backchannel_logout_uri  https://{organization}.app.example.com/auth/logout
+```
+
+masks then sends the logout token to the address of each organization the session signed in to.
+
 ### Switching and refreshing
 
 - To switch organizations, the app sends the person through `/authorize` again with another key.
@@ -249,7 +348,7 @@ roles through SCIM groups. See
 | Introspection | The organization the token was issued for. The role held now. | |
 
 - `org` appears when the token names an organization.
-- `orgs` appears when the token holds the `organization` scope.
+- `orgs` appears when the token holds the `organization` scope or the `memberships` scope.
 - Each entry in `orgs` has the same `id`, `key`, `name`, and `role` as `org`.
 - `orgs` lists only joined organizations. It leaves out open invitations and archived organizations.
 - Discovery lists both claims in `claims_supported`.
@@ -264,6 +363,65 @@ roles through SCIM groups. See
   ]
 }
 ```
+
+### Listing a person's organizations
+
+An app with a front door signs a person in before any organization is chosen. It asks for the
+`memberships` scope and leaves out `organization`:
+
+```
+scope  openid profile memberships
+```
+
+- Nobody is asked to pick an organization, and a person in none still signs in.
+- The tokens hold no `org` claim.
+- Userinfo holds `orgs`, and `org_invitations` for each invitation that is still open.
+- Every account may grant `memberships`, whatever its own scopes are.
+
+```json
+{
+  "sub": "8f4c…",
+  "orgs": [{ "id": "5f0c…", "key": "acme", "name": "Acme", "role": "owner" }],
+  "org_invitations": [
+    { "id": "a21e…", "key": "globex", "name": "Globex", "role": "member", "expires_at": 1798848000 }
+  ]
+}
+```
+
+Both lists come from userinfo only, so they are current each time the app asks.
+
+### Signing in once for every organization
+
+An app that signs in at the address above the organizations gets a token for each organization
+with no second sign-in. For the pattern `https://{organization}.app.example.com/api`, that
+address is `https://app.example.com/api`.
+
+1. Sign the person in with that address as the resource:
+
+   ```
+   scope     openid profile offline_access memberships things:read
+   resource  https://app.example.com/api
+   ```
+
+2. Trade the refresh token for a token at one organization's address:
+
+   ```
+   grant_type     refresh_token
+   refresh_token  …
+   resource       https://acme.app.example.com/api
+   ```
+
+The token names `acme` in `org` and is made out to that address. The new refresh token still
+reaches each of the person's organizations.
+
+masks answers `invalid_target` and keeps the refresh token valid when:
+
+- The person is not a member of the organization.
+- The organization has a sign-in policy or a provider of its own. Sign the person in at that
+  organization's address.
+- The request names two organizations.
+
+A refresh token from a sign-in at one organization's address reaches that organization only.
 
 ### Rails
 

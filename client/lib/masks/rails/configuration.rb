@@ -11,12 +11,13 @@ module Masks
       PRIVILEGE_KEYS = %w[scope role organization].freeze
       OFFLINE_CLIENT = "offline".freeze
 
+      FRONT_DOOR_SCOPE = %w[openid profile email memberships].freeze
+
       attr_reader :privileges, :fake
       attr_accessor :scope, :namespace, :resource, :resource_scopes, :after_sign_in,
-                    :after_sign_out, :session_key, :sign_out_of_issuer, :parent_controller,
-                    :credentials_path, :authenticate_everything, :delegates, :offline
+                    :after_sign_out, :parent_controller, :delegates, :offline, :own_scope
       attr_writer :issuer, :redirect_uri, :name, :credentials, :store, :forget, :logged_out,
-                  :signed_in, :delegation_redirect_uri, :organization, :manages, :cache
+                  :signed_in, :delegation_redirect_uri, :organization, :organization_addresses, :front_door, :manages, :cache, :replay
 
       def initialize
         @scope = Masks::Client::Session::DEFAULT_SCOPE
@@ -24,11 +25,9 @@ module Masks
         @resource_scopes = []
         @after_sign_in = "/"
         @after_sign_out = "/"
-        @session_key = "masks"
-        @sign_out_of_issuer = false
         @parent_controller = "ActionController::Base"
-        @authenticate_everything = false
         @delegates = false
+        @own_scope = []
         @offline = %w[1 true].include?(ENV["MASKS_OFFLINE"].to_s.downcase)
       end
 
@@ -54,9 +53,7 @@ module Masks
       end
 
       def default_credentials
-        @default_credentials ||= Credentials.new(
-          credentials_path || ::Rails.root.join("config", "masks.json")
-        )
+        @default_credentials ||= Credentials.new(::Rails.root.join("config", "masks.json"))
       end
 
       def name_for(request)
@@ -80,7 +77,23 @@ module Masks
       end
 
       def resource_for(request)
-        resolve(@resource, request)
+        resolve(@resource, request) unless front_door?(request)
+      end
+
+      def front_door_for(request)
+        resolve(@front_door, request).to_s.chomp("/").presence
+      end
+
+      def front_door?(request)
+        held = front_door_for(request)
+
+        held.present? && URI.parse(held).host.to_s.casecmp?(request.host.to_s)
+      rescue URI::InvalidURIError
+        false
+      end
+
+      def scope_at(request)
+        front_door?(request) ? FRONT_DOOR_SCOPE : scope
       end
 
       def organization_for(request)
@@ -111,22 +124,18 @@ module Masks
       end
 
       def logged_out!(request, logout)
-        return unless @logged_out.respond_to?(:call)
-
-        @logged_out.arity == 1 ? @logged_out.call(logout) : @logged_out.call(request, logout)
+        hear(@logged_out, request, logout)
       end
 
       def signed_in!(request, masked)
-        return unless @signed_in.respond_to?(:call)
-
-        @signed_in.arity == 1 ? @signed_in.call(masked) : @signed_in.call(request, masked)
+        hear(@signed_in, request, masked)
       end
 
       def manages?(request, masked = nil)
         case @manages
         when Symbol, String then masked&.privilege?(@manages) || false
         when nil then false
-        else (@manages.arity == 1 ? @manages.call(request) : @manages.call(request, masked)) ? true : false
+        else @manages.call(*[ request, masked ].first(@manages.arity.abs.clamp(1, 2))) ? true : false
         end
       end
 
@@ -155,7 +164,7 @@ module Masks
           client_id: client_id_for(request),
           client_secret: client_secret_for(request),
           redirect_uri: redirect_uri_for(request),
-          scope: scope
+          scope: scope_at(request)
         )
       end
 
@@ -168,7 +177,7 @@ module Masks
           issuer: issuer_for(request),
           url: url,
           scopes: resource_scopes,
-          replay: Cache.new(cache)
+          replay: @replay || Cache.new(cache)
         )
       end
 
@@ -183,17 +192,32 @@ module Masks
       end
 
       def handshake_for(request)
+        resource = Array(resolve(@resource, request)).first ||
+          raise(Unconfigured, "Masks::Rails.config.resource is not set")
+        front = front_door_for(request)
+
         Masks::Client::Handshake.new(
           issuer_for(request),
           name: name_for(request),
-          resource: Array(resource_for(request)).first ||
-            raise(Unconfigured, "Masks::Rails.config.resource is not set"),
-          redirect_uris: [ redirect_uri_for(request), delegation_redirect_uri_for(request) ].compact.uniq,
+          resource: every_organization(resource, request),
+          redirect_uris: ([ redirect_uri_for(request), delegation_redirect_uri_for(request) ].compact.uniq
+            .map { |uri| every_organization(uri, request) } + [ ("#{front}#{routes.callback_path}" if front) ]).compact.uniq,
           return_to: return_to_for(request),
-          scope: approved_scope,
-          backchannel_logout_uri: backchannel_logout_uri_for(request),
-          post_logout_redirect_uri: post_logout_redirect_uri_for(request)
+          scope: front ? (approved_scope | FRONT_DOOR_SCOPE) : approved_scope,
+          backchannel_logout_uri: every_organization(backchannel_logout_uri_for(request), request),
+          post_logout_redirect_uri: every_organization(post_logout_redirect_uri_for(request), request)
         )
+      end
+
+      def every_organization(address, request)
+        return address if address.nil? || !resolve(@organization_addresses, request)
+        return address.to_s.sub(%r{\A(https?://)}, '\1{organization}.') if front_door?(request)
+
+        key = organization_for(request).to_s
+
+        return address if key.empty?
+
+        address.to_s.sub(%r{\A(https?://)#{Regexp.escape(key)}\.}, '\1{organization}.')
       end
 
       def privileges=(value)
@@ -220,7 +244,7 @@ module Masks
       def approved_scope
         delegated = delegates ? [ Masks::Client::Delegations::SCOPE ] : []
 
-        asked = (Array(scope) + privileges.values.flat_map(&:scopes)).uniq
+        asked = (Array(scope) + privileges.values.flat_map(&:scopes) + Array(own_scope)).uniq
         return asked + delegated if namespace.blank?
 
         outside = asked.reject { |name| name.to_s.start_with?(namespace) }
@@ -247,6 +271,12 @@ module Masks
 
         def routes
           Masks::Rails::Engine.routes.url_helpers
+        end
+
+        def hear(hook, request, about)
+          return unless hook.respond_to?(:call)
+
+          hook.arity == 1 ? hook.call(about) : hook.call(request, about)
         end
 
         def resolve(value, request)

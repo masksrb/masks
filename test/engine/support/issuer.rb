@@ -411,6 +411,7 @@ class TestIssuer
         "backchannel_logout_session_supported" => backchannel,
         "introspection_endpoint" => "#{url}/introspect",
         "signup_endpoint" => "#{url}/signup",
+        "organization_endpoint" => "#{url}/organizations",
         "avatar_endpoint" => "#{url}/avatars",
         "avatar_styles_supported" => %w[photo identicon initials],
         "avatar_sizes_supported" => [ 32, 64, 128, 256, 512 ],

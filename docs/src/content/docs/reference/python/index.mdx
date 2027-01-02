@@ -141,8 +141,7 @@ minute.
 
 ### Signing out
 
-A sign-out revokes the refresh token and clears the session. With `sign_out_of_issuer`, or
-`everywhere` in the request, the browser goes on to masks to end its session there. masks sends it
+A sign-out revokes the refresh token and clears the session. With `everywhere` in the request, the browser goes on to masks to end its session there. masks sends it
 back to `/auth/logout/return`, which sends it on to `after_sign_out`. That return works once, within
 an hour, and only in the browser that signed out.
 

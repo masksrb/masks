@@ -54,8 +54,9 @@ class EngineTest < ActiveSupport::TestCase
       config.privileges = overrides.fetch(:privileges, { owner: { role: "owner" }, read: %w[catalog:read] })
       config.after_sign_in = overrides.fetch(:after_sign_in, "/")
       config.after_sign_out = overrides.fetch(:after_sign_out, "/")
-      config.session_key = "masks"
       config.organization = overrides[:organization]
+      config.organization_addresses = overrides[:organization_addresses]
+      config.front_door = overrides[:front_door]
       config.cache = overrides.fetch(:cache) { ActiveSupport::Cache::MemoryStore.new }
     end
   end
@@ -127,8 +128,9 @@ class EngineIntegrationTest < ActionDispatch::IntegrationTest
       config.privileges = overrides.fetch(:privileges, { owner: { role: "owner" }, read: %w[catalog:read] })
       config.after_sign_in = overrides.fetch(:after_sign_in, "/")
       config.after_sign_out = overrides.fetch(:after_sign_out, "/")
-      config.session_key = "masks"
       config.organization = overrides[:organization]
+      config.organization_addresses = overrides[:organization_addresses]
+      config.front_door = overrides[:front_door]
       config.cache = overrides.fetch(:cache) { ActiveSupport::Cache::MemoryStore.new }
     end
   end

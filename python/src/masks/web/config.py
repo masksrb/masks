@@ -46,7 +46,6 @@ class Config:
     prefix: str = "/auth"
     after_sign_in: str = "/"
     after_sign_out: str = "/"
-    sign_out_of_issuer: bool = False
     manages: str | Callable[[Actor], bool] | None = None
     logged_out: Callable[[Logout], None] | None = None
     delegation_redirect_uri: Setting[str] = ""

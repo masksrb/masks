@@ -164,10 +164,11 @@ A role below `masks:manage` has these limits:
   reset the actor's second factors.
 
 - **It cannot give out manage access.** It cannot give an actor or a client any manage scope,
-  `masks:scim`, or `masks:signup`. It cannot issue a provisioning token for every account.
+  `masks:scim`, `masks:signup`, or `masks:organizations`. It cannot issue a provisioning token for every account.
   [✓][role-grant] [✓][role-provision] A token like that would reach managers through
   [SCIM](/build/sso-saml/#provisioning).
-- **It cannot change a client that can carry a manage scope, `masks:scim`, or `masks:signup`, or
+- **It cannot change a client that can carry a manage scope, `masks:scim`, `masks:signup`, or
+  `masks:organizations`, or
   that holds a manage role.** So it cannot point `/manage` at another address, or replace the secret
   of a client that manages masks. [✓][role-repoint]
 - **It cannot connect `/manage` in a new browser.** It can open `/manage` in a new browser once an

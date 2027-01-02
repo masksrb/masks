@@ -28,10 +28,6 @@ Masks::Rails.configure do |config|
   # config.credentials = ->(request) { Tenant.for(request).masks_credentials }
   # config.store = ->(request, registration) { Tenant.for(request).connect!(registration) }
 
-  # Signing out of this app does not sign you out of the issuer unless you say
-  # so. Leave it false and offer "sign out everywhere" as its own action.
-  # config.sign_out_of_issuer = false
-
   # The engine's pages inherit this, so a consumer's layout, helpers and
   # before_actions apply to them.
   # config.parent_controller = "ApplicationController"

@@ -119,9 +119,12 @@ module Masks
         value = resource.to_s
         origin = Current.origin.to_s
 
+        return false if Addressing.pattern?(value)
+
         value == client_id || resources.include?(value) ||
           (origin.present? && (value == origin || value.start_with?("#{origin}/"))) ||
-          Client.approved_for(value).present? || Namespace.exists?(resource: value)
+          Client.approved_for(value).present? || Namespace.exists?(resource: value) ||
+          Addressing.served(value).present? || Addressing.fronts?(value)
       end
 
       def sector_identifier
@@ -166,6 +169,10 @@ module Masks
 
       def signs_up?
         !public? && !archived? && approved? && unattended_scopes.include?(Scopes::SIGNUP)
+      end
+
+      def founds_organizations?
+        !public? && !archived? && approved? && unattended_scopes.include?(Scopes::ORGANIZATIONS)
       end
 
       def scope_list

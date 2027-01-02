@@ -24,6 +24,7 @@ module Masks
         IDENTITIES_CLAIM = "identities".freeze
         ORGANIZATIONS_CLAIM = "orgs".freeze
         GROUPS_CLAIM = "groups".freeze
+        INVITATIONS_CLAIM = "org_invitations".freeze
 
         def claims(scopes, subject:, requested: nil, origin: Current.origin)
           granted = Scopes.list(scopes)
@@ -40,7 +41,8 @@ module Masks
           end
 
           claims[IDENTITIES_CLAIM] = identities if granted.include?(Scopes::IDENTITIES) && subject == uuid
-          claims[ORGANIZATIONS_CLAIM] = organizations_held if granted.include?(Scopes::ORGANIZATION)
+          claims[ORGANIZATIONS_CLAIM] = organizations_held if granted.intersect?([ Scopes::ORGANIZATION, Scopes::MEMBERSHIPS ])
+          claims[INVITATIONS_CLAIM] = invitations_held if granted.include?(Scopes::MEMBERSHIPS)
           claims[GROUPS_CLAIM] = group_labels if granted.include?(Scopes::GROUPS)
 
           asked(requested).each do |claim|
@@ -52,6 +54,11 @@ module Masks
 
         def organizations_held
           memberships.live.map(&:claim)
+        end
+
+        def invitations_held
+          memberships.outstanding.joins(:organization).merge(Organization.active).includes(:organization)
+            .order("organizations.name").map { |invited| invited.claim.merge("expires_at" => invited.expires_at.to_i) }
         end
 
         def group_labels

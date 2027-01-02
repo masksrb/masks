@@ -44,6 +44,32 @@ module Masks
         assert_no_match "--signal:", response.body
       end
 
+      test "a background color fills the page in light mode and dark mode, and colors the browser's frame" do
+        within { @tenant.update!(accent_color: "#FFDD00", background_color: "#4A4BE2") }
+
+        get "/login"
+
+        assert_match(/\.auth-page \{\s+--field: #4a4be2;\s+--field-ink: #ffffff;\s+--seal: #ffffff;\s+--seal-ink: #4a4be2;/, response.body)
+        assert_select "meta[name='theme-color'][content='#4a4be2']"
+        assert_match "--signal: #806e00;", response.body, "buttons keep the accent color"
+
+        within { @tenant.update!(background_color: "") }
+        get "/login"
+
+        assert_select "meta[name='theme-color']", 0
+        assert_match "--field: #ffdd00;", response.body, "the page goes back to the accent color"
+      end
+
+      test "a background color that is not a hex color is refused, and one that skipped validation never reaches the page" do
+        assert_raises(ActiveRecord::RecordInvalid) { within { @tenant.update!(background_color: "red; } body { display: none") } }
+
+        within { @tenant.update_column(:background_color, "#000</style><script>alert(1)</script>") }
+        get "/login"
+
+        assert_no_match "<script>alert", response.body
+        assert_select "meta[name='theme-color']", 0
+      end
+
       test "a color that skipped validation never reaches the page" do
         within { @tenant.update_column(:accent_color, "#000</style><script>alert(1)</script>") }
 

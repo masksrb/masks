@@ -3,19 +3,25 @@ module Masks
     module BackchannelLogout
       class Refused < StandardError; end
 
+      ABOVE = "".freeze
+
       def self.announce(session)
         origin = session.origin.presence || Current.origin.presence || session.tenant.public_origin
 
         return if origin.blank?
 
         session.relying_parties.find_each do |client|
-          BackchannelLogoutJob.perform_later(
-            client_id: client.client_id,
-            subject: Subjects.for(session.actor, client),
-            actor: session.actor.uuid,
-            sid: session.uuid,
-            origin: origin
-          )
+          told(session, client).each do |organization|
+            BackchannelLogoutJob.perform_later(
+              client_id: client.client_id,
+              subject: Subjects.for(session.actor, client),
+              actor: session.actor.uuid,
+              sid: session.uuid,
+              origin: origin,
+              organization: organization.presence,
+              above: organization == ABOVE
+            )
+          end
         end
 
         SamlParticipation.claim!(session.saml_participations).each do |participation|
@@ -30,8 +36,22 @@ module Masks
         end
       end
 
-      def self.deliver!(client, token)
-        uri = URI.parse(client.backchannel_logout_uri)
+      def self.told(session, client)
+        return [ nil ] unless Addressing.pattern?(client.backchannel_logout_uri)
+
+        held = Token.where(session_id: session.id, client_id: client.id)
+        above = client.logout_address(above: true).present? && held.exists?(organization_id: nil)
+
+        Organization.active.where(id: held.where.not(organization_id: nil).select(:organization_id)).pluck(:key) +
+          (above ? [ ABOVE ] : [])
+      end
+
+      def self.deliver!(client, token, organization: nil, above: false)
+        address = client.logout_address(organization, above: above)
+
+        return false if address.nil?
+
+        uri = URI.parse(address)
 
         response = Outbound.post(uri, { logout_token: token }, address: routable!(client, uri))
 

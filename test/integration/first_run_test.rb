@@ -338,6 +338,50 @@ module Masks
         end
       end
 
+      test "with claiming off a visitor claims nothing, and a tenant that was founded is served" do
+        with_nothing_deployed do
+          with_public_origin_template("http://%{subdomain}.auth.test") do
+            held = ::Rails.configuration.masks.claiming
+            ::Rails.configuration.masks.claiming = false
+
+            host! "fresh.auth.test"
+            get "/login"
+
+            assert_response :not_found
+            refute Tenant.exists?
+
+            founded = Tenant.found!("fresh", name: "Fresh")
+
+            assert_equal founded, Tenant.found!("fresh"), "founding a tenant twice finds the one that exists"
+            assert founded.signing_key.kid.present?
+
+            reset!
+            host! "fresh.auth.test"
+            get "/login"
+
+            assert_response :success
+            assert_equal [ "fresh" ], Tenant.pluck(:subdomain)
+          ensure
+            ::Rails.configuration.masks.claiming = held
+          end
+        end
+      end
+
+      test "a reserved name is never claimed or founded, unless the server declares it" do
+        with_nothing_deployed do
+          with_public_origin_template("http://%{subdomain}.auth.test") do
+            host! "www.auth.test"
+            get "/login"
+
+            assert_response :not_found
+            refute Tenant.exists?
+            assert_raises(ActiveRecord::RecordInvalid) { Tenant.found!("admin") }
+
+            with_declared([ "admin" ]) { assert_equal "admin", Tenant.declare!.sole.subdomain }
+          end
+        end
+      end
+
       test "a host that is not a usable subdomain claims nothing" do
         with_nothing_deployed do
           host! "-nope-.auth.test"

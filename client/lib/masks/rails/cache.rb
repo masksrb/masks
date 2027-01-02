@@ -8,9 +8,6 @@ module Masks
       LOGOUT = 600
       LOGOUT_LEEWAY = 120
       DEPARTURE = 30 * 24 * 3600
-      CIPHER = "aes-256-gcm".freeze
-      NONCE = 12
-      TAG = 16
 
       def self.key(*parts)
         "masks:#{OpenSSL::Digest::SHA256.hexdigest(parts.map(&:to_s).join("\0"))}"
@@ -133,22 +130,12 @@ module Masks
           Renewal.unreachable
         end
 
-        def cipher(mode, refresh_token)
-          held = OpenSSL::Cipher.new(CIPHER).public_send(mode)
-          held.key = OpenSSL::KDF.hkdf(refresh_token.to_s, salt: "masks", info: "masks/rails shared refresh",
-                                                           length: 32, hash: "SHA256")
-          held
+        def encryptor(refresh_token)
+          Seal.with(refresh_token, salt: "masks", info: "masks/rails shared refresh")
         end
 
         def sealed(refresh_token, held)
-          plain = JSON.generate(held.to_h)
-          sealing = cipher(:encrypt, refresh_token)
-          nonce = SecureRandom.random_bytes(NONCE)
-          sealing.iv = nonce
-          sealing.auth_data = ""
-          body = sealing.update(plain) + sealing.final
-
-          Base64.strict_encode64(nonce + sealing.auth_tag(TAG) + body)
+          encryptor(refresh_token).encrypt_and_sign(JSON.generate(held.to_h))
         end
 
         def opened(result, refresh_token)
@@ -156,14 +143,8 @@ module Masks
 
           return nil if held.nil?
 
-          raw = Base64.strict_decode64(held.to_s)
-          opening = cipher(:decrypt, refresh_token)
-          opening.iv = raw.byteslice(0, NONCE)
-          opening.auth_tag = raw.byteslice(NONCE, TAG)
-          opening.auth_data = ""
-
-          Renewal.from_h(JSON.parse(opening.update(raw.byteslice((NONCE + TAG)..).to_s) + opening.final))
-        rescue ArgumentError, TypeError, OpenSSL::Cipher::CipherError, JSON::ParserError
+          Renewal.from_h(JSON.parse(encryptor(refresh_token).decrypt_and_verify(held.to_s)))
+        rescue ActiveSupport::MessageEncryptor::InvalidMessage, ArgumentError, JSON::ParserError
           Renewal.unreachable
         end
     end
