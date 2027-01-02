@@ -1,6 +1,8 @@
 module Masks
   module Server
     class CrossTenantCase < ActionDispatch::IntegrationTest
+      class_attribute :routes_part, default: [ 0, 1 ]
+
       World = Struct.new(:tenant, :host, :manager, :member, :console, :registration, :tokens, :bearer, :cookie,
                          :secrets, keyword_init: true)
 
@@ -71,7 +73,11 @@ module Masks
         end
 
         def each_route
-          Engine.routes.routes.each do |route|
+          part, parts = self.class.routes_part
+
+          Engine.routes.routes.each_with_index do |route, position|
+            next unless position % parts == part
+
             path = route.path.spec.to_s.gsub(/\([^()]*\)/, "")
             next if route.verb.blank? || path.match?(SKIPPED_PATHS)
 

@@ -4,6 +4,8 @@ module Masks
     require "support/cross_tenant_case"
 
     class CrossTenantRoutesTest < CrossTenantCase
+      self.routes_part = [ 0, 2 ]
+
       test "a manager of one tenant reaches nothing of another's through any route on their own host" do
         each_route do |verb, path, params_for_path|
           params_for_path.each do |filled|

@@ -244,15 +244,21 @@ jobs:
         suite: [unit provider, examples engine client web]
         include:
           - suite: integration
-            shard: 1/5
+            shard: 1/8
           - suite: integration
-            shard: 2/5
+            shard: 2/8
           - suite: integration
-            shard: 3/5
+            shard: 3/8
           - suite: integration
-            shard: 4/5
+            shard: 4/8
           - suite: integration
-            shard: 5/5
+            shard: 5/8
+          - suite: integration
+            shard: 6/8
+          - suite: integration
+            shard: 7/8
+          - suite: integration
+            shard: 8/8
           - suite: sqlite
             shard: 1/2
           - suite: sqlite

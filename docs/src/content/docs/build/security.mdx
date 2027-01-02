@@ -805,7 +805,7 @@ masks forgets a kept entry when the app is revoked, or when the client's
   [✓][rar-exchange]
 - Nothing can add an entry that was not granted. [✓][rar-narrow] [✓][rar-exchange]
 
-[isolation]: https://github.com/masksrb/masks/blob/main/test/integration/cross_tenant/hosts_test.rb#L7 "Proven by “one tenant's cookies, bearer tokens, and client credentials open nothing on another tenant's host” in test/integration/cross_tenant/hosts_test.rb"
+[isolation]: https://github.com/masksrb/masks/blob/main/test/integration/cross_tenant/hosts_test.rb#L9 "Proven by “one tenant's cookies, bearer tokens, and client credentials open nothing on another tenant's host” in test/integration/cross_tenant/hosts_test.rb"
 [rows-hidden]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_isolation_test.rb#L6 "Proven by “rows created under one tenant are invisible to another” in test/unit/models/tenant_isolation_test.rb"
 [rows-unscoped]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_isolation_test.rb#L26 "Proven by “row-level security hides rows even from an unscoped query” in test/unit/models/tenant_isolation_test.rb"
 [tables]: https://github.com/masksrb/masks/blob/main/test/unit/models/tenant_tables_test.rb#L8 "Proven by “every table with a tenant_id column is kept to one tenant by the database itself” in test/unit/models/tenant_tables_test.rb"

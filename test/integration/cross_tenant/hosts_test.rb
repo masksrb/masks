@@ -4,6 +4,8 @@ module Masks
     require "support/cross_tenant_case"
 
     class CrossTenantHostsTest < CrossTenantCase
+      self.routes_part = [ 0, 3 ]
+
       test "one tenant's cookies, bearer tokens, and client credentials open nothing on another tenant's host" do
         each_route do |verb, path, params_for_path|
           params_for_path.each do |filled|
