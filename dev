@@ -471,6 +471,26 @@ def tests(*args)
     *args ].compact
 end
 
+SHARDED = %w[unit integration sqlite mysql].freeze
+
+def side_by_side(name, parts)
+  profile = PROFILES.fetch(name, [])
+  services = [ "postgres", *("mysql" if name == "mysql") ]
+  return false unless run(*tests(*profile, "build", "server")) && run(*tests(*profile, "up", "-d", "--wait", *services))
+
+  finished = parts.each_with_index.map do |part, index|
+    Thread.new do
+      command = tests(*profile, "run", "--rm", "-T", "-e", "TEST_SHARD=#{part}", "-e", "TEST_ENV_NUMBER=#{index + 1}",
+                      *SUITES.fetch(name))
+      output, status = Open3.capture2e(*command, chdir: ROOT)
+      [ part, output, status.success? ]
+    end
+  end.map(&:value)
+
+  finished.each { |part, output, passed| puts "\n== #{name} #{part}: #{passed ? 'passed' : 'failed'}\n\n#{output}" }
+  finished.all? { |_, _, passed| passed }
+end
+
 def test(names)
   names = SUITES.keys + [ "conformance" ] if names.empty?
   names.each { |name| usage unless SUITES.key?(name) || name == "conformance" }
@@ -481,8 +501,13 @@ def test(names)
     if name == "conformance"
       conformance([ "run" ])
     else
-      shard = ENV["TEST_SHARD"].to_s.empty? ? [] : [ "-e", "TEST_SHARD" ]
-      run(*tests(*PROFILES.fetch(name, []), "run", "--rm", "--build", *shard, *SUITES.fetch(name)))
+      parts = ENV["TEST_SHARD"].to_s.split
+      if parts.size > 1 && SHARDED.include?(name)
+        side_by_side(name, parts)
+      else
+        shard = parts.empty? ? [] : [ "-e", "TEST_SHARD=#{parts.first}" ]
+        run(*tests(*PROFILES.fetch(name, []), "run", "--rm", "--build", *shard, *SUITES.fetch(name)))
+      end
     end
   end
 

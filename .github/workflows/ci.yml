@@ -94,6 +94,7 @@ jobs:
             server/package-lock.json
             web/package-lock.json
             node/package-lock.json
+            docs/package-lock.json
       - uses: actions/setup-go@v7
         with:
           go-version-file: go/go.mod
@@ -118,14 +119,28 @@ jobs:
         run: ./dev fmt --check
       - name: Lint the workflows
         uses: raven-actions/actionlint@v2
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+          working-directory: server
+      - name: The generated reference pages still match their sources
+        env:
+          RAILS_ENV: test
+        run: |
+          ./dev reference
+          git diff --exit-code -- docs test/contract node/src web/src python/src go client/lib ||
+            {
+              echo "::error::The reference pages are stale. Run ./dev reference and commit."
+              exit 1
+            }
 
-  go:
+  sdks:
     needs: changes
-    if: needs.changes.outputs.go == 'true'
+    if: >-
+      needs.changes.outputs.go == 'true' ||
+      needs.changes.outputs.node == 'true' ||
+      needs.changes.outputs.python == 'true'
     runs-on: ubuntu-24.04
-    defaults:
-      run:
-        working-directory: go
     services:
       redis:
         image: redis:7-alpine
@@ -138,17 +153,73 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
+        if: needs.changes.outputs.go == 'true'
         with:
           go-version-file: go/go.mod
           cache-dependency-path: go/go.sum
       - name: Vet the Go SDK
+        if: needs.changes.outputs.go == 'true'
+        working-directory: go
         run: go vet ./...
       - name: Test the Go SDK under the race detector
+        if: needs.changes.outputs.go == 'true'
+        working-directory: go
         env:
           REDIS_URL: redis://localhost:6379/0
         run: go test -race -count=1 ./...
       - name: Scan the Go SDK's modules for known vulnerabilities
+        if: needs.changes.outputs.go == 'true'
+        working-directory: go
         run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+      - uses: actions/setup-node@v7
+        if: needs.changes.outputs.node == 'true'
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: node/package-lock.json
+      - name: Build, test, and audit @masks/server on Node 24
+        if: needs.changes.outputs.node == 'true'
+        working-directory: node
+        run: |
+          npm ci
+          npm run build
+          npm test
+          npm audit --omit=dev
+      - uses: actions/setup-node@v7
+        if: needs.changes.outputs.node == 'true'
+        with:
+          node-version: "20"
+      - name: Test @masks/server on Node 20
+        if: needs.changes.outputs.node == 'true'
+        working-directory: node
+        run: |
+          npm ci
+          npm run build
+          npm test
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: needs.changes.outputs.python == 'true'
+        with:
+          cache-dependency-glob: python/uv.lock
+      - name: Check and test the Python SDK on Python 3.10 and 3.14
+        if: needs.changes.outputs.python == 'true'
+        working-directory: python
+        run: |
+          for python in 3.10 3.14; do
+            export UV_PYTHON="$python"
+            uv sync --frozen
+            uv run --frozen mypy --strict src
+            uv run --frozen pytest -q
+          done
+      - name: Scan the Python SDK's dependencies for known vulnerabilities
+        if: needs.changes.outputs.python == 'true'
+        working-directory: python
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit@2.10.1 --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+      - name: Build the Python SDK
+        if: needs.changes.outputs.python == 'true'
+        working-directory: python
+        run: uv build
 
   swift:
     needs: changes
@@ -159,150 +230,7 @@ jobs:
       - name: Test the Swift SDK
         run: swift test
 
-  node:
-    needs: changes
-    if: needs.changes.outputs.node == 'true'
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        node: ["20", "24"]
-    defaults:
-      run:
-        working-directory: node
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: ${{ matrix.node }}
-          cache: npm
-          cache-dependency-path: node/package-lock.json
-      - name: Install
-        run: npm ci
-      - name: Build, which is the typecheck that emits
-        run: npm run build
-      - name: Test @masks/server on Node ${{ matrix.node }}
-        run: npm test
-      - name: Audit the packages @masks/server ships with
-        run: npm audit --omit=dev
-
-  python:
-    needs: changes
-    if: needs.changes.outputs.python == 'true'
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ["3.10", "3.14"]
-    defaults:
-      run:
-        working-directory: python
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10.4.2
-        with:
-          python-version: ${{ matrix.python }}
-          cache-dependency-glob: python/uv.lock
-      - name: Install the Python SDK from its lockfile
-        run: uv sync --frozen
-      - name: Check the Python SDK's types
-        run: uv run --frozen mypy --strict src
-      - name: Test the Python SDK on Python ${{ matrix.python }}
-        run: uv run --frozen pytest -q
-      - name: Scan the Python SDK's dependencies for known vulnerabilities
-        run: |
-          uv export --frozen --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit@2.10.1 --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
-      - name: Build the Python SDK
-        run: uv build
-
-  scan:
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-          working-directory: server
-      - name: Scan for Rails security defects
-        working-directory: server
-        run: bin/brakeman --no-pager --add-engines-path ../engine
-      - name: Scan gems for known vulnerabilities
-        working-directory: server
-        run: bin/bundler-audit
-
-  test:
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [unit provider, examples engine client web]
-        include:
-          - suite: integration
-            shard: 1/8
-          - suite: integration
-            shard: 2/8
-          - suite: integration
-            shard: 3/8
-          - suite: integration
-            shard: 4/8
-          - suite: integration
-            shard: 5/8
-          - suite: integration
-            shard: 6/8
-          - suite: integration
-            shard: 7/8
-          - suite: integration
-            shard: 8/8
-          - suite: sqlite
-            shard: 1/2
-          - suite: sqlite
-            shard: 2/2
-          - suite: mysql
-            mysql: "8.4"
-            shard: 1/3
-          - suite: mysql
-            mysql: "8.4"
-            shard: 2/3
-          - suite: mysql
-            mysql: "8.4"
-            shard: 3/3
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - uses: crazy-max/ghaction-github-runtime@v4
-      - name: ${{ matrix.suite }}, in the container it ships in
-        env:
-          MYSQL_VERSION: ${{ matrix.mysql }}
-          TEST_SHARD: ${{ matrix.shard }}
-        run: ./dev test ${{ matrix.suite }}
-
-  test_image:
-    needs: changes
-    if: github.event_name == 'push' && needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - name: Keep the test image's layers for the next run
-        uses: docker/build-push-action@v7
-        with:
-          context: server
-          target: test
-          build-contexts: |
-            web=web
-            engine=engine
-          platforms: linux/amd64
-          push: false
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-  boot:
+  checks:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
@@ -421,13 +349,12 @@ jobs:
           ENCRYPTION_DETERMINISTIC_KEY: boot_check_deterministic_key_not_real
           ENCRYPTION_KEY_DERIVATION_SALT: boot_check_key_derivation_salt_fake
         run: bin/rails zeitwerk:check masks:tenants
-
-  frontend:
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
+      - name: Scan for Rails security defects
+        working-directory: server
+        run: bin/brakeman --no-pager --add-engines-path ../engine
+      - name: Scan gems for known vulnerabilities
+        working-directory: server
+        run: bin/bundler-audit
       - uses: actions/setup-node@v7
         with:
           node-version-file: server/.node-version
@@ -448,51 +375,52 @@ jobs:
         working-directory: server
         run: npx vite build
 
-  browser:
+  test:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
-    permissions:
-      contents: read
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: unit provider examples engine client web
+          - suite: integration
+            parts: 1/8 2/8 3/8 4/8
+          - suite: integration
+            parts: 5/8 6/8 7/8 8/8
+          - suite: sqlite
+            parts: 1/2 2/2
+          - suite: mysql
+            parts: 1/3 2/3 3/3
     steps:
       - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: "4.0.10"
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: server/.node-version
-          cache: npm
-          cache-dependency-path: test/browser/package-lock.json
       - uses: docker/setup-buildx-action@v4
-      - name: The server image
+      - uses: crazy-max/ghaction-github-runtime@v4
+      - name: ${{ matrix.suite }}, in the container it ships in
+        env:
+          TEST_SHARD: ${{ matrix.parts }}
+        run: ./dev test ${{ matrix.suite }}
+
+  test_image:
+    needs: changes
+    if: github.event_name == 'push' && needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Keep the test image's layers for the next run
         uses: docker/build-push-action@v7
         with:
           context: server
+          target: test
           build-contexts: |
             web=web
             engine=engine
           platforms: linux/amd64
           push: false
-          load: true
-          tags: masks:browser
           cache-from: type=gha
-      - name: The sign-in pages and the console in Chromium
-        run: ./dev browser masks:browser
-      - name: A picture of every screen
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: browser-screenshots
-          path: test/browser/screenshots
-          if-no-files-found: warn
-      - name: The trace of a failed run
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: browser-results
-          path: test/browser/results
-          if-no-files-found: ignore
+          cache-to: type=gha,mode=max
 
   template:
     needs: changes
@@ -564,32 +492,6 @@ jobs:
             esac
           done
 
-  reference:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-          working-directory: server
-      - uses: actions/setup-node@v7
-        with:
-          node-version-file: server/.node-version
-          cache: npm
-          cache-dependency-path: |
-            docs/package-lock.json
-            web/package-lock.json
-      - name: The generated reference pages still match their sources
-        env:
-          RAILS_ENV: test
-        run: |
-          ./dev reference
-          git diff --exit-code -- docs test/contract node/src web/src python/src go client/lib ||
-            {
-              echo "::error::The reference pages are stale. Run ./dev reference and commit."
-              exit 1
-            }
-
   build:
     needs: changes
     if: needs.changes.outputs.app == 'true'
@@ -608,7 +510,9 @@ jobs:
         with:
           node-version-file: server/.node-version
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            test/browser/package-lock.json
       - uses: docker/setup-buildx-action@v4
       - name: The gem
         working-directory: client
@@ -656,6 +560,22 @@ jobs:
         run: ./dev first-sign-in masks:ci
       - name: The last release's data, migrated and signed in to by this image
         run: ./dev upgrade masks:ci
+      - name: The sign-in pages and the console in Chromium
+        run: ./dev browser masks:ci
+      - name: A picture of every screen
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-screenshots
+          path: test/browser/screenshots
+          if-no-files-found: warn
+      - name: The trace of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-results
+          path: test/browser/results
+          if-no-files-found: ignore
 
   live:
     needs: changes

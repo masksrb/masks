@@ -35,11 +35,14 @@ COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
 RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && \
     ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
-COPY --from=engine . /engine
+COPY --from=engine masks.gemspec version.txt /engine/
+COPY --from=engine lib/masks/server/version.rb /engine/lib/masks/server/version.rb
 
 COPY Gemfile Gemfile.lock ./
 RUN bundle install && \
     rm -rf ~/.bundle/ "${BUNDLE_PATH}"/ruby/*/cache "${BUNDLE_PATH}"/ruby/*/bundler/gems/*/.git
+
+COPY --from=engine . /engine
 
 COPY --from=web . /web
 RUN cd /web && npm ci && npm run build

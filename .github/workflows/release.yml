@@ -4,6 +4,10 @@ on:
   push:
     branches:
       - main
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       package:
@@ -291,50 +295,80 @@ jobs:
         with:
           packages-dir: python/dist
 
-  image:
-    needs: release-please
-    concurrency:
-      group: image-${{ github.ref }}-${{ needs.release-please.outputs.server == 'true' && needs.release-please.outputs.server_tag || 'build' }}
-      cancel-in-progress: ${{ needs.release-please.outputs.server != 'true' }}
+  plan:
     if: >-
-      !cancelled() &&
-      needs.release-please.result != 'failure' &&
-      (github.event_name == 'push' ||
-       needs.release-please.outputs.server == 'true' ||
-       inputs.package == 'image')
+      inputs.package == 'image' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      sha: ${{ steps.release.outputs.sha }}
+      server: ${{ steps.release.outputs.server }}
+      server_tag: ${{ steps.release.outputs.server_tag }}
+      server_version: ${{ steps.release.outputs.server_version }}
+    steps:
+      - name: Find the server release this commit made, if it made one
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          decided=false
+          for _ in $(seq 1 40); do
+            run="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow release.yml --commit "$SHA" --event push \
+              --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+            if [ -z "$run" ]; then
+              decided=true
+              break
+            fi
+            status="$(gh run view "$run" --repo "$GITHUB_REPOSITORY" --json jobs \
+              --jq '[.jobs[] | select(.name == "release-please")][0] | "\(.status) \(.conclusion)"')"
+            case "$status" in
+              "completed success") decided=true; break ;;
+              completed*) echo "::error::release-please ended in ${status#completed } on $SHA, so no image is pushed"; exit 1 ;;
+              *) sleep 15 ;;
+            esac
+          done
+          if [ "$decided" != true ]; then
+            echo "::error::release-please did not finish on $SHA within ten minutes"
+            exit 1
+          fi
+
+          tag="$(git ls-remote --tags "https://github.com/$GITHUB_REPOSITORY" 'refs/tags/server-v*' |
+            awk -v sha="$SHA" '$1 == sha { sub("refs/tags/", "", $2); sub(/\^\{\}$/, "", $2); print $2 }' |
+            sort -V | tail -n 1)"
+          {
+            echo "sha=$SHA"
+            echo "server=$([ -n "$tag" ] && echo true || echo false)"
+            echo "server_tag=$tag"
+            echo "server_version=${tag#server-v}"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  image:
+    needs: plan
+    concurrency:
+      group: image-${{ github.ref }}-${{ needs.plan.outputs.server == 'true' && needs.plan.outputs.server_tag || 'build' }}
+      cancel-in-progress: ${{ needs.plan.outputs.server != 'true' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
-      actions: read
 
     steps:
-      - name: Wait for CI to pass on this commit
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ github.sha }}
-        run: |
-          for _ in $(seq 1 120); do
-            conclusion="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$SHA" --event push \
-              --json status,conclusion --jq '.[0] | select(.status == "completed") | .conclusion')"
-            case "$conclusion" in
-              success) exit 0 ;;
-              "") sleep 30 ;;
-              *) echo "::error::CI ended in $conclusion on $SHA, so no image is pushed"; exit 1 ;;
-            esac
-          done
-          echo "::error::CI did not finish on $SHA within an hour"
-          exit 1
-
       - uses: actions/checkout@v7
         with:
-          ref: ${{ needs.release-please.outputs.server_tag || github.sha }}
+          ref: ${{ needs.plan.outputs.server_tag || needs.plan.outputs.sha }}
 
       - uses: docker/setup-qemu-action@v4
-        if: needs.release-please.outputs.server == 'true'
+        if: needs.plan.outputs.server == 'true'
 
       - uses: docker/setup-buildx-action@v4
 
@@ -350,10 +384,12 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=raw,value=${{ needs.release-please.outputs.server_version }},enable=${{ needs.release-please.outputs.server == 'true' }}
-            type=raw,value=latest,enable=${{ needs.release-please.outputs.server == 'true' }}
+            type=raw,value=${{ needs.plan.outputs.server_version }},enable=${{ needs.plan.outputs.server == 'true' }}
+            type=raw,value=latest,enable=${{ needs.plan.outputs.server == 'true' }}
             type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
-            type=sha,format=long
+            type=raw,value=sha-${{ needs.plan.outputs.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ needs.plan.outputs.sha }}
 
       # arm64 is emulated, and emulating a bundle install and an asset build
       # costs about ten times what running them natively does. A release is
@@ -366,7 +402,7 @@ jobs:
           build-contexts: |
             web=web
             engine=engine
-          platforms: ${{ needs.release-please.outputs.server == 'true' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
+          platforms: ${{ needs.plan.outputs.server == 'true' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: true
           tags: ${{ steps.tags.outputs.tags }}
           labels: ${{ steps.tags.outputs.labels }}
