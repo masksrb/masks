@@ -11,6 +11,8 @@ if ENV["RAILS_ENV"] == "production"
     preload_app!
 
     before_fork { Masks::Server::RequestMetrics.share }
+  else
+    workers 0
   end
 end
 
@@ -19,6 +21,9 @@ port ENV.fetch("PORT", 3000)
 plugin :tmp_restart
 plugin :masks_ldap
 
-plugin :solid_queue if Masks.to_bool(ENV["MASKS_JOBS_IN_WEB_SERVER"], default: true)
+if Masks.to_bool(ENV["MASKS_JOBS_IN_WEB_SERVER"], default: true)
+  plugin :solid_queue
+  solid_queue_mode :async
+end
 
 pidfile ENV["PIDFILE"] if ENV["PIDFILE"]

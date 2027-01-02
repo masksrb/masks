@@ -62,7 +62,8 @@ When `POSTGRES_HOST` is unset, the image runs Postgres 17 inside the container. 
 socket inside the container, and its files are in `/rails/storage/postgres`. When the server stops,
 Postgres stops too.
 
-- Background jobs, such as mail and retries, run in the web process by default. To move them to a
+- Background jobs, such as mail and retries, run on threads inside the web server by default, so
+  they add no processes. To move them to a
   second container that runs `bin/jobs`, set `MASKS_JOBS_IN_WEB_SERVER=false`. That needs a Postgres
   server of your own.
 - The job queue stays bounded. A daily prune removes finished jobs after 7 days and failed jobs
@@ -742,15 +743,17 @@ use, counting a limit such as `docker run --cpus 2`:
 - More than one runs a Puma worker for each CPU, up to 4, so requests use every core.
   `WEB_CONCURRENCY` sets the number.
 - Each process runs `RAILS_MAX_THREADS` threads, 3 by default, and its database pool holds that
-  many connections plus 2 for LDAP. LDAP never takes a connection a web request is waiting for.
-- `JOB_CONCURRENCY` sets the background job workers.
+  many connections plus 2 for LDAP and 6 for background jobs. Neither takes a connection a web
+  request is waiting for.
+- `JOB_CONCURRENCY` sets the worker processes of a separate `bin/jobs`. Jobs inside the web server
+  run on 3 threads.
 
 What to expect, measured on the image with its own Postgres, after a few requests:
 
 | Puma processes | Memory   |
 | -------------- | -------- |
-| 1              | 410 MB   |
-| 4 workers      | 580 MB   |
+| 1              | 300 MB   |
+| 4 workers      | 590 MB   |
 
 Each worker adds about 55 MB at first and grows as it serves more requests. Raise the threads or the
 workers if requests queue up. See [processes](/reference/environment/#processes).

@@ -89,7 +89,7 @@ module Masks
       end
 
       test "LDAP works within connections of its own, so a busy directory never holds one a web request needs" do
-        assert_equal Integer(ENV.fetch("RAILS_MAX_THREADS", 3)) + LDAP_DATABASE_SLOTS, Server.pool_size
+        assert_equal Integer(ENV.fetch("RAILS_MAX_THREADS", 3)) + LDAP_DATABASE_SLOTS + JOB_DATABASE_SLOTS, Server.pool_size
 
         bound = service
         Ldap::Connection::SLOTS.acquire(LDAP_DATABASE_SLOTS)

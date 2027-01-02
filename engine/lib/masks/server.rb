@@ -41,10 +41,11 @@ module Masks
     NOTIFIED = ".masks".freeze
     NOTIFIED_PATTERN = /\.masks\z/
     LDAP_DATABASE_SLOTS = 2
+    JOB_DATABASE_SLOTS = 6
 
     class << self
       def pool_size(threads = ENV.fetch("RAILS_MAX_THREADS", 3))
-        Integer(threads) + LDAP_DATABASE_SLOTS
+        Integer(threads) + LDAP_DATABASE_SLOTS + JOB_DATABASE_SLOTS
       end
 
       DATABASES = %w[postgres sqlite mysql].freeze
