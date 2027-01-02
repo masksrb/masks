@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.32.1](https://github.com/masksrb/masks/compare/server-v0.32.0...server-v0.32.1) (2027-01-02)
+
+
+### Fixes
+
+* **server:** logs leave out the address a login hint carries ([0f687f2](https://github.com/masksrb/masks/commit/0f687f2529aace89d7ff83b92f60321c03c8d8ed))
+
+
+### Performance
+
+* **server:** background jobs run on threads inside the web server ([94066e0](https://github.com/masksrb/masks/commit/94066e0e3678a9654f8cd101a55ebe57752e5da6))
+
 ## [0.32.0](https://github.com/masksrb/masks/compare/server-v0.31.0...server-v0.32.0) (2027-01-02)
 
 
