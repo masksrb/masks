@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.1](https://github.com/masksrb/masks/compare/masks-server-v0.32.0...masks-server-v0.32.1) (2027-01-02)
+
+
+### Performance
+
+* **server:** background jobs run on threads inside the web server ([94066e0](https://github.com/masksrb/masks/commit/94066e0e3678a9654f8cd101a55ebe57752e5da6))
+
 ## [0.32.0](https://github.com/masksrb/masks/compare/masks-server-v0.31.0...masks-server-v0.32.0) (2027-01-02)
 
 
