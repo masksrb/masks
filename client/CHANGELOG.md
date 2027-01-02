@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.0](https://github.com/masksrb/masks/compare/gem/v0.22.0...gem/v0.23.0) (2027-01-02)
+
+
+### Features
+
+* **server:** an app creates an organization for a person it has signed in ([0aadc83](https://github.com/masksrb/masks/commit/0aadc83b223e2c42312ae29116507293da498730))
+
 ## [0.22.0](https://github.com/masksrb/masks/compare/gem/v0.21.0...gem/v0.22.0) (2026-12-31)
 
 

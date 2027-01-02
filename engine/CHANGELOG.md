@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.32.0](https://github.com/masksrb/masks/compare/masks-server-v0.31.0...masks-server-v0.32.0) (2027-01-02)
+
+
+### Features
+
+* an app signs in once above its organizations and reaches each one with its refresh token ([3ee6e87](https://github.com/masksrb/masks/commit/3ee6e87d50b4bce73e8abc40fd31e74db2d3607a))
+* **server:** an app creates an organization for a person it has signed in ([0aadc83](https://github.com/masksrb/masks/commit/0aadc83b223e2c42312ae29116507293da498730))
+
 ## [0.31.0](https://github.com/masksrb/masks/compare/masks-server-v0.30.0...masks-server-v0.31.0) (2026-12-31)
 
 
