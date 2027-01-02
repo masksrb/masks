@@ -2868,6 +2868,7 @@ type Tally {
 
 type Tenant {
   accentColor: String
+  backgroundColor: String
   blockedAgents: String
   browsersOnly: Boolean!
 
@@ -3031,6 +3032,12 @@ input TenantInput {
   A color such as #3355aa for buttons and headings on sign-in and account pages. Empty goes back to masks' own.
   """
   accentColor: String
+
+  """
+  A color such as #3355aa for the page behind the sheet on sign-in and account
+  pages, in light mode and dark mode. Empty goes back to the accent color.
+  """
+  backgroundColor: String
   blockedAgents: String
   browsersOnly: Boolean
   deleteAfter: Int

@@ -69,6 +69,7 @@ A tenant is one separate set of actors, clients, and settings. Each tenant has i
 | --- | --- | --- |
 | `MASKS_TENANTS` | none | Declares Multi tenants. Lists the subdomains this server serves, separated by commas or spaces, such as `demo,acme`. The image's entrypoint creates any that do not exist before the server starts. |
 | `MASKS_TENANT` | none | Declares a Single tenant, the only one this server serves. You cannot set it together with `MASKS_TENANTS`. The image's entrypoint sets it to `masks` when `MASKS_TENANTS` is unset and `MASKS_PUBLIC_ORIGIN_TEMPLATE` has no `%{subdomain}`. |
+| `MASKS_CLAIMING` | `true` | `false` stops masks from creating a tenant for a new hostname. Use it when neither `MASKS_TENANTS` nor `MASKS_TENANT` is set and you create each tenant yourself. See [creating a tenant while masks runs](/build/core-concepts/#creating-a-tenant-while-masks-runs). |
 | `MASKS_PUBLIC_ORIGIN_TEMPLATE` | none | The public origin (the scheme and host) of each tenant. `%{subdomain}` stands for the tenant's subdomain, as in `https://%{subdomain}.auth.example.com`. A template without `%{subdomain}` serves every tenant from one host. masks builds the issuer, the registration endpoint, and every link in an email from it. The server answers only hosts that match it and tenants' [custom domains](/build/self-hosting/#custom-domains). Every other host gets a 404. Without it, each tenant keeps the origin its **Set up** screen was opened at, and answers only there. See [the public address](/build/self-hosting/#public-address). |
 | `MASKS_CONFIG` | none | A YAML file of apps, groups, and tenant settings. masks applies it on every boot. See [declaring apps in a file](/build/self-hosting/#declared-apps). |
 | `MASKS_METRICS_TOKEN` | none | Turns on `/metrics` for Prometheus. `/metrics` then answers only a request that carries this token. See [metrics](/build/self-hosting/#metrics). |
@@ -92,7 +93,7 @@ variable here that does not pin anything.
 | --- | --- | --- |
 | `MASKS_NAMED_BY` | per tenant, `either` until a manager changes it | What an account signs in with: `nickname`, `email`, or `either`. Any other value stops the server from booting. |
 | `MASKS_DYNAMIC_REGISTRATION` | per tenant, `bounded` when a ceiling is set, otherwise `anything` | Whether clients may register themselves. `off` turns it off. `anything` allows any scope that a manager does not have to grant. `bounded` allows only the scopes in the ceiling. Any other value stops the server from booting. |
-| `MASKS_DYNAMIC_CLIENT_SCOPES` | `openid`, `profile`, `email`, `offline_access`, `identities`, `organization`, and `groups` | The ceiling, which is the set of scopes a client that registered itself may ask for. Separate them with spaces or commas. A tenant's own ceiling wins over this one. If you set this without `MASKS_DYNAMIC_REGISTRATION`, a tenant with no setting of its own becomes `bounded`. |
+| `MASKS_DYNAMIC_CLIENT_SCOPES` | `openid`, `profile`, `email`, `offline_access`, `identities`, `organization`, `groups`, and `memberships` | The ceiling, which is the set of scopes a client that registered itself may ask for. Separate them with spaces or commas. A tenant's own ceiling wins over this one. If you set this without `MASKS_DYNAMIC_REGISTRATION`, a tenant with no setting of its own becomes `bounded`. |
 | `MASKS_PKCE_REQUIRED` | per tenant, `true` until a manager changes it | `true` makes every client send a PKCE code challenge, as OAuth 2.1 requires. `false` asks it only of public clients, which the OpenID conformance suite's basic profile needs. |
 | `MASKS_BROWSERS_ONLY` | per tenant | `true` refuses sign-in from any user agent that is not a web browser. `false` allows them. |
 | `MASKS_BLOCKED_AGENTS` | per tenant | User agents to refuse, separated by commas or new lines. An entry matches any user agent that contains it. Case does not matter. |
@@ -124,6 +125,7 @@ the budgets masks keeps, so it lists every one.
 | `MASKS_SESSION_TRANSFER_LIMIT` | `session_transfer` | 30 in 1 minute | Session transfers from one IP address. |
 | `MASKS_APPROVAL_KEY_LIMIT` | `approval_key` | 30 in 1 minute | Approval keys added from one IP address. |
 | `MASKS_SIGNUP_LIMIT` | `signup` | 60 in 1 minute | Accounts one client creates through the signup endpoint. Counted by client ID, or by IP address when the request names no client. |
+| `MASKS_ORGANIZATION_LIMIT` | `organization` | 30 in 1 minute | Organizations one client creates through the organization endpoint. Counted by client ID, or by IP address when the request names no client. |
 | `MASKS_REVOCATION_LIMIT` | `revocation` | 120 in 1 minute | Token revocations from one IP address. |
 | `MASKS_SAML_LIMIT` | `saml` | 60 in 1 minute | SAML sign-in and logout requests from one IP address. |
 | `MASKS_FORWARD_AUTH_LIMIT` | `forward_auth` | 30 in 1 minute | Forward auth sign-ins started or finished from one IP address. |

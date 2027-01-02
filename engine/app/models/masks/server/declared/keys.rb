@@ -6,7 +6,7 @@ module Masks
         CREDENTIALS = %w[password password_env otp_secret otp_secret_env].freeze
         POSIX = %w[uid_number gid_number home_directory login_shell].freeze
         DESCRIBED = (%w[fields ssh_keys] + POSIX).freeze
-        TENANT_SETTINGS = (%w[name accent_color named_by dynamic_registration dynamic_client_scopes signing_algorithm
+        TENANT_SETTINGS = (%w[name accent_color background_color named_by dynamic_registration dynamic_client_scopes signing_algorithm
                               pkce_required browsers_only blocked_agents suspend_after delete_after event_retention_days
                               risky_networks key_rotation_days ldap_enabled ldap_password_only
                               ldap_posix] +

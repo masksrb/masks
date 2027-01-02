@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.31.0](https://github.com/masksrb/masks/compare/server-v0.30.0...server-v0.31.0) (2026-12-31)
+
+
+### Features
+
+* **server:** a tenant can set a background color for its pages ([561fa41](https://github.com/masksrb/masks/commit/561fa4196a1ea092b0e7bd04f5180c25d9680b65))
+
+
+### Fixes
+
+* **server:** the image leaves out the copy of debug that ships with Ruby ([e089b10](https://github.com/masksrb/masks/commit/e089b105a9694e55a6d5661707a03d7a6001d87d))
+
+## [0.30.0](https://github.com/masksrb/masks/compare/server-v0.29.3...server-v0.30.0) (2026-12-30)
+
+
+### Features
+
+* **engine:** a route mask names a sign-in policy, and with: is gone ([1dfcb63](https://github.com/masksrb/masks/commit/1dfcb63077f9f0ba924b2dceaf9ce98c8a53a3af))
+
+
+### Fixes
+
+* **engine:** a path's idle limit counts the longest gap since the last sign-in ([86cb615](https://github.com/masksrb/masks/commit/86cb61519b73d8c1b84f322bd6216d84359561d5))
+* **server:** css_parser 3.10 and rdoc 8.2 close three advisories ([bf960a0](https://github.com/masksrb/masks/commit/bf960a06da8088284e289ee6ea3ad7cea94dc9b0))
+* **server:** four settings forms lose their last paragraphs ([ba53e1b](https://github.com/masksrb/masks/commit/ba53e1b420dc7bcf0f6f6d09c7bd48fdf05b61f6))
+* **server:** nokogiri 1.19.8 closes the advisories the audit added today ([e45a9e2](https://github.com/masksrb/masks/commit/e45a9e2019d297b31afbea890f8c5b15a64c0ba6))
+* **server:** the policy form explains itself in tooltips, not paragraphs ([65f8a15](https://github.com/masksrb/masks/commit/65f8a15364b7ef5eb21547cc859fb7e263cbfec3))
+* **server:** the policy form opens with four sections, and fits a phone ([409f4c9](https://github.com/masksrb/masks/commit/409f4c92e81c59cab8d83e1bec47910b49f1c146))
+* **server:** the policy form shows choices as chips and one setting per line ([cd65260](https://github.com/masksrb/masks/commit/cd65260be5940a4998a49c36f1dc264192f2f9ca))
+* **server:** the provider form's first section is Name and key ([54f600a](https://github.com/masksrb/masks/commit/54f600aaa36b90f04adde94c74f29837670d910e))
+* **server:** the settings pages show less text and fewer sections ([2b4e4f0](https://github.com/masksrb/masks/commit/2b4e4f00139633fc2acf809228a671f4556042ba))
+* **server:** the settings tabs stay on one line on a phone ([db9be89](https://github.com/masksrb/masks/commit/db9be89f2fba65ec6f1d8450325e84d00754c801))
+
 ## [0.29.3](https://github.com/masksrb/masks/compare/server-v0.29.2...server-v0.29.3) (2026-12-21)
 
 

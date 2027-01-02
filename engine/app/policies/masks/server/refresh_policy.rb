@@ -2,6 +2,7 @@ module Masks
   module Server
     class RefreshPolicy < Policy
       checks :bound_token_is_proven,
+             :reached_organization_admits,
              :token_is_unspent,
              :token_belongs_to_the_client,
              :session_is_live,
@@ -13,7 +14,7 @@ module Masks
              :authorization_details_only_narrow
 
       delegate :client, :presented, :token, :consent, :proof, :kept_scopes, :held_audience,
-               :requested_scopes, :requested_audience, :granted_authorization_details, to: :refresh
+               :requested_scopes, :requested_audience, :granted_authorization_details, :reaching, :reached, to: :refresh
 
       private
 
@@ -75,9 +76,23 @@ module Masks
         end
 
         def audience_only_narrows
-          refused = requested_audience - held_audience
+          refused = requested_audience - held_audience - reaching
 
           deny!("invalid_target", "resource was not authorized: #{refused.join(', ')}") if refused.any?
+        end
+
+        def reached_organization_admits
+          return if reaching.empty?
+
+          deny!("invalid_target", "one token is for one organization") if reached.nil? || reaching != requested_audience
+
+          unless reached.membership_for(presented.actor)
+            deny!("invalid_target", "#{presented.actor&.identifier || 'that account'} is not a member of #{reached.name}")
+          end
+
+          return if reached.sign_in_policy.nil? && reached.providers.none?
+
+          deny!("invalid_target", "#{reached.name} has sign-in rules of its own, so sign in at its address")
         end
 
         def authorization_details_only_narrow

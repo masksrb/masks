@@ -479,9 +479,9 @@ class SessionTest < EngineIntegrationTest
     connect!
 
     get "/dashboard", headers: host
-    assert_redirected_to "/auth/"
+    assert_redirected_to "/auth/?return_to=%2Fdashboard"
 
-    get "/auth", headers: host
+    get response.location, headers: host
     landed = issuer.authorize!(response.location)
 
     get "/auth/callback?code=#{landed[:code]}&state=#{landed[:state]}", headers: host
@@ -779,12 +779,10 @@ class SessionTest < EngineIntegrationTest
     assert_redirected_to "/"
   end
 
-  test "a consumer can make signing out mean signing out of masks" do
-    Masks::Rails.config.sign_out_of_issuer = true
-
+  test "signing out everywhere goes on to sign out of masks" do
     sign_in!
 
-    delete "/auth/logout", headers: host.merge("HTTP_ORIGIN" => origin)
+    delete "/auth/logout?everywhere=1", headers: host.merge("HTTP_ORIGIN" => origin)
 
     assert_response :redirect
     assert response.location.start_with?("#{issuer.url_for(SUBDOMAIN)}/logout")
@@ -798,8 +796,6 @@ class SessionTest < EngineIntegrationTest
     get "/auth/logout/return?state=#{query['state']}", headers: host
 
     assert_redirected_to "/"
-  ensure
-    Masks::Rails.config.sign_out_of_issuer = false
   end
 
   test "an unconnected app offers no logout url, rather than a broken one" do

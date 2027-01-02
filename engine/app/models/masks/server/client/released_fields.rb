@@ -8,7 +8,8 @@ module Masks
         CLAIM = %r{\A[A-Za-z0-9][\w:./-]{0,127}\z}
         HEADER = /\A[A-Za-z][A-Za-z0-9-]{0,63}\z/
         TAKEN_CLAIMS = (Actor::PROFILE_CLAIMS.keys + [
-          Actor::GROUPS_CLAIM, Actor::ORGANIZATIONS_CLAIM, Actor::IDENTITIES_CLAIM, Organization::CLAIM
+          Actor::GROUPS_CLAIM, Actor::ORGANIZATIONS_CLAIM, Actor::INVITATIONS_CLAIM, Actor::IDENTITIES_CLAIM,
+          Organization::CLAIM
         ] + %w[
           iss sub aud exp nbf iat jti auth_time nonce acr amr azp at_hash c_hash s_hash sid sub_jwk cnf act may_act
           scope client_id events toe txn email email_verified phone_number phone_number_verified address updated_at

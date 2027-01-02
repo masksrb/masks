@@ -37,6 +37,21 @@ module Masks
           end
         end
 
+        def resources_name_one_organization
+          keys = subject.addressed_keys
+
+          if keys.many?
+            deny!("invalid_target", "one token is for one organization, and these resources belong to #{keys.join(' and ')}",
+                  redirectable: true)
+          end
+
+          named = subject.organization
+
+          return if named.blank? || keys.empty? || keys == [ named ]
+
+          deny!("invalid_target", "that resource belongs to #{keys.first}, and the request names #{named}", redirectable: true)
+        end
+
         def resources_are_absolute
           audience.each do |value|
             uri = URI.parse(value)

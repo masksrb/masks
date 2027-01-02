@@ -71,6 +71,8 @@ module Masks
         @revoked = []
         @handshakes = []
         @transfers = {}
+        @founded = {}
+        @owners = {}
         @exchanges = []
         @lock = Monitor.new
         @server = TCPServer.new("127.0.0.1", 0)
@@ -110,6 +112,8 @@ module Masks
         end
       end
 
+      attr_reader :founded, :owners
+
       def person(subject)
         held = @people[subject] || {}
 
@@ -142,6 +146,7 @@ module Masks
           "revocation_endpoint" => "#{url}/revoke",
           "introspection_endpoint" => "#{url}/introspect",
           "signup_endpoint" => "#{url}/signup",
+          "organization_endpoint" => "#{url}/organizations",
           "end_session_endpoint" => "#{url}/logout",
           "authorization_response_iss_parameter_supported" => true,
           "backchannel_logout_supported" => backchannel
@@ -312,6 +317,7 @@ module Masks
           when [ "POST", "/register" ] then register(request)
           when [ "POST", "/enrollments" ] then enroll(request)
           when [ "POST", "/signup" ] then signup(request)
+          when [ "POST", "/organizations" ] then found(request)
           when [ "GET", "/userinfo" ] then userinfo(request)
           when [ "GET", "/authorize" ] then [ 302, nil, { "Location" => authorize("#{url}#{request[:path]}", subject: hinted(query)) } ]
           when [ "GET", "/handshake" ] then [ 302, nil, { "Location" => handshake("#{url}#{request[:path]}") } ]
@@ -329,6 +335,30 @@ module Masks
           hint = asked["login_hint"].to_s
 
           hint.empty? ? "ada" : hint
+        end
+
+        def found(request)
+          _, _, allowed = authenticated(request)
+
+          return refused(401, "invalid_client") unless allowed
+
+          body = request[:body]
+          key = body["key"].to_s.strip.downcase
+          owner = body["owner"].to_s
+          refusal = if !@people.key?(owner) then { "field" => "owner", "reason" => "unknown-owner" }
+          elsif !key.match?(/\A[a-z0-9][a-z0-9-]*\z/) then { "field" => "key", "reason" => "invalid-key" }
+          elsif founded.key?(key) then { "field" => "key", "reason" => "taken-key" }
+          end
+
+          if refusal
+            return [ 400, { "error" => "invalid_request", "error_description" => "organization refused: #{refusal['reason']}",
+                            "refusals" => [ refusal ] } ]
+          end
+
+          founded[key] = { "id" => SecureRandom.uuid, "key" => key, "name" => body["name"].to_s.strip.then { |held| held.empty? ? key : held } }
+          owners[key] = owner
+
+          [ 201, { "organization" => founded[key], "owner" => owner } ]
         end
 
         def signup(request)

@@ -9,7 +9,7 @@ module Masks
           15.minutes
         end
 
-        def issue!(client, scope:, name: nil, expires_in: nil)
+        def issue!(client, scope:, name: nil, expires_in: nil, resource: nil)
           scopes = Scopes.list(scope)
           refusal = client.enrollment_refusal(scopes)
 
@@ -18,7 +18,7 @@ module Masks
           mint!(
             client: client,
             scopes: Scopes.join(scopes),
-            audience: client.resources,
+            audience: client.enrollment_audience(resource),
             payload: { "name" => name.to_s.strip.presence }.compact,
             expires_at: lasting(expires_in).from_now
           )

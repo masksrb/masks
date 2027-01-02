@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.31.0](https://github.com/masksrb/masks/compare/masks-server-v0.30.0...masks-server-v0.31.0) (2026-12-31)
+
+
+### Features
+
+* an app with an address for each organization gets a front door, machines, and logout for each one ([fc288b0](https://github.com/masksrb/masks/commit/fc288b085d5841d5780df010f2ca4ceb707f12fd)), refs [#324](https://github.com/masksrb/masks/issues/324) [#325](https://github.com/masksrb/masks/issues/325)
+* **server:** a tenant can be created while masks runs, and claiming can be turned off ([524e05c](https://github.com/masksrb/masks/commit/524e05c494c309f1a8a070eca068dfad7d9c14b4))
+* **server:** a tenant can set a background color for its pages ([561fa41](https://github.com/masksrb/masks/commit/561fa4196a1ea092b0e7bd04f5180c25d9680b65))
+* **server:** a theme named _all.css applies to every tenant ([97ea4dd](https://github.com/masksrb/masks/commit/97ea4dd668c2a6eb313f6fae078ae79e9bae5006))
+* **server:** one connection serves every organization at an address of its own ([de7b00d](https://github.com/masksrb/masks/commit/de7b00dc509bf7ac63f2a5d97922da4ed2ffe771))
+
+
+### Fixes
+
+* **server:** the background color column is wide on MySQL ([0ee7c1e](https://github.com/masksrb/masks/commit/0ee7c1e108353b82e2d6b20fd4205851c789545c))
+* signing out reaches an app's front door, and the front door reads memberships fresh ([576af6d](https://github.com/masksrb/masks/commit/576af6d201693af1dd07ed00cbb55ec768b4350c))
+
+## [0.30.0](https://github.com/masksrb/masks/compare/masks-server-v0.29.3...masks-server-v0.30.0) (2026-12-30)
+
+
+### Features
+
+* **engine:** a route mask names a sign-in policy, and with: is gone ([1dfcb63](https://github.com/masksrb/masks/commit/1dfcb63077f9f0ba924b2dceaf9ce98c8a53a3af))
+
+
+### Fixes
+
+* **engine:** a path's idle limit counts the longest gap since the last sign-in ([86cb615](https://github.com/masksrb/masks/commit/86cb61519b73d8c1b84f322bd6216d84359561d5))
+* **engine:** a path's policy ends an idle session, and never offers a factor the tenant does not ([6c401ec](https://github.com/masksrb/masks/commit/6c401ec4fa6007a82123d511feb0a19c3c1e183f))
+* **server:** four settings forms lose their last paragraphs ([ba53e1b](https://github.com/masksrb/masks/commit/ba53e1b420dc7bcf0f6f6d09c7bd48fdf05b61f6))
+* **server:** the policy form explains itself in tooltips, not paragraphs ([65f8a15](https://github.com/masksrb/masks/commit/65f8a15364b7ef5eb21547cc859fb7e263cbfec3))
+* **server:** the policy form opens with four sections, and fits a phone ([409f4c9](https://github.com/masksrb/masks/commit/409f4c92e81c59cab8d83e1bec47910b49f1c146))
+* **server:** the policy form shows choices as chips and one setting per line ([cd65260](https://github.com/masksrb/masks/commit/cd65260be5940a4998a49c36f1dc264192f2f9ca))
+* **server:** the provider form's first section is Name and key ([54f600a](https://github.com/masksrb/masks/commit/54f600aaa36b90f04adde94c74f29837670d910e))
+* **server:** the settings pages show less text and fewer sections ([2b4e4f0](https://github.com/masksrb/masks/commit/2b4e4f00139633fc2acf809228a671f4556042ba))
+
 ## [0.29.3](https://github.com/masksrb/masks/compare/masks-server-v0.29.2...masks-server-v0.29.3) (2026-12-21)
 
 

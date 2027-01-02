@@ -182,6 +182,7 @@ module Masks
           "session_transfer_endpoint" => "#{url}/session_transfer",
           "approval_key_endpoint" => "#{url}/approval_keys",
           "signup_endpoint" => "#{url}/signup",
+          "organization_endpoint" => "#{url}/organizations",
           "introspection_endpoint" => "#{url}/introspect",
           "end_session_endpoint" => "#{url}/logout",
           "frontchannel_logout_supported" => false,
@@ -205,7 +206,8 @@ module Masks
           "dpop_signing_alg_values_supported" => Proof::ALGORITHMS,
           "claims_supported" => %w[
             iss sub aud exp iat auth_time nonce sid
-            preferred_username name picture email email_verified tenant act identities org orgs groups
+            preferred_username name picture email email_verified tenant act identities org orgs
+            org_invitations groups
           ] + [ Actor::AVATARS_CLAIM ],
           "authorization_response_iss_parameter_supported" => true,
           "resource_indicators_supported" => true,

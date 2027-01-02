@@ -38,6 +38,37 @@ import Testing
         #expect(stored?.tokens.refreshToken == "refresh-2")
     }
 
+    @Test func reachingAnotherAddressTradesTheRefreshTokenForATokenThere() async throws {
+        let fake = Fake()
+        let vault = MemoryVault()
+        let there = URL(string: "https://acme.app.example.com/api")!
+        fake.on("POST", "/token") { _ in (200, ["access_token": "access-2", "refresh_token": "refresh-2", "expires_in": 900]) }
+        let session = Session(account: .example(), transport: fake, vault: vault)
+    
+        try await session.reach(there)
+    
+        let sent = Fake.form(fake.requests(to: "/token")[0])
+        #expect(sent["grant_type"] == "refresh_token")
+        #expect(sent["refresh_token"] == "refresh-1")
+        #expect(sent["resource"] == there.absoluteString)
+        #expect(await session.account.resource == there)
+        #expect(try Account.stored(in: vault)?.resource == there)
+        #expect(try Account.stored(in: vault)?.tokens.accessToken == "access-2")
+    }
+    
+    @Test func aRefusedReachKeepsTheSessionAndItsAddress() async throws {
+        let fake = Fake()
+        let vault = MemoryVault()
+        fake.on("POST", "/token") { _ in (400, ["error": "invalid_target", "error_description": "ada is not a member of Globex"]) }
+        let session = Session(account: .example(), transport: fake, vault: vault)
+    
+        await #expect(throws: MasksError.self) { try await session.reach(URL(string: "https://globex.app.example.com/api")!) }
+    
+        #expect(await session.account.resource == URL(string: "https://app.example.com/api"))
+        #expect(await session.account.tokens.refreshToken == "refresh-1")
+        #expect(await session.account.tokens.accessToken == "access-1")
+    }
+
     @Test func aRefreshKeepsTheOldRefreshTokenWhenNoneIsRotated() async throws {
         let fake = Fake()
         fake.on("POST", "/token") { _ in (200, ["access_token": "access-2", "expires_in": 900]) }

@@ -6,6 +6,8 @@ es:
       title: "¿Conectar %{name}?"
       title_again: "¿Volver a conectar %{name}?"
       runs_at: "%{name} funciona en %{origin}."
+      every_organization: "Responde en una dirección para cada organización, y esta conexión las cubre todas, incluidas las que se añadan después."
+      above: "También inicia la sesión de las personas en %{origin}, antes de que elijan una organización."
       lede_html: "Las personas podrán iniciar sesión en <strong>%{name}</strong> con su cuenta de %{tenant}. Por ahora solo tú tienes acceso, y más adelante eliges quién más entra."
       lede_again_html: "<strong>%{name}</strong> ya está conectada con %{tenant}. Volver a conectarla la configura de nuevo. Por ahora solo tú tienes acceso, y más adelante eliges quién más entra."
       stops_working: "La conexión actual de %{name} deja de funcionar."

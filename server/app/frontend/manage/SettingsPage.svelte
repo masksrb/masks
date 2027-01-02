@@ -22,7 +22,7 @@
   const QUERY = `
     query Tenant {
       tenant {
-        uuid subdomain name dynamicRegistration dynamicClientScopes createdAt mails accentColor logoUrl keyRotationDays
+        uuid subdomain name dynamicRegistration dynamicClientScopes createdAt mails accentColor backgroundColor logoUrl keyRotationDays
         eventRetentionDays invitationLifetime organizationInvitationLifetime passwordResetLifetime emailVerificationLifetime
         signingKeys { kid algorithm activatedAt retiredAt state }
       }
@@ -236,6 +236,23 @@
           {#if data.tenant.accentColor}
             <button type="button" class="btn btn-ghost btn-sm" onclick={() => update({ accentColor: "" }, t("settings.branding.color_reset"))}>
               {t("settings.branding.own")}
+            </button>
+          {/if}
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              type="color"
+              value={data.tenant.backgroundColor ?? data.tenant.accentColor ?? "#0e7074"}
+              onchange={(event) => update({ backgroundColor: event.currentTarget.value }, t("settings.branding.color_updated"))}
+            />
+            {t("settings.branding.background")}
+          </label>
+
+          {#if data.tenant.backgroundColor}
+            <button type="button" class="btn btn-ghost btn-sm" onclick={() => update({ backgroundColor: "" }, t("settings.branding.color_reset"))}>
+              {t("settings.branding.follow")}
             </button>
           {/if}
         </div>

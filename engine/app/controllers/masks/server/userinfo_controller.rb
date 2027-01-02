@@ -21,7 +21,7 @@ module Masks
           standard = OpenIDConnect::ResponseObject::UserInfo.new(claims.symbolize_keys).as_json
 
           render json: actor.released_to(token.client).compact.merge(standard).merge(claims.slice(Actor::AVATARS_CLAIM, Actor::IDENTITIES_CLAIM, Actor::ORGANIZATIONS_CLAIM,
-                                                Actor::GROUPS_CLAIM))
+                                                Actor::GROUPS_CLAIM, Actor::INVITATIONS_CLAIM))
                                .merge({ Organization::CLAIM => token.organization_claim }.compact)
         end
       end

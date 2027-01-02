@@ -2147,7 +2147,8 @@ CREATE TABLE public.tenants (
     signing_algorithm character varying DEFAULT 'RS256'::character varying NOT NULL,
     captcha_service character varying,
     captcha_site_key character varying,
-    captcha_secret text
+    captcha_secret text,
+    background_color character varying
 );
 
 
@@ -5547,6 +5548,7 @@ ALTER TABLE public.tokens ENABLE ROW LEVEL SECURITY;
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261231100000'),
 ('20261227110000'),
 ('20261227100000'),
 ('20261219100000'),

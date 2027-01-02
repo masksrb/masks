@@ -7,6 +7,8 @@ module Masks
         end
       end
 
+      RESERVED = %w[admin api app assets auth cdn docs help id login mail static status support www].freeze
+
       class Elsewhere < StandardError
         def initialize(list)
           super(
@@ -61,7 +63,7 @@ module Masks
       }.freeze
 
       validates :named_by, inclusion: { in: NAMES }, allow_nil: true
-      validates :accent_color, format: { with: ACCENT }, allow_nil: true
+      validates :accent_color, :background_color, format: { with: ACCENT }, allow_nil: true
       validates :key_rotation_days, numericality: { only_integer: true, in: 7..365 }, allow_nil: true
       validates :dynamic_registration, inclusion: { in: REGISTRATIONS }, allow_nil: true
       validates :signing_algorithm, inclusion: { in: SigningKey::TENANT_ALGORITHMS }
@@ -87,13 +89,15 @@ module Masks
       after_update_commit :settle_posix_ids, if: -> { saved_change_to_settings? && ldap_posix? }
       validates :subdomain, presence: true, uniqueness: true,
                             format: { with: /\A[a-z0-9][a-z0-9-]*\z/ }
+      validates :subdomain, exclusion: { in: ->(_) { reserved }, message: "is a reserved name" },
+                            on: :create, if: -> { self.class.wildcard? && self.class.declared.exclude?(subdomain) }
       validates :name, presence: true
       validates :custom_host, uniqueness: true, allow_nil: true,
                               format: { with: DomainClaim::HOSTNAME, message: "is not a host name" }
       validate :a_manager_keeps_a_way_in, if: -> { persisted? && sign_in_policy_id_changed? && sign_in_policy_id.present? }
       validate :custom_host_is_proven, if: -> { custom_host.present? && will_save_change_to_custom_host? }
 
-      normalizes :accent_color, with: ->(value) { value.to_s.strip.downcase.presence }
+      normalizes :accent_color, :background_color, with: ->(value) { value.to_s.strip.downcase.presence }
       normalizes :custom_host, with: ->(value) { value.to_s.strip.downcase.delete_suffix(".").presence }
 
       scope :active, -> { where(archived_at: nil) }
@@ -272,7 +276,7 @@ module Masks
         declared = dynamic_client_scopes.presence ||
           ::Rails.configuration.masks.dynamic_client_scopes
 
-        Scopes.list(declared.presence || Scopes.join(Scopes::STANDARD))
+        Scopes.list(declared.presence || Scopes.join(Scopes::STANDARD + [ Scopes::MEMBERSHIPS ]))
       end
 
       class << self
@@ -340,9 +344,15 @@ module Masks
         end
 
         def declare!
-          declared.map do |subdomain|
-            active.find_by(subdomain: subdomain) || create!(subdomain: subdomain, name: subdomain)
-          end
+          declared.map { |subdomain| found!(subdomain) }
+        end
+
+        def found!(subdomain, name: nil)
+          active.find_by(subdomain: subdomain) || create!(subdomain: subdomain, name: name.presence || subdomain)
+        end
+
+        def reserved
+          RESERVED | Array(::Rails.configuration.masks.reserved_names).map(&:to_s)
         end
 
         def wildcard?
@@ -352,7 +362,7 @@ module Masks
         end
 
         def claiming?
-          declared.none? && (wildcard? || !exists?)
+          ::Rails.configuration.masks.claiming != false && declared.none? && (wildcard? || !exists?)
         end
 
         def drop_unclaimed!(cutoff)
@@ -440,6 +450,10 @@ module Masks
 
       def accent
         accent_color if accent_color.to_s.match?(ACCENT)
+      end
+
+      def background
+        background_color if background_color.to_s.match?(ACCENT)
       end
 
       def destroy

@@ -8,10 +8,10 @@ module Masks
       end
 
       def tenant_accent(tenant)
-        return if tenant&.accent.nil?
+        safe_join([ (accent_style(Accent.new(tenant.accent)) if tenant&.accent), *background_tags(tenant&.background) ].compact)
+      end
 
-        accent = Accent.new(tenant.accent)
-
+      def accent_style(accent)
         tag.style(<<~CSS.html_safe)
           @media not all and (prefers-color-scheme: dark) {
             .auth-page {
@@ -33,6 +33,24 @@ module Masks
             }
           }
         CSS
+      end
+
+      def background_tags(color)
+        return [] if color.nil?
+
+        ink = Accent.ink(color)
+
+        [
+          tag.meta(name: "theme-color", content: color),
+          tag.style(<<~CSS.html_safe)
+            .auth-page {
+              --field: #{color};
+              --field-ink: #{ink};
+              --seal: #{ink};
+              --seal-ink: #{color};
+            }
+          CSS
+        ]
       end
 
       def vite_manifest

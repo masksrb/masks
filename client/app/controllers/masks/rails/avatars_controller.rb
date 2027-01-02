@@ -4,7 +4,7 @@ module Masks
       SIZES = [ 32, 64, 128, 256, 512 ].freeze
 
       def show
-        return head :not_found unless masks_signed_in?
+        return head :not_found unless masks.signed_in?
 
         url = photo_url
 
@@ -12,7 +12,7 @@ module Masks
 
         deliver(
           Masks::Client::HTTP.fetch(
-            url, "Authorization" => masks_tokens.authorization, "Accept" => "image/*"
+            url, "Authorization" => masks.tokens.authorization, "Accept" => "image/*"
           )
         )
       rescue Masks::Client::Error

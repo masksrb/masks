@@ -7,7 +7,8 @@ module Masks
              :client_may_use_the_device_grant,
              :scopes_are_permitted,
              :resources_are_absolute,
-             :resources_are_known
+             :resources_are_known,
+             :resources_name_one_organization
 
       delegate :client, :requested_scopes, :granted_scopes, :audience, to: :subject
 

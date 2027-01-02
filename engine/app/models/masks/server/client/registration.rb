@@ -65,7 +65,7 @@ module Masks
               grant_types: [ CLIENT_CREDENTIALS ],
               response_types: [],
               dpop_bound_access_tokens: true,
-              resources: app.resources,
+              resources: Array(token.audience).presence || app.resources,
               allowed_scopes: Scopes.join(token.scope_list),
               application_type: "native",
               subject_type: Subjects::PUBLIC,
@@ -119,6 +119,29 @@ module Masks
           end
 
           "#{Scopes.join(outside)} is outside #{Scopes.join(held)}" if outside.any?
+        end
+
+        def enrollment_audience(resource)
+          asked = Array(resource).map(&:to_s).reject(&:empty?).uniq
+          patterns = resources.select { |value| Addressing.pattern?(value) }
+
+          if asked.empty?
+            return resources if patterns.empty?
+
+            raise EnrollmentRefused, "resource is required: name the address of the organization the machine is for"
+          end
+
+          outside = asked.reject do |value|
+            !Addressing.pattern?(value) && (resources.include?(value) || Addressing.organization(patterns, value).present?)
+          end
+
+          raise EnrollmentRefused, "resource is not one this app answers at: #{outside.join(', ')}" if outside.any?
+
+          if asked.filter_map { |value| Addressing.organization(patterns, value)&.key }.uniq.many?
+            raise EnrollmentRefused, "resource names more than one organization, and a machine is for one"
+          end
+
+          asked
         end
 
         def enrolled?
