@@ -58,6 +58,8 @@ module Masks
         config.pin_origin = !::Rails.env.local?
         config.tenant = setting["MASKS_TENANT"]
         config.tenants = setting["MASKS_TENANTS"].to_s.split(/[\s,]+/).reject(&:empty?)
+        config.claiming = !%w[0 false].include?(setting.fetch("MASKS_CLAIMING", "true").downcase)
+        config.reserved_names = []
         config.dynamic_client_scopes = setting["MASKS_DYNAMIC_CLIENT_SCOPES"]
         config.named_by = setting["MASKS_NAMED_BY"]
         config.dynamic_registration = setting["MASKS_DYNAMIC_REGISTRATION"]

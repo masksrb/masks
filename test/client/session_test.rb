@@ -326,6 +326,43 @@ class SignupSessionTest < ClientTest
     assert_equal 2, refused.refusals.size
   end
 
+  def test_found_organization_posts_the_key_and_owner_with_the_client_credentials
+    grace
+    founded = session.found_organization(key: "acme", name: "Acme", owner: "grace")
+
+    sent = issuer.last("/organizations")
+    assert_equal({ "client_id" => "app", "key" => "acme", "owner" => "grace", "name" => "Acme" }, sent[:body])
+    assert_match(/\ABasic /, sent[:headers]["authorization"])
+    assert_equal [ "acme", "Acme", "grace" ], [ founded.key, founded.name, founded.owner ]
+  end
+
+  def test_a_key_the_fake_already_holds_is_refused
+    grace
+    session.found_organization(key: "acme", owner: "grace")
+
+    refused = assert_raises(Masks::Client::Refused) { session.found_organization(key: "acme", owner: "grace") }
+
+    assert refused.refused?("taken-key", field: :key)
+  end
+
+  def test_an_owner_the_fake_does_not_know_is_refused
+    refused = assert_raises(Masks::Client::Refused) { session.found_organization(key: "acme", owner: "nobody") }
+
+    assert refused.refused?("unknown-owner", field: :owner)
+  end
+
+  def grace
+    session.sign_up(email: "grace@example.com", password: "a-long-enough-password")
+  end
+
+  def test_an_answer_without_an_organization_is_refused
+    issuer.override("/organizations", { "owner" => "grace" })
+
+    refused = assert_raises(Masks::Client::Refused) { session.found_organization(key: "acme", owner: "grace") }
+
+    assert_equal "invalid_organization_response", refused.code
+  end
+
   def test_an_answer_without_an_actor_is_refused
     issuer.override("/signup", { "status" => "active" })
 

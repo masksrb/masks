@@ -4,12 +4,13 @@ module Masks
       Theme = Data.define(:key, :digest, :body)
 
       LIMIT = 256.kilobytes
+      EVERY = "_all".freeze
 
       class << self
         def for(tenant:, client: nil)
           return [] if tenant.nil?
 
-          keys = [ tenant.subdomain ]
+          keys = [ EVERY, tenant.subdomain ]
           keys << "#{tenant.subdomain}/#{client.client_id}" if client
 
           keys.filter_map { |key| catalog[key] }
@@ -36,7 +37,7 @@ module Masks
         private
 
           def owned_by?(theme, tenant)
-            theme.key == tenant.subdomain || theme.key.start_with?("#{tenant.subdomain}/")
+            theme.key == EVERY || theme.key == tenant.subdomain || theme.key.start_with?("#{tenant.subdomain}/")
           end
 
           def scan

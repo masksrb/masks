@@ -110,6 +110,13 @@ module Masks
         Signup.created(post("signup_endpoint", form))
       end
 
+      def found_organization(key:, owner:, name: nil)
+        form = [ [ "client_id", client_id ], [ "key", key.to_s ], [ "owner", owner.to_s ] ]
+        form << [ "name", name.to_s ] unless name.nil?
+
+        Founded.created(post("organization_endpoint", form))
+      end
+
       def unenroll(machine_id)
         url = "#{issuer.endpoint('enrollment_endpoint')}/#{URI.encode_www_form_component(machine_id)}"
 

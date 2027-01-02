@@ -8,13 +8,15 @@ public struct SignInPlan: Sendable {
     public var resource: URL?
     public var loginHint: String?
     public var dpop: Bool
+    public var clientName: String?
 
-    public init(issuer: URL, scopes: [String], resource: URL? = nil, loginHint: String? = nil, dpop: Bool = true) {
+    public init(issuer: URL, scopes: [String], resource: URL? = nil, loginHint: String? = nil, dpop: Bool = true, clientName: String? = nil) {
         self.issuer = issuer
         self.scopes = scopes
         self.resource = resource
         self.loginHint = loginHint
         self.dpop = dpop
+        self.clientName = clientName
     }
 }
 
@@ -74,7 +76,7 @@ public final class SignInStore {
 
         do {
             let plan = try await planning()
-            let pending = try await authorization.connect(issuer: plan.issuer, clientName: clientName, redirectURI: redirectURI,
+            let pending = try await authorization.connect(issuer: plan.issuer, clientName: plan.clientName ?? clientName, redirectURI: redirectURI,
                                                           scopes: plan.scopes, resource: plan.resource, loginHint: plan.loginHint,
                                                           approvals: approvals, dpop: plan.dpop)
             let callback: URL

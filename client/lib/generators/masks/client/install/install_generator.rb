@@ -55,8 +55,8 @@ module Masks
           say "     config/masks.json, which the generator has gitignored."
           say ""
           say "Include Masks::Rails::Authentication in the controllers that want"
-          say "it, or set config.authenticate_everything = true to have it on all"
-          say "of them. Nothing is included for you."
+          say "it, or in ApplicationController to have it on all of them. Nothing"
+          say "is included for you."
           say ""
         end
       end

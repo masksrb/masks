@@ -58,6 +58,8 @@ fr:
         logo_updated: "Logo modifié."
         logo_removed: "Logo supprimé."
         accent: "Couleur d’accent"
+        background: "Couleur d’arrière-plan"
+        follow: "Suivre la couleur d’accent"
         color_updated: "Couleur modifiée."
         color_reset: "Couleur réinitialisée."
         own: "Utiliser celle de masks"

@@ -105,6 +105,7 @@ module Masks
       AVATARS = "masks:avatars".freeze
       ORGANIZATION = "org".freeze
       ORGANIZATIONS = "orgs".freeze
+      INVITATIONS = "org_invitations".freeze
 
       attr_reader :to_h
 
@@ -154,6 +155,10 @@ module Masks
 
       def organizations
         @organizations ||= Array(self[ORGANIZATIONS]).map { |held| Organization.new(held) }.select(&:present?).freeze
+      end
+
+      def invitations
+        @invitations ||= Array(self[INVITATIONS]).map { |held| Organization.new(held) }.select(&:present?).freeze
       end
 
       def member!(*roles, organization: nil)

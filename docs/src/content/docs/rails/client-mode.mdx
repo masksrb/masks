@@ -96,8 +96,6 @@ class ApplicationController < ActionController::Base
 end
 ```
 
-To include `Authentication` in every controller, set `config.authenticate_everything = true`.
-
 The engine keeps the tokens and the person's claims in their own cookies:
 
 - The cookies are encrypted with a key made from `secret_key_base`, and are `HttpOnly` and
@@ -110,7 +108,8 @@ The engine keeps the tokens and the person's claims in their own cookies:
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `masked!`           | Sends a signed-out visitor to `masks_login_url` and stops the request. See [privileges](#privileges) for more.                                                                             |
 | `masked`            | The signed-in person and what they hold, described below. Also a view helper.                                                                                                              |
-| `masks_disconnect!` | Removes the connection. With the default store, it deletes `config/masks.json`. With a custom `config.store`, it calls `config.forget`, and returns `false` if `config.forget` is not set. |
+| `masks`             | This request's sign-in state, such as `masks.signed_in?`, `masks.tokens`, and `masks.refresh!`.                                                                                            |
+| `masks.disconnect!` | Removes the connection. With the default store, it deletes `config/masks.json`. With a custom `config.store`, it calls `config.forget`, and returns `false` if `config.forget` is not set. |
 
 `masked` tells you everything about the sign-in:
 
@@ -173,7 +172,7 @@ end
 | `Masks::Rails::Signup.new(fields)`         | A form object with `email`, `nickname`, `name`, `phone`, and `password`. A refusal lands on `errors`, field by field, in plain words. One without a field lands on `base`. |
 | `masks_sign_up(signup, return_to:)`        | Creates the account and redirects to masks with the transfer token. Returns `false` on a refusal so the form renders again. Answers JSON when asked. |
 | `masks_signed_up_url(signup, return_to:)`  | The sign-in path with the transfer token, for a redirect of your own.                                                                                |
-| `masks_session.sign_up(email:, password:)` | The call itself, for a job or a script. Raises `Masks::Client::Refused` with `refusals`.                                                             |
+| `masks.session.sign_up(email:, password:)` | The call itself, for a job or a script. Raises `Masks::Client::Refused` with `refusals`.                                                             |
 
 `signup.status` says what masks did: `active`, `invited`, `pending_confirmation`,
 or `pending_approval`. masks finishes whatever is pending after the handoff.
@@ -218,9 +217,8 @@ description of the refusal.
 
 To sign out, send `DELETE /auth/logout`. This revokes the refresh token and clears the session.
 
-- With `config.sign_out_of_issuer = true`, or `everywhere` in the request, the browser goes on to
-  masks to end its session there. masks sends it back to `/auth/logout/return`, and the app sends
-  it on to `after_sign_out`.
+- With `everywhere` in the request, the browser goes on to masks to end its session there. masks
+  sends it back to `/auth/logout/return`, and the app sends it on to `after_sign_out`.
 - A request for JSON gets the masks address as `logout_url`.
 - A sign-out of any method is refused with `403` when its `Sec-Fetch-Site` header is anything
   other than `same-origin` or `none`, or its `Origin` header names another origin. A `POST` or
@@ -299,6 +297,43 @@ Masks::Rails.configure do |config|
   config.organization = ->(request) { request.subdomain }
 end
 ```
+
+When each organization has a host of its own, the app connects once for all of them:
+
+```ruby
+Masks::Rails.configure do |config|
+  config.organization = ->(request) { request.subdomain }
+  config.organization_addresses = true
+end
+```
+
+The connection then names `{organization}` where the host's first label is the organization's key.
+See [an address for each organization](/build/organizations/#an-address-for-each-organization).
+Keep one set of credentials for every host.
+
+Such an app can also have a front door, the address above every organization's:
+
+```ruby
+Masks::Rails.configure do |config|
+  config.organization = ->(request) { request.subdomain.presence }
+  config.organization_addresses = true
+  config.front_door = "https://app.example.com"
+end
+```
+
+- A sign-in at the front door names no organization and asks for `openid profile email memberships`.
+- `masks.memberships` asks masks for the person's lists. Its `organizations` are the ones they belong
+  to, and its `invitations` are the ones they are invited to. The session cookie holds neither list.
+- The front door is the request whose host is the front door's host.
+- An app that was connected before it had a front door must connect again. The connection then holds
+  the `memberships` scope and the front door's sign-in address.
+- The connection covers the front door's sign-in address as well as every organization's.
+- A session from the front door is signed out at an organization's host, and a session from an
+  organization's host is signed out at the front door.
+
+When `config.organization` names an organization for a request, a session that signed in to another
+organization is signed out for that request. An app that serves each organization at its own host
+from one issuer relies on this to keep their sessions apart.
 
 | Method                                    |                                                                                                  |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -457,5 +492,7 @@ The engine accepts a bound token only as `Authorization: DPoP`, with a `DPoP` pr
 A bound token sent as `Bearer` is refused.
 
 The engine remembers the proofs it has seen in [`config.cache`](#running-several-processes).
+To keep them somewhere else, set `config.replay` to an object that answers
+`first?(key, expires_in:)`.
 
 Outside Rails, [Masks::Client](/reference/ruby/client/) does the same without the engine.

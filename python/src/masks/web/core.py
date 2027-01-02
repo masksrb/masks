@@ -985,7 +985,7 @@ class Masks:
             return refused
 
         token = self._token(request, session)
-        everywhere = self.config.sign_out_of_issuer or bool(request.query.get("everywhere"))
+        everywhere = bool(request.query.get("everywhere"))
         flows: _Flows | None = None
 
         if self.configured(request):

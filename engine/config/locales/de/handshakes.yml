@@ -6,6 +6,8 @@ de:
       title: "%{name} verbinden?"
       title_again: "%{name} neu verbinden?"
       runs_at: "%{name} läuft unter %{origin}."
+      every_organization: "Die App antwortet für jede Organisation unter einer eigenen Adresse. Diese Verbindung gilt für alle, auch für später hinzugefügte Organisationen."
+      above: "Sie meldet Personen auch unter %{origin} an, bevor sie eine Organisation wählen."
       lede_html: "Alle können sich dann mit ihrem %{tenant}-Konto bei <strong>%{name}</strong> anmelden. Vorerst haben nur Sie Zugang, und Sie legen später fest, wer noch hinein darf."
       lede_again_html: "<strong>%{name}</strong> ist bereits mit %{tenant} verbunden. Beim neuen Verbinden wird die App neu eingerichtet. Vorerst haben nur Sie Zugang, und Sie legen später fest, wer noch hinein darf."
       stops_working: "Die bisherige Verbindung zu %{name} funktioniert dann nicht mehr."

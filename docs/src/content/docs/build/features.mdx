@@ -257,6 +257,9 @@ curl -u "$CLIENT_ID:$CLIENT_SECRET" https://acme.auth.example.com/enrollments \
 - The token lasts from a minute to a day. The default is 15 minutes.
 - The token is spent the first time it registers a machine.
 - Discovery publishes the endpoint as `enrollment_endpoint`.
+- An app with [an address for each organization](/build/organizations/#an-address-for-each-organization)
+  also sends `resource`, the address of the organization the machine is for. The machine's tokens are
+  for that address only.
 
 The machine makes its own keys. It registers the public half, with the token as its bearer:
 

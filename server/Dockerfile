@@ -14,6 +14,8 @@ RUN mkdir -p /etc/postgresql-common/createcluster.d && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 /usr/local/lib/libjemalloc.so && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
+RUN gem uninstall debug --all --executables --ignore-dependencies --install-dir "$(ruby -e 'print Gem.default_dir')"
+
 ENV RAILS_ENV="production" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \

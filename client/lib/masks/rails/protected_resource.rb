@@ -2,12 +2,7 @@ module Masks
   module Rails
     module ProtectedResource
       extend ActiveSupport::Concern
-      include Masks::Rails::Configurable
       include Masks::Rails::Privileged
-
-      included do
-        rescue_from Masks::Client::Unavailable, with: :masks_unavailable if respond_to?(:rescue_from)
-      end
 
       def masks_resource
         @masks_resource ||= masks_config.resource_server_for(request)
@@ -39,21 +34,8 @@ module Masks
         error = Masks::Client::InvalidToken.new(error.to_s) unless error.is_a?(Masks::Client::Error)
 
         response.headers["WWW-Authenticate"] = masks_resource.challenge(error)
-        response.headers["Cache-Control"] = "no-store"
 
-        render json: {
-          "error" => error.code,
-          "error_description" => error.description
-        }, status: error.status || 401
-      end
-
-      def masks_unavailable
-        response.headers["Cache-Control"] = "no-store"
-
-        render json: {
-          "error" => "temporarily_unavailable",
-          "error_description" => "the token could not be checked"
-        }, status: :service_unavailable
+        masks_json({ "error" => error.code, "error_description" => error.description }, error.status || 401)
       end
 
       def masks_resource_metadata

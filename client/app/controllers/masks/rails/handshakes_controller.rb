@@ -5,7 +5,7 @@ module Masks
       before_action :require_unconfigured_or_manager
 
       def show
-        return begin! unless masks_config.configured?(request)
+        return begin! unless masks.configured?
 
         @can_disconnect = masks_config.can_forget?
       end
@@ -15,7 +15,7 @@ module Masks
       end
 
       def callback
-        pending = masks_handshakes.claim(params[:state])
+        pending = masks.handshakes.claim(params[:state])
 
         return stale if pending.nil?
 
@@ -23,21 +23,21 @@ module Masks
 
         masks_config.store!(request, registration)
 
-        redirect_to Masks::Rails::Engine.routes.url_helpers.start_path
+        redirect_to masks.login_url
       rescue Masks::Client::Error => e
         refuse(e)
       end
 
       def destroy
-        return redirect_to(masks_after_sign_out_path) unless masks_signed_in?
-        return redirect_to(masks_handshake_path) unless masks_config.can_forget?
+        return redirect_to(masks.after_sign_out_path) unless masks.signed_in?
+        return redirect_to(masks.handshake_path) unless masks_config.can_forget?
 
         forget_upstream
 
         masks_config.forget!(request)
-        masks_forget
+        masks.forget
 
-        redirect_to masks_handshake_path
+        redirect_to masks.handshake_path
       rescue Masks::Client::Error => e
         refuse(e)
       end
@@ -45,7 +45,7 @@ module Masks
       private
 
         def begin!
-          pending = masks_handshakes.open
+          pending = masks.handshakes.open
           started = masks_config.handshake_for(request).start(state: pending.id)
 
           redirect_to started[:url], allow_other_host: true
@@ -54,7 +54,7 @@ module Masks
         end
 
         def forget_upstream
-          masks_registration&.delete
+          masks.registration&.delete
         rescue Masks::Client::Unregistered
           false
         end
@@ -64,34 +64,34 @@ module Masks
         end
 
         def require_unconfigured_or_signed_in
-          return unless masks_config.configured?(request)
-          return if masks_signed_in?
+          return unless masks.configured?
+          return if masks.signed_in?
 
-          redirect_to masks_after_sign_out_path
+          redirect_to masks.after_sign_out_path
         end
 
         def require_unconfigured_or_manager
-          return unless masks_config.configured?(request)
+          return unless masks.configured?
           return if masks_config.manages?(request, masked)
 
-          @code = "forbidden"
-          @description = "only somebody this app lets manage its connection can reconnect or disconnect it"
-
-          render :refused, status: :forbidden
+          refused("forbidden", "only somebody this app lets manage its connection can reconnect or disconnect it",
+                  :forbidden)
         end
 
         def stale
-          @code = "invalid_state"
-          @description = "that connection request is not one this browser started, or it expired"
-
-          render :refused, status: :bad_request
+          refused("invalid_state", "that connection request is not one this browser started, or it expired")
         end
 
         def refuse(error)
-          @code = error.try(:code).presence || error.class.name.demodulize.underscore
-          @description = error.try(:description).presence || error.message
+          refused(error.try(:code).presence || error.class.name.demodulize.underscore,
+                  error.try(:description).presence || error.message)
+        end
 
-          render :refused, status: :bad_request
+        def refused(code, description, status = :bad_request)
+          @code = code
+          @description = description
+
+          render :refused, status: status
         end
     end
   end

@@ -120,6 +120,37 @@ public actor Session {
         }
     }
 
+    public func reach(_ resource: URL) async throws {
+        while let refreshing { _ = try? await refreshing.value }
+        adoptRotated()
+    
+        guard let refreshToken = account.tokens.refreshToken else { throw signedOut() }
+    
+        let task = Task<Tokens, Error> {
+            defer { refreshing = nil }
+    
+            do {
+                let issued: TokenResponse = try await proving(account.key).json(.form(account.issuer.tokenEndpoint, fields: [
+                    ("grant_type", "refresh_token"),
+                    ("refresh_token", refreshToken),
+                    ("client_id", account.client.clientId),
+                    ("resource", resource.absoluteString),
+                ]))
+                let tokens = issued.tokens(keeping: account.tokens)
+                account.tokens = tokens
+                account.resource = resource
+                if tokens.refreshToken != refreshToken { spent.insert(refreshToken) }
+                try account.store(in: vault)
+                return tokens
+            } catch MasksError.unexpectedStatus(_, let why) {
+                throw MasksError.tokenRefused(why)
+            }
+        }
+    
+        refreshing = task
+        _ = try await task.value
+    }
+
     public func holds(_ scopes: [String]) -> Bool {
         Set(scopes).isSubset(of: account.tokens.scopes)
     }

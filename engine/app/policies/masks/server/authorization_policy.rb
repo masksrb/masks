@@ -11,6 +11,7 @@ module Masks
              :scopes_are_permitted,
              :resources_are_absolute,
              :resources_are_known,
+             :resources_name_one_organization,
              :authorization_details_are_permitted
 
       delegate :client, :response_type, :requested_scopes, :granted_scopes,

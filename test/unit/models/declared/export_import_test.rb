@@ -9,7 +9,7 @@ module Masks
                    "token_url" => "https://up.example/t", "userinfo_url" => "https://up.example/u" }.freeze
 
       WHOLE = {
-        "name" => "Acme", "accent_color" => "#112233", "key_rotation_days" => 30, "suspend_after" => 90, "pkce_required" => false,
+        "name" => "Acme", "accent_color" => "#112233", "background_color" => "#445566", "key_rotation_days" => 30, "suspend_after" => 90, "pkce_required" => false,
         "ldap_enabled" => true, "ldap_posix" => true, "risky_networks" => %w[10.0.0.0/8 192.0.2.0/24],
         "dynamic_client_scopes" => %w[email openid], "invitation_lifetime" => 7200,
         "captcha" => { "service" => "turnstile", "site_key" => "site", "secret" => "captcha-secret" },
