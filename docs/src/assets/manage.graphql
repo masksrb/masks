@@ -236,8 +236,7 @@ type Avatars {
 }
 
 """
-Represents non-fractional signed whole numeric values. Since the value may
-exceed the size of a 32-bit integer, it's encoded as a string.
+Represents non-fractional signed whole numeric values. Since the value may exceed the size of a 32-bit integer, it's encoded as a string.
 """
 scalar BigInt
 
@@ -302,9 +301,7 @@ type Client {
   accessTokenLifetime: Int
 
   """
-  The algorithm this client's access tokens are signed with, or null for the
-  tenant's. Access tokens for the manage API alone are signed with ML-DSA-65
-  unless this is set.
+  The algorithm this client's access tokens are signed with, or null for the tenant's. Access tokens for the manage API alone are signed with ML-DSA-65 unless this is set.
   """
   accessTokenSignedResponseAlg: String
 
@@ -315,8 +312,7 @@ type Client {
   allowedScopes: [String!]!
 
   """
-  Whether people may make an app password for this client, which LDAP and
-  forward auth accept in place of their password and second factor.
+  Whether people may make an app password for this client, which LDAP and forward auth accept in place of their password and second factor.
   """
   appPasswords: Boolean!
   applicationType: String!
@@ -361,10 +357,7 @@ type Client {
   events(limit: Int): [Event!]!
 
   """
-  The ordered rules forward auth follows for an app behind a proxy. Each has
-  `paths`, `methods`, `networks`, and `groups` it covers, and an `outcome` of
-  open, one_factor, two_factor, token, or deny. The first rule that covers a
-  request decides it. With no rule, a signed-in person who may sign in is let through.
+  The ordered rules forward auth follows for an app behind a proxy. Each has `paths`, `methods`, `networks`, and `groups` it covers, and an `outcome` of open, one_factor, two_factor, token, or deny. The first rule that covers a request decides it. With no rule, a signed-in person who may sign in is let through.
   """
   forwardAuthRules: JSON!
   grantTypes: [String!]!
@@ -405,9 +398,7 @@ type Client {
   refreshTokenLifetime: Int
 
   """
-  What this client gets about a person beyond its scopes. Each name maps to a
-  profile field, or to `groups`. The name is a claim in the ID token and
-  userinfo, a SAML attribute, or a header for an app behind a proxy.
+  What this client gets about a person beyond its scopes. Each name maps to a profile field, or to `groups`. The name is a claim in the ID token and userinfo, a SAML attribute, or a header for an app behind a proxy.
   """
   releasedFields: JSON!
   requirePushedAuthorizationRequests: Boolean!
@@ -423,8 +414,7 @@ type Client {
   samlRequestsSigned: Boolean!
 
   """
-  Where masks posts a signed LogoutRequest when a person who signed in to this
-  SAML application signs out, and its LogoutResponse when the application asks.
+  Where masks posts a signed LogoutRequest when a person who signed in to this SAML application signs out, and its LogoutResponse when the application asks.
   """
   samlSloUrl: String
   secretExpiresAt: ISO8601DateTime
@@ -459,8 +449,7 @@ type Consent {
   audience: [String!]!
 
   """
-  The authorization details the person allowed this client to ask for again
-  without asking them, each with the time it expires.
+  The authorization details the person allowed this client to ask for again without asking them, each with the time it expires.
   """
   authorizationDetails: JSON!
   client: Client!
@@ -698,9 +687,7 @@ type Event {
   location: String
 
   """
-  The details in plain words, one per line. Times are in the zone the request's
-  Time-Zone header names, such as America/New_York, then the manager's zoneinfo
-  claim, then UTC.
+  The details in plain words, one per line. Times are in the zone the request's Time-Zone header names, such as America/New_York, then the manager's zoneinfo claim, then UTC.
   """
   notes: [String!]!
   organization: Organization
@@ -762,9 +749,7 @@ type GrantAccessPayload {
 }
 
 """
-A named set of people in the tenant. The groups claim lists the key of each
-group a person is in. A group fills by hand, from a rule, from a provider, or
-from other groups.
+A named set of people in the tenant. The groups claim lists the key of each group a person is in. A group fills by hand, from a rule, from a provider, or from other groups.
 """
 type Group {
   createdAt: ISO8601DateTime!
@@ -829,8 +814,7 @@ type GroupCondition {
   kind: String!
 
   """
-  The domain a verified email address ends with, or the value the profile field
-  equals. A profile condition matches only people whose profile a directory sets.
+  The domain a verified email address ends with, or the value the profile field equals. A profile condition matches only people whose profile a directory sets.
   """
   value: String!
 }
@@ -998,8 +982,7 @@ type MailPreview {
 }
 
 """
-The tenant's own template for one kind of email. masks still adds the button or
-code, how long it lasts, and the lines that keep a person safe.
+The tenant's own template for one kind of email. masks still adds the button or code, how long it lasts, and the lines that keep a person safe.
 """
 type MailTemplate {
   """
@@ -1089,8 +1072,7 @@ type Mutation {
   addGroupMember(key: String!, uuid: ID!): AddGroupMemberPayload
 
   """
-  Adds a person to an organization. Name an existing account by uuid, or an
-  email address, which invites a new account when none holds it.
+  Adds a person to an organization. Name an existing account by uuid, or an email address, which invites a new account when none holds it.
   """
   addMember(email: String, organization: ID!, role: String!, uuid: ID): AddMemberPayload
   approveActor(uuid: ID!): ApproveActorPayload
@@ -1128,10 +1110,7 @@ type Mutation {
     jwksUri: String
 
     """
-    The manage roles this client holds when it signs in as itself with
-    client_credentials: masks:manage, masks:manage:security,
-    masks:manage:support, or masks:manage:read. Only an owner can grant one, to
-    an approved client that is not public and did not register itself.
+    The manage roles this client holds when it signs in as itself with client_credentials: masks:manage, masks:manage:security, masks:manage:support, or masks:manage:read. Only an owner can grant one, to an approved client that is not public and did not register itself.
     """
     manageRoles: [String!]
     name: String!
@@ -1273,8 +1252,7 @@ type Mutation {
   createSender(config: JSON, key: ID!, name: String!, primary: Boolean, service: String!): CreateSenderPayload
   createSignInPolicy(
     """
-    What a path under a mask that names this policy takes: session, token, or
-    both. A token is an access token in the Authorization header.
+    What a path under a mask that names this policy takes: session, token, or both. A token is an access token in the Authorization header.
     """
     accepts: [String!]
     appsRequireSecondFactor: Boolean
@@ -1295,8 +1273,7 @@ type Mutation {
     nickname: String
 
     """
-    A passkey must prove its model with attestation that the stored FIDO
-    metadata verifies, when it is added and at each sign-in.
+    A passkey must prove its model with attestation that the stored FIDO metadata verifies, when it is added and at each sign-in.
     """
     passkeyAttestation: Boolean
 
@@ -1307,16 +1284,14 @@ type Mutation {
     passwordMinimum: Int
 
     """
-    Every account made at signup sets a password, and a passkey alone is not
-    offered. Needs password among the first factors.
+    Every account made at signup sets a password, and a passkey alone is not offered. Needs password among the first factors.
     """
     passwordRequired: Boolean
     phone: String
     phoneVerified: Boolean
 
     """
-    Leading zero bits, 0 to 28, a browser finds by hashing before it signs up.
-    Each bit doubles the work, and 0 turns the check off.
+    Leading zero bits, 0 to 28, a browser finds by hashing before it signs up. Each bit doubles the work, and 0 turns the check off.
     """
     proofOfWork: Int
     providers: [String!]
@@ -1376,16 +1351,12 @@ type Mutation {
   dismissRecovery(uuid: ID!): DismissRecoveryPayload
 
   """
-  Prepares a download of every event in a range as newline-delimited JSON, one
-  event per line in the shape event streams send. The link works for ten
-  minutes, in a browser signed in as the manager who asked for it.
+  Prepares a download of every event in a range as newline-delimited JSON, one event per line in the shape event streams send. The link works for ten minutes, in a browser signed in as the manager who asked for it.
   """
   exportEvents(action: String, actor: ID, from: ISO8601DateTime!, organization: ID, to: ISO8601DateTime!): ExportEventsPayload
 
   """
-  Prepares a download of the tenant's settings as one YAML file, in the format
-  MASKS_CONFIG reads. The link works for ten minutes, in a browser signed in as
-  the manager who asked for it. The file itself is never part of this answer.
+  Prepares a download of the tenant's settings as one YAML file, in the format MASKS_CONFIG reads. The link works for ten minutes, in a browser signed in as the manager who asked for it. The file itself is never part of this answer.
   """
   exportTenant(
     """
@@ -1396,9 +1367,7 @@ type Mutation {
   generateBackupCodes(uuid: ID!): GenerateBackupCodesPayload
 
   """
-  Grants a waiting access request by putting the actor in one of the groups the
-  client allows. Name the group with label, or leave it out for the first one
-  the client allows.
+  Grants a waiting access request by putting the actor in one of the groups the client allows. Name the group with label, or leave it out for the first one the client allows.
   """
   grantAccess(id: ID!, label: String): GrantAccessPayload
 
@@ -1428,8 +1397,7 @@ type Mutation {
   """
   issueLdapCredential(
     """
-    The client this app is registered as. People who make an app password for
-    that client can bind with it on a connection that bound with this credential first.
+    The client this app is registered as. People who make an app password for that client can bind with it on a connection that bound with this credential first.
     """
     clientId: ID
 
@@ -1443,8 +1411,7 @@ type Mutation {
     label: String!
 
     """
-    An organization's key. The token then sees and adds only that organization's
-    members. Only an owner can issue a token without one.
+    An organization's key. The token then sees and adds only that organization's members. Only an owner can issue a token without one.
     """
     organization: ID
   ): IssueProvisioningTokenPayload
@@ -1515,16 +1482,14 @@ type Mutation {
   runHealthChecks: RunHealthChecksPayload
 
   """
-  Serves sign-in from a host within a proven domain, such as login.example.com,
-  or stops when host is null. The host is a second issuer, so apps that use it must name it.
+  Serves sign-in from a host within a proven domain, such as login.example.com, or stops when host is null. The host is a second issuer, so apps that use it must name it.
   """
   serveDomain(host: String): ServeDomainPayload
   setActorScopes(scopes: [String!]!, uuid: ID!): SetActorScopesPayload
   setMemberRole(organization: ID!, role: String!, uuid: ID!): SetMemberRolePayload
 
   """
-  Hands a provider to one organization, or back to the whole tenant. People who
-  sign in through it become members, in the role their groups map to.
+  Hands a provider to one organization, or back to the whole tenant. People who sign in through it become members, in the role their groups map to.
   """
   setProviderOrganization(
     key: ID!
@@ -1581,16 +1546,12 @@ type Mutation {
     profileUrl: String
 
     """
-    The tenant's own profile fields to change, each key mapped to a value, or to
-    a list for a field that holds several. Null clears a field, and a field left
-    out stays as it is. Needs masks:manage or masks:manage:security.
+    The tenant's own profile fields to change, each key mapped to a value, or to a list for a field that holds several. Null clears a field, and a field left out stays as it is. Needs masks:manage or masks:manage:security.
     """
     profileValues: JSON
 
     """
-    The actor's numeric user id on Linux, from 1000 to 2147483646 outside 60001
-    to 65535. masks allocates one when none is set. An id another account or
-    group held is refused. Needs masks:manage or masks:manage:security.
+    The actor's numeric user id on Linux, from 1000 to 2147483646 outside 60001 to 65535. masks allocates one when none is set. An id another account or group held is refused. Needs masks:manage or masks:manage:security.
     """
     uidNumber: Int
     uuid: ID!
@@ -1620,9 +1581,7 @@ type Mutation {
     accessTokenLifetime: Int
 
     """
-    RS256, ES384, ES256, or ML-DSA-65 for this client's access tokens. Null
-    follows the tenant. Pick ML-DSA-65 only when every API these tokens go to
-    checks ML-DSA-65. An ML-DSA-65 token is about 3.7 KB longer than an RS256 one.
+    RS256, ES384, ES256, or ML-DSA-65 for this client's access tokens. Null follows the tenant. Pick ML-DSA-65 only when every API these tokens go to checks ML-DSA-65. An ML-DSA-65 token is about 3.7 KB longer than an RS256 one.
     """
     accessTokenSignedResponseAlg: String
 
@@ -1633,15 +1592,12 @@ type Mutation {
     allowedScopes: [String!]
 
     """
-    Whether people may make an app password for this client. An app password
-    signs in over LDAP and forward auth without a second factor, for this client alone.
+    Whether people may make an app password for this client. An app password signs in over LDAP and forward auth without a second factor, for this client alone.
     """
     appPasswords: Boolean
 
     """
-    The types of authorization detail this client accepts as a resource, each
-    mapped to a `label` shown at consent and a `schema` its entries are checked
-    against. Only an approved client may declare types.
+    The types of authorization detail this client accepts as a resource, each mapped to a `label` shown at consent and a `schema` its entries are checked against. Only an approved client may declare types.
     """
     authorizationDetailsSchemas: JSON
 
@@ -1655,25 +1611,20 @@ type Mutation {
     clientUri: String
 
     """
-    Seconds a person's consent to this client lasts before they are asked again,
-    from 300 to 400 days. Zero lets it last until revoked.
+    Seconds a person's consent to this client lasts before they are asked again, from 300 to 400 days. Zero lets it last until revoked.
     """
     consentLifetime: Int
     consentRequired: Boolean
     dpopBoundAccessTokens: Boolean
 
     """
-    The ordered rules forward auth follows, for an app behind a proxy only. Each
-    rule has `paths` (absolute, with * for one segment and ** for any depth),
-    `methods`, `networks` (addresses or ranges), and `groups` it covers, and an
-    `outcome` of open, one_factor, two_factor, token, or deny. Empty removes them all.
+    The ordered rules forward auth follows, for an app behind a proxy only. Each rule has `paths` (absolute, with * for one segment and ** for any depth), `methods`, `networks` (addresses or ranges), and `groups` it covers, and an `outcome` of open, one_factor, two_factor, token, or deny. Empty removes them all.
     """
     forwardAuthRules: JSON
     grantTypes: [String!]
 
     """
-    RS256, ES384, ES256, or ML-DSA-65 for this client's ID and logout tokens.
-    Null follows the tenant. An ML-DSA-65 token is about 3.7 KB longer than an RS256 one.
+    RS256, ES384, ES256, or ML-DSA-65 for this client's ID and logout tokens. Null follows the tenant. An ML-DSA-65 token is about 3.7 KB longer than an RS256 one.
     """
     idTokenSignedResponseAlg: String
     jwks: JSON
@@ -1681,10 +1632,7 @@ type Mutation {
     logoUri: String
 
     """
-    The manage roles this client holds when it signs in as itself with
-    client_credentials: masks:manage, masks:manage:security,
-    masks:manage:support, or masks:manage:read. Only an owner can grant one, to
-    an approved client that is not public and did not register itself.
+    The manage roles this client holds when it signs in as itself with client_credentials: masks:manage, masks:manage:security, masks:manage:support, or masks:manage:read. Only an owner can grant one, to an approved client that is not public and did not register itself.
     """
     manageRoles: [String!]
     name: String
@@ -1693,8 +1641,7 @@ type Mutation {
     redirectUris: [String!]
 
     """
-    Seconds from a sign-in until its refresh tokens stop, however often they are
-    used, from 300 to 400 days. Zero goes back to 90 days.
+    Seconds from a sign-in until its refresh tokens stop, however often they are used, from 300 to 400 days. Zero goes back to 90 days.
     """
     refreshTokenAbsoluteLifetime: Int
 
@@ -1704,9 +1651,7 @@ type Mutation {
     refreshTokenLifetime: Int
 
     """
-    Names mapped to the profile field each one holds, or to `groups`. The name
-    is a claim in the ID token and userinfo, a SAML attribute, or a header for
-    an app behind a proxy. Replaces the whole map. Empty removes it.
+    Names mapped to the profile field each one holds, or to `groups`. The name is a claim in the ID token and userinfo, a SAML attribute, or a header for an app behind a proxy. Replaces the whole map. Empty removes it.
     """
     releasedFields: JSON
     requirePushedAuthorizationRequests: Boolean
@@ -1751,8 +1696,7 @@ type Mutation {
   ): UpdateEventStreamPayload
   updateGroup(
     """
-    The group's numeric id on Linux, from 1000 to 2147483646 outside 60001 to
-    65535. An id another account or group held is refused.
+    The group's numeric id on Linux, from 1000 to 2147483646 outside 60001 to 65535. An id another account or group held is refused.
     """
     gidNumber: Int
     key: String!
@@ -1785,8 +1729,7 @@ type Mutation {
   ): UpdateGroupPayload
 
   """
-  Sets the tenant's template for one kind of email. Leaving both the subject and
-  the message blank goes back to masks' default.
+  Sets the tenant's template for one kind of email. Leaving both the subject and the message blank goes back to masks' default.
   """
   updateMailTemplate(kind: ID!, message: String, subject: String): UpdateMailTemplatePayload
   updateOrganization(
@@ -1847,8 +1790,7 @@ type Mutation {
   updateSender(config: JSON, key: ID!, name: String, primary: Boolean): UpdateSenderPayload
   updateSignInPolicy(
     """
-    What a path under a mask that names this policy takes: session, token, or
-    both. A token is an access token in the Authorization header.
+    What a path under a mask that names this policy takes: session, token, or both. A token is an access token in the Authorization header.
     """
     accepts: [String!]
     appsRequireSecondFactor: Boolean
@@ -1869,8 +1811,7 @@ type Mutation {
     nickname: String
 
     """
-    A passkey must prove its model with attestation that the stored FIDO
-    metadata verifies, when it is added and at each sign-in.
+    A passkey must prove its model with attestation that the stored FIDO metadata verifies, when it is added and at each sign-in.
     """
     passkeyAttestation: Boolean
 
@@ -1881,16 +1822,14 @@ type Mutation {
     passwordMinimum: Int
 
     """
-    Every account made at signup sets a password, and a passkey alone is not
-    offered. Needs password among the first factors.
+    Every account made at signup sets a password, and a passkey alone is not offered. Needs password among the first factors.
     """
     passwordRequired: Boolean
     phone: String
     phoneVerified: Boolean
 
     """
-    Leading zero bits, 0 to 28, a browser finds by hashing before it signs up.
-    Each bit doubles the work, and 0 turns the check off.
+    Leading zero bits, 0 to 28, a browser finds by hashing before it signs up. Each bit doubles the work, and 0 turns the check off.
     """
     proofOfWork: Int
     providers: [String!]
@@ -2020,8 +1959,7 @@ type Passkey {
   lastUsedAt: ISO8601DateTime
 
   """
-  Why the tenant's policy refuses this passkey: passkey-compromised,
-  passkey-unattested, or passkey-model-refused. Null when it accepts it.
+  Why the tenant's policy refuses this passkey: passkey-compromised, passkey-unattested, or passkey-model-refused. Null when it accepts it.
   """
   refusal: String
   userVerified: Boolean!
@@ -2278,8 +2216,7 @@ type Query {
   ldapCredentials: [LdapCredential!]!
 
   """
-  Whether the directory answers only on the server's own machine, since it has
-  no certificate and MASKS_LDAP_PLAINTEXT is not set.
+  Whether the directory answers only on the server's own machine, since it has no certificate and MASKS_LDAP_PLAINTEXT is not set.
   """
   ldapLocalOnly: Boolean!
 
@@ -2354,8 +2291,7 @@ type Query {
   provisioningTokens: [ProvisioningToken!]!
 
   """
-  The newest release when it is newer than this server. Null while the server is
-  current, or while MASKS_RELEASE_CHECK is off.
+  The newest release when it is newer than this server. Null while the server is current, or while MASKS_RELEASE_CHECK is off.
   """
   release: Release
   samlMetadataUrl: String!
@@ -2956,8 +2892,7 @@ type Tenant {
   signInPolicy: SignInPolicy
 
   """
-  The algorithm new access, ID, and logout tokens are signed with: RS256, ES384,
-  or ES256. A client may ask for another one, ML-DSA-65 included, for its ID and logout tokens.
+  The algorithm new access, ID, and logout tokens are signed with: RS256, ES384, or ES256. A client may ask for another one, ML-DSA-65 included, for its ID and logout tokens.
   """
   signingAlgorithm: String!
   signingKeys: [SigningKey!]!
@@ -3034,8 +2969,7 @@ input TenantInput {
   accentColor: String
 
   """
-  A color such as #3355aa for the page behind the sheet on sign-in and account
-  pages, in light mode and dark mode. Empty goes back to the accent color.
+  A color such as #3355aa for the page behind the sheet on sign-in and account pages, in light mode and dark mode. Empty goes back to the accent color.
   """
   backgroundColor: String
   blockedAgents: String
@@ -3082,8 +3016,7 @@ input TenantInput {
   namedBy: String
 
   """
-  Seconds an invitation to an organization stays open after it was last sent,
-  from an hour to 30 days. Zero goes back to 14 days.
+  Seconds an invitation to an organization stays open after it was last sent, from an hour to 30 days. Zero goes back to 14 days.
   """
   organizationInvitationLifetime: Int
 
@@ -3104,8 +3037,7 @@ input TenantInput {
   signInPolicy: ID
 
   """
-  RS256, ES384, or ES256 for the tokens the tenant signs. New RS256 keys are
-  4096-bit RSA, and ES384 keys use P-384. SAML always signs with RSA.
+  RS256, ES384, or ES256 for the tokens the tenant signs. New RS256 keys are 4096-bit RSA, and ES384 keys use P-384. SAML always signs with RSA.
   """
   signingAlgorithm: String
   suspendAfter: Int
