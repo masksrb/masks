@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.0](https://github.com/masksrb/masks/compare/swift-v0.9.0...swift-v0.10.0) (2027-01-02)
+
+
+### Features
+
+* an app signs in once above its organizations and reaches each one with its refresh token ([3ee6e87](https://github.com/masksrb/masks/commit/3ee6e87d50b4bce73e8abc40fd31e74db2d3607a))
+* **swift:** a sign-in plan can name the app ([937c1a1](https://github.com/masksrb/masks/commit/937c1a1425731de17dd51771c80aa9a81031aab0))
+
 ## [0.9.0](https://github.com/masksrb/masks/compare/swift-v0.8.0...swift-v0.9.0) (2026-12-20)
 
 

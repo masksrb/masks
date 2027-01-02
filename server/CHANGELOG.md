@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.32.0](https://github.com/masksrb/masks/compare/server-v0.31.0...server-v0.32.0) (2027-01-02)
+
+
+### Fixes
+
+* **server:** the letterhead keeps its side margin on a phone ([0fb85dd](https://github.com/masksrb/masks/commit/0fb85dd0ba45be0da4232d2440f19fc80daa9700))
+
 ## [0.31.0](https://github.com/masksrb/masks/compare/server-v0.30.0...server-v0.31.0) (2026-12-31)
 
 
