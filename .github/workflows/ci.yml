@@ -25,6 +25,7 @@ jobs:
       node: ${{ steps.changed.outputs.node }}
       python: ${{ steps.changed.outputs.python }}
       live: ${{ steps.changed.outputs.live }}
+      tests: ${{ steps.changed.outputs.tests }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -77,6 +78,19 @@ jobs:
             echo "python=$(touched '^(python|test/contract)/')"
             echo "live=$(apart_from '^(docs|swift|\.github)/|\.md$')"
           } | tee -a "$GITHUB_OUTPUT"
+
+          postgres='{"suite":"unit provider examples engine client web"},
+            {"suite":"integration","parts":"1/8 2/8 3/8 4/8"},
+            {"suite":"integration","parts":"5/8 6/8 7/8 8/8"}'
+          others='{"suite":"sqlite","parts":"1/2 2/2"},
+            {"suite":"mysql","parts":"1/4 2/4"},
+            {"suite":"mysql","parts":"3/4 4/4"}'
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            tests="[$postgres]"
+          else
+            tests="[$postgres,$others]"
+          fi
+          echo "tests=$(echo "$tests" | jq -c .)" | tee -a "$GITHUB_OUTPUT"
 
   lint:
     runs-on: ubuntu-24.04
@@ -225,6 +239,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.swift == 'true'
     runs-on: macos-15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - name: Test the Swift SDK
@@ -383,18 +398,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - suite: unit provider examples engine client web
-          - suite: integration
-            parts: 1/8 2/8 3/8 4/8
-          - suite: integration
-            parts: 5/8 6/8 7/8 8/8
-          - suite: sqlite
-            parts: 1/2 2/2
-          - suite: mysql
-            parts: 1/4 2/4
-          - suite: mysql
-            parts: 3/4 4/4
+        include: ${{ fromJSON(needs.changes.outputs.tests) }}
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -426,7 +430,7 @@ jobs:
 
   template:
     needs: changes
-    if: needs.changes.outputs.app == 'true'
+    if: github.event_name == 'push' && needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -581,7 +585,7 @@ jobs:
 
   live:
     needs: changes
-    if: needs.changes.outputs.live == 'true'
+    if: github.event_name == 'push' && needs.changes.outputs.live == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
