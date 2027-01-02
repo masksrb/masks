@@ -1,8 +1,6 @@
 module Masks
   module Server
-    require "test_helper"
-
-    class CrossTenantTest < ActionDispatch::IntegrationTest
+    class CrossTenantCase < ActionDispatch::IntegrationTest
       World = Struct.new(:tenant, :host, :manager, :member, :console, :registration, :tokens, :bearer, :cookie,
                          :secrets, keyword_init: true)
 
@@ -24,76 +22,6 @@ module Masks
         @bravo_records = within(@bravo.tenant) { @scoped.flat_map { |model| model.unscope(:order).map(&:attributes) } }
         @bravo_rows = snapshot(@bravo.tenant)
         @leaks = []
-      end
-
-      test "a manager of one tenant reaches nothing of another's through any route on their own host" do
-        each_route do |verb, path, params_for_path|
-          params_for_path.each do |filled|
-            [ bearer_headers(@alpha), cookie_headers(@alpha) ].each do |headers|
-              probe("#{verb} #{filled} on alpha", host: @alpha.host, sent: [ filled, bravo_params ]) do
-                send(verb, filled, params: bravo_params, headers: headers)
-              end
-            end
-          end
-        end
-
-        assert_no_leaks
-      end
-
-      test "one tenant's cookies, bearer tokens, and client credentials open nothing on another tenant's host" do
-        each_route do |verb, path, params_for_path|
-          params_for_path.each do |filled|
-            [ bearer_headers(@alpha), cookie_headers(@alpha), client_headers(@alpha) ].each do |headers|
-              probe("#{verb} #{filled} on bravo", host: @bravo.host, sent: [ filled, alpha_params ], private_only: true) do
-                send(verb, filled, params: alpha_params, headers: headers)
-              end
-            end
-          end
-        end
-
-        assert_no_leaks
-      end
-
-      test "every manage API field and mutation refuses another tenant's identifiers" do
-        each_operation do |kind, field|
-          identifier_arguments(field).flat_map { |path, argument| identifiers_for(argument).map { |value| [ path, value ] } }.each do |path, value|
-            query = operation(kind, field, path => value)
-
-            probe("#{kind} #{field.graphql_name} #{path.join('.')}=#{value}", host: @alpha.host, sent: [ value ]) do
-              post "/manage/graphql", params: { query: query }.to_json, headers: json_headers(bearer_headers(@alpha))
-            end
-          end
-        end
-
-        assert_no_leaks
-      end
-
-      test "one tenant's manage token reads nothing on another tenant's manage API" do
-        each_operation do |kind, field|
-          next if kind == :mutation && identifier_arguments(field).empty?
-
-          probe("#{kind} #{field.graphql_name} on bravo", host: @bravo.host, sent: [], private_only: true) do
-            post "/manage/graphql", params: { query: operation(kind, field) }.to_json, headers: json_headers(bearer_headers(@alpha))
-          end
-        end
-
-        assert_no_leaks
-      end
-
-      test "one tenant's SCIM token reaches nothing of another's" do
-        scim_paths.each do |path|
-          %i[get put patch delete].each do |verb|
-            probe("SCIM #{verb} #{path} on alpha", host: @alpha.host, sent: [ path ]) do
-              send(verb, path, params: { schemas: [], Operations: [] }.to_json, headers: scim_headers(@alpha))
-            end
-          end
-
-          probe("SCIM get #{path} on bravo", host: @bravo.host, sent: [ path ], private_only: true) do
-            get path, headers: scim_headers(@alpha)
-          end
-        end
-
-        assert_no_leaks
       end
 
       private
