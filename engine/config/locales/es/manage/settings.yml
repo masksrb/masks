@@ -58,6 +58,8 @@ es:
         logo_updated: "Logotipo cambiado."
         logo_removed: "Logotipo eliminado."
         accent: "Color de acento"
+        background: "Color de fondo"
+        follow: "Seguir el color de acento"
         color_updated: "Color cambiado."
         color_reset: "Color restablecido."
         own: "Usar el de masks"

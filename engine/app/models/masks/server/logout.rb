@@ -87,7 +87,7 @@ module Masks
             )
           end
 
-          return if client.post_logout_redirect_uris.include?(redirect_uri)
+          return if client.post_logout_redirect_uri?(redirect_uri)
 
           raise Refused.new(
             "invalid_request",

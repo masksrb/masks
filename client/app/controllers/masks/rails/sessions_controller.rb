@@ -30,7 +30,7 @@ module Masks
         started = masks.session.start(
           state: pending.id,
           resource: masks_config.resource_for(request),
-          scope: masks_config.scope_for(params[:privilege]),
+          scope: (masks_config.scope_for(params[:privilege]) unless masks_config.front_door?(request)),
           max_age: (params[:max_age].to_i if params[:max_age].to_i.positive?),
           organization: Masks::Client::Session.organization_key(params[:organization]) ||
             masks_config.organization_for(request),

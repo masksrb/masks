@@ -298,6 +298,43 @@ Masks::Rails.configure do |config|
 end
 ```
 
+When each organization has a host of its own, the app connects once for all of them:
+
+```ruby
+Masks::Rails.configure do |config|
+  config.organization = ->(request) { request.subdomain }
+  config.organization_addresses = true
+end
+```
+
+The connection then names `{organization}` where the host's first label is the organization's key.
+See [an address for each organization](/build/organizations/#an-address-for-each-organization).
+Keep one set of credentials for every host.
+
+Such an app can also have a front door, the address above every organization's:
+
+```ruby
+Masks::Rails.configure do |config|
+  config.organization = ->(request) { request.subdomain.presence }
+  config.organization_addresses = true
+  config.front_door = "https://app.example.com"
+end
+```
+
+- A sign-in at the front door names no organization and asks for `openid profile email memberships`.
+- `masks.memberships` asks masks for the person's lists. Its `organizations` are the ones they belong
+  to, and its `invitations` are the ones they are invited to. The session cookie holds neither list.
+- The front door is the request whose host is the front door's host.
+- An app that was connected before it had a front door must connect again. The connection then holds
+  the `memberships` scope and the front door's sign-in address.
+- The connection covers the front door's sign-in address as well as every organization's.
+- A session from the front door is signed out at an organization's host, and a session from an
+  organization's host is signed out at the front door.
+
+When `config.organization` names an organization for a request, a session that signed in to another
+organization is signed out for that request. An app that serves each organization at its own host
+from one issuer relies on this to keep their sessions apart.
+
 | Method                                    |                                                                                                  |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `masked.organization`                     | The organization signed in to, with its `id`, `key`, `name`, and `role`. `nil` if there is none. |

@@ -69,7 +69,7 @@ module Masks
               response_types: [ "code" ],
               token_endpoint_auth_method: handshake.auth_method,
               backchannel_logout_uri: handshake.backchannel_logout_uri,
-              client_uri: handshake.origin,
+              client_uri: handshake.home,
               handshake_return_to: handshake.return_to,
               dynamic: false
             }

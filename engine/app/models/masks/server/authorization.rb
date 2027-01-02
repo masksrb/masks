@@ -36,6 +36,10 @@ module Masks
         )
       end
 
+      def addressed_keys
+        @addressed_keys ||= audience.filter_map { |value| Addressing.served(value)&.key }.uniq
+      end
+
       def redirect_uri_parses?
         URI.parse(redirect_uri.to_s)
         true

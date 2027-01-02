@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/masksrb/masks/compare/python-v0.6.1...python-v0.6.2) (2026-12-30)
+
+
+### Refactoring
+
+* **python:** sign_out_of_issuer is gone, as it is from the Ruby client ([56c3d1e](https://github.com/masksrb/masks/commit/56c3d1ef9b9f9a991479a0e0650118d3077df818))
+
 ## [0.6.1](https://github.com/masksrb/masks/compare/python-v0.6.0...python-v0.6.1) (2026-12-14)
 
 

@@ -12,7 +12,7 @@ module Masks
       end
 
       def self.issue!(issuer:, actor:, client:, scopes:, audience:, parent: nil, expires_at: nil, act: nil, requested_claims: nil,
-                      jkt: nil, authorization_details: nil)
+                      jkt: nil, authorization_details: nil, organization: nil)
         ceiling = [ expires_at, (client&.access_lifetime || lifetime).from_now ].compact.min
 
         token = create!(
@@ -20,7 +20,7 @@ module Masks
           client: client,
           device: parent&.device,
           session: parent&.session,
-          organization: parent&.organization,
+          organization: organization || parent&.organization,
           parent: parent,
           scopes: Scopes.join(scopes),
           audience: Array(audience),

@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.22.0](https://github.com/masksrb/masks/compare/gem/v0.21.0...gem/v0.22.0) (2026-12-31)
+
+
+### Features
+
+* an app with an address for each organization gets a front door, machines, and logout for each one ([fc288b0](https://github.com/masksrb/masks/commit/fc288b085d5841d5780df010f2ca4ceb707f12fd)), refs [#324](https://github.com/masksrb/masks/issues/324) [#325](https://github.com/masksrb/masks/issues/325)
+* **server:** one connection serves every organization at an address of its own ([de7b00d](https://github.com/masksrb/masks/commit/de7b00dc509bf7ac63f2a5d97922da4ed2ffe771))
+
+
+### Fixes
+
+* **client:** a Rails sign-in for one organization is nobody where the app asks for another ([a3d4c17](https://github.com/masksrb/masks/commit/a3d4c1779a117b41fdf2831430f5df34dad1cf57))
+* **client:** a Rails sign-in is tied to the issuer that made it ([e200cf6](https://github.com/masksrb/masks/commit/e200cf6592c5f16b8b123b478dc4633b66c640ce))
+* signing out reaches an app's front door, and the front door reads memberships fresh ([576af6d](https://github.com/masksrb/masks/commit/576af6d201693af1dd07ed00cbb55ec768b4350c))
+
+## [0.21.0](https://github.com/masksrb/masks/compare/gem/v0.20.3...gem/v0.21.0) (2026-12-30)
+
+
+### Features
+
+* **client:** config.replay names the store a Rails resource server remembers DPoP proofs in ([4fa271b](https://github.com/masksrb/masks/commit/4fa271bd12c734fb6c9b710af24d60f0e42cb80b))
+
+
+### Refactoring
+
+* **client:** five Rails options that repeated another way of doing the same thing are gone ([2099a88](https://github.com/masksrb/masks/commit/2099a884bf1f6f88d4eb2da070836b1b9d1852e5))
+* **client:** one Visit object holds a request's sign-in state, and controllers get six methods ([e622218](https://github.com/masksrb/masks/commit/e6222185a2d87258ad383b902791012818a9c946))
+* **client:** session cookies and shared refresh results are sealed by Rails' encryptor ([3123ae0](https://github.com/masksrb/masks/commit/3123ae02491fa892a5d3c41e98b50e4339089de6))
+* **client:** the Rails engine renders its errors and handles an unreachable cache in one place ([3a46a90](https://github.com/masksrb/masks/commit/3a46a900e058be66b76c6c6bc2a7e276b48ffbb1))
+
 ## [0.20.3](https://github.com/masksrb/masks/compare/gem/v0.20.2...gem/v0.20.3) (2026-12-20)
 
 

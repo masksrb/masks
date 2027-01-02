@@ -4,6 +4,7 @@ module Masks
       REQUESTS = "masks_requests".freeze
       HANDSHAKES = "masks_handshakes".freeze
       FAREWELLS = "masks_farewells".freeze
+      ISSUED_BY = "iss".freeze
       IDENTITY = [
         "sub", "sid", "name", "preferred_username", "email", "email_verified", "tenant",
         "picture", Masks::Client::Claims::AVATARS, Masks::Client::Claims::ORGANIZATION,
@@ -57,7 +58,7 @@ module Masks
       end
 
       def held
-        @held ||= cookies.read || {}
+        @held ||= issued_here(cookies.read) || {}
       end
 
       def tokens
@@ -74,8 +75,9 @@ module Masks
       def store(tokens, identity: nil)
         kept = tokens.to_h.except("id_token")
         kept.delete("token_type") if kept["token_type"] == "Bearer"
-        kept["identity"] = identity&.slice(*IDENTITY) || held["identity"]
+        kept["identity"] = (remembered(identity) if identity) || held["identity"]
         kept["signed_in_at"] = held["signed_in_at"] || Cache.now
+        kept[ISSUED_BY] = issuer
 
         cookies.write(kept.compact)
         @held = kept.compact
@@ -88,6 +90,10 @@ module Masks
         @held = {}
         @tokens = nil
         @masked = nil
+      end
+
+      def memberships
+        Masks::Client::Claims.new(tokens ? session.userinfo(tokens).to_h : {})
       end
 
       def masked
@@ -234,6 +240,30 @@ module Masks
           Masks::Client::Tracker.new(Masks::Client::Stores::Session.new(request.session, key))
         end
 
+        def issued_here(read)
+          return nil unless read.is_a?(Hash)
+
+          read if ActiveSupport::SecurityUtils.secure_compare(read[ISSUED_BY].to_s, issuer) && member_here?(read)
+        rescue Configuration::Unconfigured
+          nil
+        end
+
+        def remembered(identity)
+          kept = identity.slice(*IDENTITY)
+
+          config.front_door?(request) ? kept.except(Masks::Client::Claims::ORGANIZATIONS) : kept
+        end
+
+        def member_here?(read)
+          asked = config.organization_for(request).to_s
+          held = read.dig("identity", Masks::Client::Claims::ORGANIZATION)
+
+          return held.blank? if config.front_door?(request)
+          return true if asked.empty?
+
+          held.is_a?(Hash) && [ held["key"], held["id"] ].compact.map(&:to_s).include?(asked)
+        end
+
         def departed?
           identity = held["identity"]
 
@@ -253,7 +283,7 @@ module Masks
 
           return nil if profile.empty? || profile["sub"].to_s != known["sub"].to_s
 
-          known.merge(profile.slice(*IDENTITY))
+          known.merge(remembered(profile))
         end
 
         def renewal(spent)
