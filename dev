@@ -481,7 +481,8 @@ def test(names)
     if name == "conformance"
       conformance([ "run" ])
     else
-      run(*tests(*PROFILES.fetch(name, []), "run", "--rm", "--build", *SUITES.fetch(name)))
+      shard = ENV["TEST_SHARD"].to_s.empty? ? [] : [ "-e", "TEST_SHARD" ]
+      run(*tests(*PROFILES.fetch(name, []), "run", "--rm", "--build", *shard, *SUITES.fetch(name)))
     end
   end
 
