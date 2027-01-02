@@ -48,7 +48,7 @@ services:
         required: false
 
   client:
-    image: ruby:4.0.10
+    image: ruby:4.1.0
     working_dir: /masks/client
     command:
       [
